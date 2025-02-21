@@ -16,7 +16,9 @@
       (update-keys (comp keyword name))))
 
 (def model-data
-  #::sim-engine{:future-events [(sim-entity/n-entities-event 0 3 100 :CE)]
+  #::sim-engine{:starting-bucket 0
+                :waiting-time 100
+                :max-nb-entity 4
                 :routes {:blue [{:m :transport
                                  :pt 5}
                                 {:m :m4
@@ -42,6 +44,8 @@
                                   {:m :m1
                                    :pt 1}]}
                 ::seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"})
+
+
 
 (defn event-types
   [model-data prng]
@@ -70,24 +74,40 @@
                  (sim-entity/schedule event bucket #::sim-engine{:type :PT}))))
      :PT sim-entity/sink}))
 
-(def order
-  (sim-ordering/sorter (sim-ordering/fields ::sim-engine/bucket)
-                       (sim-ordering/types [:CE :PA :MA :MP :MT :PT])
-                       (sim-ordering/fields ::product)))
+(defn create-model
+  [model-data]
+  (let [{::sim-engine/keys [starting-bucket waiting-time max-nb-entity]} model-data
+        evt1 (sim-entity/n-entities-event starting-bucket max-nb-entity waiting-time :CE)]
+    (assoc model-data
+           ::sim-engine/initial-snapshot (sim-engine/initial-snapshot starting-bucket {} [evt1])
+           ::sim-engine/sorter (sim-ordering/sorter (sim-ordering/fields ::sim-engine/bucket)
+                                                    (sim-ordering/types [:CE :PA :MA :MP :MT :PT])
+                                                    (sim-ordering/fields ::product))
+           ::sim-engine/event-registry (event-types model-data
+                                                    (opt-prng/xoroshiro128 (::seed model-data))))))
 
 (deftest assembly-test
-  (is (= [9 21]
-         (->> (sim-engine/initial-snapshot 0 {} (::sim-engine/future-events model-data))
-              (sim-engine/continue
-               #::sim-engine{:sorter order
-                             :event-registry
-                             (event-types model-data (opt-prng/xoroshiro128 (::seed model-data)))})
-              ((juxt ::sim-engine/bucket ::sim-engine/iteration))))))
+  (is (= (let [{::sim-engine/keys [routes max-nb-entity]} model-data
+               nb-operations (-> routes
+                                 first
+                                 second
+                                 count)
+               nb-events-for-operations (* 2 nb-operations) ;; Each operation has MP and MT
+               w-starting-and-ending (+ 2 nb-events-for-operations 1) ;; Each entity starts with CE and a MT and ends with PT
+              ]
+           (* max-nb-entity w-starting-and-ending))
+         (-> (-> model-data
+                 create-model
+                 sim-engine/run)
+             ::sim-engine/past-events
+             count))))
 
-(-> (->> (sim-engine/initial-snapshot 0 {} (::sim-engine/future-events model-data))
-         (sim-engine/continue #::sim-engine{:sorter order
-                                            :event-registry (event-types model-data
-                                                                         (opt-prng/xoroshiro128
-                                                                          (::seed model-data)))}))
-    (update ::sim-engine/past-events (partial mapv clean-ns-kw))
-    (update ::sim-engine/state clean-ns-kw))
+(comment
+  (-> model-data
+      create-model
+      sim-engine/run
+      (update ::sim-engine/past-events (partial mapv clean-ns-kw))
+      (update ::sim-engine/state clean-ns-kw)
+      (update-in [::sim-engine/state :entity] update-vals clean-ns-kw))
+  ;
+)
