@@ -1,4 +1,4 @@
-{:deps {io.github.hephaistox/auto-build {:git/sha "e907e29f65049a805c5a33e2f60bbe838c268a1a"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "bf6ae442341137886bcde95d1780f820d75d3e5a"}}
  :paths ["src"]
  :tasks
  {:init (do (def ^:dynamic exit System/exit))
@@ -9,6 +9,7 @@
       :task (binding [exit (fn [exit-code & _] (when-not (zero? exit-code) exit-code))]
               (-> (or (run 'format)
                       (run 'lint)
+                      (run 'auto-build-pin)
                       (binding [*command-line-args* (conj *command-line-args* "all")]
                         (run 'clj-test))
                       (binding [*command-line-args* (conj *command-line-args* "all")]
@@ -45,8 +46,16 @@
                      [auto-build.echo :refer [level1-header]]]
           :task (-> (task-deploy/deploy level1-header "." "main" (current-task))
                     exit)}
-  deps {:doc "Update deps"
-        :task (do (shell "clj -M:antq") (shell "npm upgrade"))}
+  auto-build-pin {:doc "Check auto-build is pinned on its latest commit"
+                  :requires [[auto-build.tasks.maintenance :as maintenance]
+                             [auto-build.echo :refer [level1-header]]]
+                  :task (-> (or (maintenance/check-auto-build level1-header ".") 0)
+                            exit)}
+  deps {:doc "Upgrade dependencies: auto-build pin and clojure ones (npm is left to Dependabot)"
+        :requires [[auto-build.tasks.maintenance :as maintenance]
+                   [auto-build.echo :refer [level1-header]]]
+        :task (-> (maintenance/upgrade level1-header ".")
+                  exit)}
   docs {:doc "Docs"
         :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages")
