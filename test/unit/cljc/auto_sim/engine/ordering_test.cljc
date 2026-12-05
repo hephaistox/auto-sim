@@ -1,0 +1,55 @@
+(ns auto-sim.engine.ordering-test
+  (:require
+   [auto-sim                       :as-alias sim]
+   [auto-sim.engine.event-ordering :as sut]
+   #?(:clj [clojure.test :refer [deftest is]]
+      :cljs [cljs.test :refer [deftest is] :include-macros true])))
+
+(deftest fields-test
+  (is (neg? ((sut/fields :foo) {:foo 1} {:foo 2})) "first is lower")
+  (is (pos? ((sut/fields :foo) {:foo 1} {:foo 0})) "second is lower")
+  (is (zero? ((sut/fields :foo) {:foo 2} {:foo 2})) "equality")
+  (is (pos? ((sut/fields :foo) {} {:foo 2})) "first not defined is considered like infinity")
+  (is (neg? ((sut/fields :foo) {:foo 1} {})) "second not defined is considered like infinity"))
+
+(deftest types-test
+  (is (neg? ((sut/types [:a :b]) {::sim/type :a} {::sim/type :b})) "first is lower")
+  (is (pos? ((sut/types [:b :c]) {::sim/type :c} {::sim/type :b})) "second is lower")
+  (is (zero? ((sut/types []) {::sim/type :b} {::sim/type :b})) "equality")
+  (is (pos? ((sut/types [:a :b :c]) {} {::sim/type :b}))
+      "first not defined is considered like infinity")
+  (is (neg? ((sut/types [:a :b :c]) {::sim/type :a} {}))
+      "second not defined is considered like infinity"))
+
+(deftest hashes-test
+  (is (= ((sut/hashes)
+          {::sim/type :a
+           :foo 1}
+          {::sim/type :b
+           :foo 2})
+         (- ((sut/hashes)
+             {::sim/type :b
+              :foo 2}
+             {::sim/type :a
+              :foo 1})))
+      "If hash says that a before b, so it says b is after a"))
+
+(deftest sorter-test
+  (is (= [{::sim/type :a
+           :foo 1}
+          {::sim/type :b
+           :foo 2}]
+         ((sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
+          [{::sim/type :a
+            :foo 1}
+           {::sim/type :b
+            :foo 2}])))
+  (is (= [{::sim/type :a
+           :foo 1}
+          {::sim/type :b
+           :foo 2}]
+         ((sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
+          [{::sim/type :b
+            :foo 2}
+           {::sim/type :a
+            :foo 1}]))))

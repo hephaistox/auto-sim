@@ -2,19 +2,18 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-opti.distribution           :as opt-distribution]
-   [auto-opti.prng                   :as opt-prng]
-   [auto-sim.engine                  :as sim-engine]
-   [auto-sim.entity                  :as sim-entity]
-   [auto-sim.machine                 :as sim-machine]
-   [auto-sim.ordering                :as sim-ordering]
-   [auto-sim.printer.rc-entity-route :as    sim-printer-rc-entity-route
-                                     :refer [uuid-idx]]
-   [auto-sim.rc                      :as sim-rc]
-   [auto-sim.rc.resource.consumption :as sim-rc-consumption]
-   [auto-sim.rc.unqueueing-policy    :refer [fifo]]
-   [auto-sim.route                   :as sim-route]
-   [clojure.string                   :as str]))
+   [auto-opti.distribution                  :as opt-distribution]
+   [auto-opti.prng                          :as opt-prng]
+   [auto-sim.engine.discrete-event          :as sim-engine]
+   [auto-sim.engine.entity                  :as sim-entity]
+   [auto-sim.engine.event-ordering          :as sim-ordering]
+   [auto-sim.engine.rc                      :as sim-rc]
+   [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
+   [auto-sim.engine.rc.unqueueing-policy    :refer [fifo]]
+   #_[auto-sim.printer.rc-entity-route :as sim-printer-rc-entity-route :refer [uuid-idx]]
+   [auto-sim.production.machine             :as sim-machine]
+   [auto-sim.production.route               :as sim-route]
+   [clojure.string                          :as str]))
 
 (defn clean-ns-kw
   [m]
@@ -94,7 +93,7 @@
 (defn create-model
   [model-data]
   (let [{::sim-engine/keys [starting-bucket waiting-time max-nb-entity]} model-data
-        evt1 (sim-entity/n-entities-event starting-bucket max-nb-entity waiting-time :CE)]
+        evt1 (sim-entity/create-entities-evt starting-bucket max-nb-entity waiting-time :CE)]
     (assoc (-> model-data
                (sim-engine/initial-snapshot starting-bucket {} [evt1])
                (sim-rc/define-resource nil nil :m1 {})

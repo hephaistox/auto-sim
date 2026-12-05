@@ -1,0 +1,27 @@
+Fait
+* auto-sim.engine.entity
+* auto-sim.engine.event-ordering
+* auto-sim.engine.middleware
+* auto-sim.engine.stopping-criteria
+* auto-sim.engine.rc.resource.consumption
+* auto-sim.engine.rc.unqueuing-policy
+* auto-sim.engine.rc.resource.queue
+* auto-sim.engine.rc.preemption-policy
+* auto-sim.engine.rc.resource
+* auto-sim.engine.rc
+* auto-sim.engine.discrete-event
+
+A faire
+- demo-entity
+- demo-resource
+- demo-stock-dimensionning
+- demo-three-machines-infinite
+
+Write a doc
+
+;;TODO Vérifier particulièrement
+;;- utiliser les auto-sim comme alias
+;;- des tests qui déconnent maintenant
+
+;; Puis cljs
+;; Puis devcards -> new tool

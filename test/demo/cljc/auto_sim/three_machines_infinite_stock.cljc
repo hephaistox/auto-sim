@@ -1,8 +1,8 @@
 (ns auto-sim.three-machines-infinite-stock
   "Example of thee routings, with no intermediate stock."
   (:require
-   [auto-sim.engine   :as sim-engine]
-   [auto-sim.ordering :as sim-ordering]))
+   [auto-sim.engine.discrete-event :as sim-engine]
+   [auto-sim.engine.event-ordering :as sim-ordering]))
 
 (def order-stub
   (sim-ordering/sorter (sim-ordering/fields ::sim-engine/bucket)

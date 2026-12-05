@@ -8,7 +8,7 @@
 
   Why stock number of slots are not modelled: As in practise, situations where a machine is stuck as there is no place"
   (:require
-   [auto-sim.engine :as sim-engine]))
+   [auto-sim.engine.discrete-event :as sim-engine]))
 
 (def model-data
   #::sim-engine{:starting-bucket 0
