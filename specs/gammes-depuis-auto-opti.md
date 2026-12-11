@@ -6,8 +6,9 @@ niveau que les factories de scénarios, hors du périmètre générique d'auto-o
 ici, côté simulation (auto-sim), pour y être reprises.
 
 Origine : auto-opti, branche `specy` (FEAT-009, module domaine Gammes, exigences REQ-GAM).
-Le code correspondant reste pour l'instant dans `auto-opti` : `src/cljc/auto_opti/routings.cljc`
-(migration de code à faire séparément).
+Le code est déposé ici avec les specs : `src/cljc/auto_opti/routings.cljc` et son test
+`test/cljc/auto_opti/routings_test.cljc` (namespace `auto-opti.routings` conservé tel quel ; il dépend
+encore de `auto-opti.proba-dist` — à réintégrer/renommer lors de l'intégration dans auto-sim).
 
 ---
 
