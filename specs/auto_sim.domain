@@ -16,7 +16,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Le cœur : un moteur de simulation à événements discrets, portable JVM/JS.
   subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements indivisibles et instantanés : construire un modèle, l'ordonnancer, exécuter les événements, produire des snapshots cohérents, et s'arrêter sur des critères"
   // Ressources partagées et contention (files, préemption, déblocage).
-  subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de préemption et de déblocage"
+  subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de préemption et de déblocage, ressources renouvelables ou non renouvelables"
   // Pilotage de l'exécution et génération des réplications.
   subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, avancer, déplacer) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et générer les réplications d'une simulation pour l'étude statistique"
   // Entités vivant dans l'état, avec cycle de vie.
