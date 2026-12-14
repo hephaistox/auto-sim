@@ -423,20 +423,37 @@ product "auto-sim" {
   }
 
   feature FEAT-010 "Rendu web et démonstrateurs" {
-    description "Couche cljs posée sur le socle qui dessine une simulation et publie des démonstrateurs sur la landing :
-                 Monte-Carlo (phase 1), puis network design (phase 2)."
+    description "Couche cljs posée sur le socle qui dessine les simulations et publie des démonstrateurs sur la landing.
+                 Trois niveaux de vue : (1) la vue d'UNE réplication, qui dépend du problème — non spécifiée
+                 génériquement, laissée en point d'extension ; (2) les indicateurs d'une réplication, génériques ;
+                 (3) les vues INTER-réplications, génériques (moyennes, convergence). Deux démonstrateurs : Monte-Carlo
+                 (phase 1) puis network design (phase 2). Livraison : un bundle JavaScript (externe, même origine)
+                 copié dans la target au build du jar de la landing et servi comme les autres JS — pas de souci de CSP."
     // source: hephaistox#35
     status proposed
     stories {
-      US-016 "À construire (hephaistox#35) — En tant qu'assembleur, je veux un démonstrateur Monte-Carlo interactif sur la landing,
+      US-029 "À construire — En tant qu'assembleur, je veux trois niveaux de vue clairement séparés,
+              afin que le générique soit réutilisable et le spécifique isolé." {
+        AC-029-01 "Vue d'UNE réplication : dépend du problème, NON spécifiée dans auto-sim — un point d'extension (interface) que chaque problème implémente"
+        AC-029-02 "Indicateurs d'une réplication, génériques : p. ex. utilisation d'une machine, durées, nombre d'entités passées"
+        AC-029-03 "Vues INTER-réplications, génériques : moyennes (y compris moyennes de moyennes) et convergence des indicateurs au fil des réplications ; courbes à définir"
+      }
+      US-016 "À construire (hephaistox#35) — En tant qu'assembleur, je veux le démonstrateur Monte-Carlo interactif sur la landing,
               afin de montrer la chaîne de bout en bout." {
         AC-016-01 "Bundle cljs release produit par le projet (build étanche), copié dans la target au build du jar de la landing, servi en asset statique"
-        AC-016-02 "Page interactive : paramètres, bouton lancer, résultat + viz de convergence. Aucun problème de CSP : on livre un fichier JavaScript (externe, même origine) servi comme les autres JS du site ; il suffit de suivre les règles déjà en vigueur (pas de script inline, pas de `<style>` injecté ni d'eval en build release)"
+        AC-016-02 "Page interactive : paramètres, bouton lancer, résultat + viz de convergence. Aucun souci de CSP : fichier JavaScript externe, même origine, servi comme les autres JS du site (pas d'inline, pas d'eval en release)"
+        AC-016-03 "Vue d'une réplication = un simple nombre ; l'intérêt est surtout dans les vues inter-réplications (moyenne, convergence)"
       }
-      US-017 "À construire (hephaistox#35) — En tant qu'assembleur, je veux une représentation visuelle d'un scénario de network design dès le premier modèle,
-              afin de montrer une solution et de la vérifier humainement." {
-        AC-017-01 "Viz d'un scénario/solution du réseau (trace de vérification) et viz de robustesse"
-        AC-017-02 "Publiée sur la landing dès qu'elle existe (vitrine), mise à jour au fil des versions"
+      US-017 "À construire (hephaistox#35) — En tant qu'assembleur, je veux afficher un network design et le parcourir,
+              afin de montrer une solution du réseau et son évolution dans le temps." {
+        AC-017-01 "Vue d'une réplication network design : entités et ressources affichées à l'écran, avec leur évolution dans le temps — déjà approchée dans le code existant. Ampleur de la charge comparable à celle d'une application à part entière (évaluation d'effort, pas une décision d'en faire un projet séparé : ça reste dans le rendu web d'auto-sim)"
+        AC-017-02 "Parcours de la solution d'un scénario (pas à pas), comme trace de vérification humaine"
+        AC-017-03 "Publiée sur la landing dès le premier modèle (vitrine), mise à jour au fil des versions"
+      }
+      US-030 "À construire — En tant qu'assembleur, je veux pour le network design les mêmes indicateurs que pour Monte-Carlo,
+              afin de l'analyser au même niveau." {
+        AC-030-01 "Indicateurs par réplication (p. ex. pour une machine : utilisation, durées, nombre d'entités passées)"
+        AC-030-02 "Indicateurs inter-réplications : moyennes de moyennes et convergence, comme pour Monte-Carlo"
       }
     }
   }
