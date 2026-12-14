@@ -1,0 +1,362 @@
+// auto-sim — Fiche produit
+// Spécif rétro-écrit sur un code déjà fourni : les fonctionnalités dont le code est présent portent le statut
+// delivered, mais au sens « code présent » — la conformité spec↔code reste à vérifier au fil de l'usage
+// (règle transverse hephaistox#35). Les histoires encore à construire portent la mention « à construire ».
+// Ce qui vient d'une source la cite ; ce qui est proposé, sans source, porte la mention « proposé » pour la relecture.
+// Sources : code et tests d'auto-sim (src/cljc/auto_sim/**, test/cljc/automaton_simulation_de/**), README.org,
+// specs/gammes-depuis-auto-opti.md, le PRD d'auto-opti (branche specy, dont les non-goals qui renvoient la
+// simulation à auto-sim), le plan global hephaistox#35, wiki hephaistox (à reprendre), discussions du 2026-12-14.
+
+product "auto-sim" {
+
+  vision "auto-sim est la brique de simulation à événements discrets d'Automaton : un moteur portable (cljc) qui
+          bâtit un modèle d'événements, l'ordonnance dans le temps, fait vivre des entités à cycle de vie et des
+          ressources (files d'attente, préemption, déblocage), pilote l'exécution d'une simulation — la jouer,
+          l'avancer pas à pas, la rejouer — et en génère des répétitions pour l'étude statistique. Il transforme
+          l'état de la simulation en vues pour le rendu et pour la trace. Configuré par des maps de paramètres et des
+          registres extensibles, validé par Malli, il rend à graine fixée les mêmes résultats sur la JVM et en
+          JavaScript, en s'appuyant sur auto-opti pour l'aléa et les lois. auto-sim se compose de deux couches dans un
+          même projet : un noyau portable (cljc), agnostique de toute technologie de rendu, et un rendu web (cljs)
+          posé par-dessus, bâti sur le socle, qui dessine les simulations et alimente des démonstrateurs publiés sur
+          la landing."
+
+  problem {
+    situation "Hephaistox outille la décision industrielle par l'optimisation et la simulation (wiki hephaistox,
+               home.org). Automaton enchaîne des briques typées de façon reproductible, parallélisable et rejouable
+               (conception d'Automaton). auto-opti fournit les briques d'optimisation et renvoie explicitement le
+               moteur de simulation à auto-sim (PRD auto-opti, non-goals). auto-sim doit modéliser le déroulement d'un
+               système dans le temps, consommer des ressources, et produire des résultats qu'on étudie et qu'on montre."
+    complication "Une simulation sert à décider : il faut pouvoir la rejouer à l'identique (donc un aléa qui ne dépend
+                  que de la graine, fourni par auto-opti), la faire tourner côté serveur comme dans le navigateur
+                  (donc du cljc aux résultats identiques JVM/JS), et en lancer beaucoup de répétitions pour mesurer la
+                  robustesse d'un résultat. Un moteur codé en dur interdit de changer de modèle, de politique de
+                  ressource ou de critère d'arrêt sans toucher au code — ce qui est justement recherché en conception.
+                  Enfin, le code d'auto-sim existe déjà mais n'a pas de spécif : le lien spec↔code n'a jamais été
+                  vérifié, ni le code en tant que tel."
+    question "Comment offrir un moteur de simulation à événements discrets reproductible, portable entre JVM et
+              JavaScript et configurable par paramètres et registres, qu'un développeur — ou une skill — assemble en
+              un modèle sans dépendre d'aucune technologie de rendu, et dont on puisse rejouer, répéter et montrer les
+              résultats ?"
+  }
+
+  non-goals {
+    "Faire de l'optimisation — critères, comparateurs, optimiseurs, chaîne d'optimisation relèvent d'auto-opti ; auto-sim est consommé par une évaluation, il n'optimise pas"
+    "Fournir les générateurs pseudo-aléatoires et les lois de probabilité — ils viennent d'auto-opti, injectés par un port ; auto-sim ne recode pas l'aléa"
+    "Faire dépendre le noyau portable (cljc) d'une technologie de rendu — le dessin vit dans la couche Rendu web (cljs) du même projet ; le noyau n'expose que des transformations d'état agnostiques"
+    "Porter les modèles métier (network design, job shop, cas d'usine) — ils vivent dans les projets et les exemples qui consomment auto-sim ; auto-sim n'en garde qu'un démonstrateur qui illustre le contrat"
+    "Fournir un hasard sûr pour la cryptographie — la reproductibilité impose des tirages prévisibles par construction"
+    "Chercher la vitesse brute au prix de la flexibilité — la souplesse du modèle et des registres prime ; une exécution optimisée reste optionnelle"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Utilisateurs
+  // ---------------------------------------------------------------------------
+
+  persona "Développeur qui modélise une simulation" {
+    role "Développeur d'un projet Automaton qui décrit un système par des événements, des entités et des ressources,
+          et le fait tourner dans le temps, en cljc"
+    goals {
+      "Décrire un modèle d'événements et le faire ordonnancer dans le temps sans écrire l'ordonnanceur"
+      "Faire vivre des entités (création, évolution, fin) et des ressources (files, préemption, déblocage) par paramètres"
+      "Arrêter une simulation sur des critères choisis, et rejouer un déroulement à l'identique à graine fixée"
+    }
+    frustrations {
+      "Un moteur codé en dur qu'il faut rouvrir pour changer un ordre d'événements ou une politique de ressource"
+      "Un déroulement impossible à rejouer d'une exécution ou d'une plateforme à l'autre"
+      "Une erreur de modèle qui échoue loin de sa cause, sans message clair"
+    }
+    context "Travaille dans le monorepo, au REPL et en tests clj et cljs ; consomme auto-opti pour l'aléa et les lois
+             par un port ; modèle validé par Malli, construit par registres + fabriques (motif commun Automaton)"
+    weight primary
+  }
+
+  persona "Assembleur d'un démonstrateur de simulation" {
+    role "Développeur (ou skill) qui assemble auto-sim et auto-opti en une petite appli : un modèle, ses répétitions,
+          une étude statistique et une représentation visuelle, publiée sur la landing"
+    goals {
+      "Lancer beaucoup de répétitions d'une simulation (variation de graine, et le cas échéant des données) pour mesurer la robustesse"
+      "Transformer l'état d'un scénario en une vue lisible — pour montrer une solution et pour la vérifier humainement (trace)"
+      "Sortir vite un démonstrateur montrable, même si l'intégration complète n'est pas finie"
+    }
+    frustrations {
+      "Devoir recâbler l'exécution des répétitions à la main pour chaque modèle"
+      "Un état de simulation qu'on ne peut pas réduire simplement à ce qu'on veut dessiner"
+      "Une chaîne de rendu qui diverge d'un projet à l'autre"
+    }
+    context "Projet d'assemblage court, cljc pour le modèle, cljs pour le rendu ; bundle front produit par le projet
+             lui-même (build étanche) et copié par la landing ; cible d'usage immédiate : le network design"
+    weight primary
+  }
+
+  persona "Projet extérieur à Hephaistox" {
+    role "Équipe qui voudrait réutiliser le moteur de simulation d'auto-sim dans ses propres outils"
+    goals { "Disposer d'un moteur de simulation à événements discrets reproductible en Clojure et en ClojureScript" }
+    frustrations { "Des conventions propres à Automaton (clés qualifiées, registres) et une API encore mouvante" }
+    context "Bibliothèque publique et open source sous double licence AGPL-3.0 et commerciale ; sans engagement de support"
+    weight secondary
+  }
+
+  // ---------------------------------------------------------------------------
+  // Besoins
+  // ---------------------------------------------------------------------------
+
+  job "Faire dérouler un système dans le temps par des événements" {
+    persona "Développeur qui modélise une simulation"
+    statement "Quand je modélise un système, je veux décrire ses événements et les laisser s'ordonnancer dans le temps,
+               afin d'observer son déroulement sans écrire moi-même l'ordonnanceur."
+    type functional
+    importance critical
+    satisfaction served
+    desired-outcomes {
+      "Minimiser le code à écrire pour passer d'un modèle d'événements à un déroulement ordonné" { importance high current-satisfaction medium }
+      "Minimiser les cas où une causalité rompue passe inaperçue" { importance high current-satisfaction medium }
+    }
+  }
+
+  job "Rejouer et répéter une simulation" {
+    persona "Assembleur d'un démonstrateur de simulation"
+    statement "Quand j'étudie un résultat, je veux rejouer un déroulement à l'identique et en lancer beaucoup de
+               répétitions, afin de mesurer sa robustesse et de reproduire une expérience."
+    type functional
+    importance critical
+    satisfaction underserved
+    desired-outcomes {
+      "Minimiser les résultats qui changent à graine fixée d'une exécution ou d'une plateforme à l'autre" { importance high current-satisfaction medium }
+      "Minimiser le travail de câblage pour générer N répétitions" { importance high current-satisfaction medium }
+    }
+  }
+
+  job "Transformer l'état d'une simulation en vue" {
+    persona "Assembleur d'un démonstrateur de simulation"
+    statement "Quand je montre ou je vérifie un scénario, je veux réduire l'état de la simulation à ce que je veux voir,
+               afin d'en faire une représentation lisible et une trace de vérification humaine."
+    type functional
+    importance high
+    satisfaction served
+    desired-outcomes {
+      "Minimiser l'effort pour filtrer un état/snapshot sur ce qu'on veut dessiner" { importance medium current-satisfaction medium }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fonctionnalités
+  // ---------------------------------------------------------------------------
+
+  feature FEAT-001 "Moteur de simulation à événements discrets" {
+    description "Construit un modèle à partir de ses données, ordonnance les événements dans le temps, les exécute,
+                 et produit des snapshots cohérents. Comprend le modèle et sa validation, le registre d'événements,
+                 l'exécution et le retour d'événement, les orderings, les middlewares (validation requête/réponse,
+                 rendu d'état, tapping), les snapshots, et des définitions d'arrêt (itération n, maintenant, tranche,
+                 état contient)."
+    // source: src/cljc/auto_sim/simulation_engine.cljc et simulation_engine/**
+    status delivered
+    stories {
+      US-001 "En tant que développeur, je veux construire un modèle de simulation à partir d'une map de données et d'un registre,
+              afin de décrire mon système sans écrire le moteur." {
+        AC-001-01 "Le modèle est construit par `build-model` à partir de `model-data` et d'un registre, et validé (Malli)"
+        AC-001-02 "Un modèle invalide est refusé avec des erreurs explicites, avant toute exécution"
+      }
+      US-002 "En tant que développeur, je veux que mes événements s'ordonnancent et s'exécutent dans le temps,
+              afin d'obtenir un déroulement cohérent." {
+        AC-002-01 "L'ordonnanceur exécute l'événement courant et produit un snapshot cohérent (date, événements passés/futurs)"
+        AC-002-02 "Les built-in standard documents couvrent les cas limites : causalité rompue, exécution introuvable, échec d'exécution, plus d'événements futurs"
+        AC-002-03 "L'ordre d'exécution à égalité de date est donné par un ordering choisi dans un registre"
+      }
+      US-003 "En tant que développeur, je veux arrêter une simulation sur des critères choisis,
+              afin de borner un déroulement." {
+        AC-003-01 "Les définitions d'arrêt sont choisies dans un registre : itération n, maintenant, tranche, l'état contient"
+        AC-003-02 "Le motif d'arrêt (cause, critère, définition) est explicite dans la réponse"
+      }
+      US-004 "En tant que développeur, je veux insérer des middlewares autour de l'exécution,
+              afin de valider, tracer ou rendre l'état sans toucher au moteur." {
+        AC-004-01 "Les middlewares sont choisis dans un registre : validation de requête/réponse, rendu d'état, tapping"
+      }
+    }
+  }
+
+  feature FEAT-002 "Entités à cycle de vie" {
+    description "Des entités vivent dans l'état de la simulation, avec un cycle de vie géré (naissance à une date,
+                 évolution, erreurs par entité)."
+    // source: src/cljc/auto_sim/entity.cljc, demo/entity.cljc
+    status delivered
+    stories {
+      US-005 "En tant que développeur, je veux créer une entité nommée avec ses données à une date,
+              afin de la faire vivre dans la simulation." {
+        AC-005-01 "`create-entity` crée une entité `:entity-name` avec ses données, dont le cycle de vie démarre à `date`"
+        AC-005-02 "Les erreurs d'entité sont retournées par entité, sous forme d'une map associant un nom à ses erreurs"
+      }
+    }
+  }
+
+  feature FEAT-003 "Ressources et consommateurs" {
+    description "Modélise l'interaction entre des consommateurs et des ressources : saisie/libération d'une ressource,
+                 file d'attente, consommation, politiques de préemption et de déblocage choisies par registre + fabrique."
+    // source: src/cljc/auto_sim/rc.cljc, rc/impl/**
+    status delivered
+    stories {
+      US-006 "En tant que développeur, je veux qu'un consommateur saisisse et libère une ressource, avec file d'attente,
+              afin de modéliser la contention sur une capacité." {
+        AC-006-01 "`seize` / libération gèrent la file d'attente et la consommation de la ressource"
+        AC-006-02 "La politique de déblocage est choisie dans un registre + fabrique"
+      }
+      US-007 "En tant que développeur, je veux une politique de préemption choisie par paramètres,
+              afin de décider qui interrompt qui." {
+        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique (base fournie)"
+        AC-007-02 "À construire/à vérifier : l'état réel de la préemption est à auditer (code présent, conformité et complétude à confirmer)"
+      }
+    }
+  }
+
+  feature FEAT-004 "Contrôle, exécution et répétitions" {
+    description "API de plus haut niveau pour piloter une simulation : un état de contrôle pointe une itération
+                 qu'on peut jouer, avancer, déplacer. L'exécution/stockage (computation) répond aux questions sur la
+                 simulation (snapshot à l'itération n, itération suivante possible, critères de fin), en deux
+                 implémentations : `direct` (naïve) et `chunk` (charge un bloc de réponses à l'avance). C'est le
+                 mécanisme qui génère les répétitions d'une simulation."
+    // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
+    status delivered
+    stories {
+      US-008 "En tant qu'assembleur, je veux piloter une simulation (jouer, avancer, déplacer),
+              afin de parcourir son déroulement." {
+        AC-008-01 "L'état de contrôle pointe une itération ; `play!`, `next!`, `move-x` déplacent ce pointeur"
+        AC-008-02 "La computation répond : snapshot à l'itération n, itération suivante possible, présence de critères de fin de modèle"
+      }
+      US-009 "En tant qu'assembleur, je veux choisir comment l'exécution est calculée et stockée,
+              afin d'arbitrer entre simplicité et performance." {
+        AC-009-01 "Deux implémentations au registre : `direct` (naïve) et `chunk` (pré-charge un bloc de réponses)"
+      }
+      US-010 "En tant qu'assembleur, je veux générer beaucoup de répétitions d'une simulation,
+              afin d'en étudier la robustesse (Monte-Carlo)." {
+        AC-010-01 "Les répétitions s'appuient sur les briques d'exécution de scénarios (computation) — à positionner précisément dans le démonstrateur Monte-Carlo (phase 1, hephaistox#35)"
+        AC-010-02 "À construire : exposer une API `run` paramétrée (nombre d'itérations/répétitions, graine) qui renvoie résultat + série de convergence, pour le démonstrateur"
+      }
+    }
+  }
+
+  feature FEAT-005 "Prédicats" {
+    description "Prédicats composables (égalité, composition) servant aux critères d'arrêt, aux filtres d'état et aux
+                 conditions du modèle."
+    // source: src/cljc/auto_sim/predicates.cljc, predicates/**
+    status delivered
+    stories {
+      US-011 "En tant que développeur, je veux composer des prédicats,
+              afin d'exprimer des conditions d'arrêt et de filtrage." {
+        AC-011-01 "Prédicats d'égalité et prédicats composés fournis et testés"
+      }
+    }
+  }
+
+  feature FEAT-006 "Transformation et rendu d'état" {
+    description "Transforme l'état/snapshot de la simulation pour le rendu et pour la trace : lecture sous chemin,
+                 filtrage de paires état/événements par prédicat, deltas entre états."
+    // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc, simulation_engine/snapshot.cljc
+    status delivered
+    stories {
+      US-012 "En tant qu'assembleur, je veux réduire l'état à ce que je veux montrer,
+              afin d'en faire une vue lisible et une trace de vérification." {
+        AC-012-01 "Filtrage des paires état / des événements d'un snapshot par un prédicat ; lecture sous chemin"
+        AC-012-02 "Deltas entre états disponibles (transformation/delta) pour animer un changement"
+      }
+    }
+  }
+
+  feature FEAT-007 "Bibliothèque d'événements" {
+    description "Événements communs réutilisables par les modèles."
+    // source: src/cljc/auto_sim/event_library/common.cljc
+    status delivered
+    stories {
+      US-013 "En tant que développeur, je veux des événements communs prêts à l'emploi,
+              afin de ne pas les recoder dans chaque modèle." {
+        AC-013-01 "Une bibliothèque d'événements communs est fournie"
+      }
+    }
+  }
+
+  feature FEAT-008 "Gammes (rapatriées d'auto-opti)" {
+    description "Suites ordonnées d'opérations sur des machines, avec durées constantes ou aléatoires. Sorties
+                 d'auto-opti le 2026-12-11 (elles relèvent du même niveau que les factories de scénarios), à reprendre
+                 côté simulation."
+    // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc (namespace à renommer)
+    status in-progress
+    stories {
+      US-014 "À construire — En tant que développeur, je veux décrire des gammes (opérations machine + durée),
+              afin d'alimenter un modèle de simulation." {
+        AC-014-01 "Le code est déposé (`auto_opti.routings`) ; namespace à renommer et dépendance à `auto-opti.proba-dist` à réintégrer proprement"
+        AC-014-02 "Modèle de domaine repris du .domain d'auto-opti (OperationDeGamme, Gamme, ModeleDeGammes)"
+      }
+    }
+  }
+
+  feature FEAT-009 "Reproductibilité et portabilité JVM/JS" {
+    description "Tout le noyau est cljc et rend, à graine fixée, les mêmes résultats sur la JVM et en JavaScript,
+                 en consommant l'aléa et les lois d'auto-opti par un port."
+    // source: README.org, conception d'Automaton, PRD auto-opti
+    status delivered
+    stories {
+      US-015 "En tant que développeur, je veux les mêmes résultats en clj et en cljs à graine fixée,
+              afin de déplacer un calcul entre serveur et navigateur sans changer ses résultats." {
+        AC-015-01 "Le code est cljc ; l'aléa vient d'auto-opti, injecté par un port, pas recodé"
+        AC-015-02 "À vérifier au fil de l'usage : conformité spec↔code et identité des résultats clj/cljs (règle hephaistox#35)"
+      }
+    }
+  }
+
+  feature FEAT-010 "Rendu web et démonstrateurs" {
+    description "Couche cljs posée sur le socle qui dessine une simulation et publie des démonstrateurs sur la landing :
+                 Monte-Carlo (phase 1), puis network design (phase 2)."
+    // source: hephaistox#35
+    status proposed
+    stories {
+      US-016 "À construire (hephaistox#35) — En tant qu'assembleur, je veux un démonstrateur Monte-Carlo interactif sur la landing,
+              afin de montrer la chaîne de bout en bout." {
+        AC-016-01 "Bundle cljs release produit par le projet (build étanche), copié dans la target au build du jar de la landing, servi en asset statique"
+        AC-016-02 "Page interactive : paramètres (n, graine), lancer, résultat + viz de convergence ; respecte la CSP du site (pas d'inline, pas d'eval en release)"
+      }
+      US-017 "À construire (hephaistox#35) — En tant qu'assembleur, je veux une représentation visuelle d'un scénario de network design dès le premier modèle,
+              afin de montrer une solution et de la vérifier humainement." {
+        AC-017-01 "Viz d'un scénario/solution du réseau (trace de vérification) et viz de robustesse"
+        AC-017-02 "Publiée sur la landing dès qu'elle existe (vitrine), mise à jour au fil des versions"
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Jalons
+  // ---------------------------------------------------------------------------
+
+  release "R1 — Spécif et conformité du code" {
+    target-date "2026-12 (proposé)"
+    theme "Écrire le spécif d'auto-sim (PRD, domaine, sysreq, arch) et auditer le code existant au regard du spécif"
+    status planned
+    includes { "FEAT-001" "FEAT-002" "FEAT-003" "FEAT-004" "FEAT-005" "FEAT-006" "FEAT-007" "FEAT-009" }
+    exit-criteria {
+      "Le spécif d'auto-sim est écrit et cohérent (PRD → domaine → sysreq → arch)"
+      "Chaque module existant est confronté au spécif : conforme / diverge / manque, écarts listés"
+      "La préemption est auditée (état réel confirmé)"
+    }
+  }
+
+  release "R2 — Démonstrateur Monte-Carlo sur la landing" {
+    target-date "2026-12 (proposé)"
+    theme "Positionner les répétitions sur les briques de computation, exposer une API run, et publier le démonstrateur Monte-Carlo"
+    status planned
+    depends-on "R1 — Spécif et conformité du code"
+    includes { "FEAT-004" "FEAT-010" }
+    exit-criteria {
+      "Le démonstrateur Monte-Carlo est en ligne sur la landing (via la LA)"
+      "Les répétitions passent par les briques d'exécution de scénarios d'auto-sim"
+    }
+  }
+
+  release "R3 — Network design et gammes" {
+    target-date "2027 T1 (proposé)"
+    theme "Modèle network design from scratch (oracle) + rendu, puis intégration incrémentale d'Automaton ; reprise des gammes"
+    status planned
+    depends-on "R2 — Démonstrateur Monte-Carlo sur la landing"
+    includes { "FEAT-008" "FEAT-010" }
+    exit-criteria {
+      "Un scénario de network design se calcule et se montre (viz de scénario + viz de robustesse)"
+      "Les gammes sont réintégrées (namespace renommé, dépendances propres)"
+    }
+  }
+}
