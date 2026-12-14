@@ -276,7 +276,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Représentation et trace (pour le rendu, hors du rendu lui-même)
     // #########################################################################
     module RepresentationEtTrace :: "Réduire l'état/snapshot à ce qu'on veut montrer ou tracer [auto-sim.transformation, transformation.delta, simulation-engine.snapshot]" {
-      exposes { FiltrerLEtat, TracerLesChangements }
+      exposes { FiltrerLEtat, TracerLesChangements, FiltrerLaTrace }
+
+      // Principe BIBLIOTHÈQUE : la trace complète est le défaut ; auto-sim ne filtre JAMAIS de
+      // lui-même. Il fournit des filtres que l'utilisateur applique explicitement s'il le veut.
+      api interface FiltrerLaTrace :: "Filtres de trace appliqués à la demande de l'utilisateur ; la trace complète reste le défaut" {
+        snapshotsDistincts(trace: list<Snapshot>, predicat: Predicat) : list<Snapshot> // ne garde que les snapshots qui diffèrent sur l'état (éventuellement filtré par le prédicat) [keep-snapshots-state]
+      }
 
       // L'état et le snapshot COMPLETS restent dans le module Simulation. Ici on produit l'état
       // FILTRÉ, qui relève de la représentation (UI, graphique ou textuelle). Le filtrage est
