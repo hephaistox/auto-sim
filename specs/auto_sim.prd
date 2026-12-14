@@ -312,15 +312,22 @@ product "auto-sim" {
   }
 
   feature FEAT-006 "Transformation et rendu d'état" {
-    description "Transforme l'état/snapshot de la simulation pour le rendu et pour la trace : lecture sous chemin,
-                 filtrage de paires état/événements par prédicat, deltas entre états."
-    // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc, simulation_engine/snapshot.cljc
+    description "Réduit et compare l'état/snapshot de la simulation pour le rendu et pour la trace, par une famille de
+                 fonctions `keep-*` toutes pilotées par un prédicat (FEAT-005), et par des deltas entre états."
+    // source: src/cljc/auto_sim/transformation.cljc (keep-state, keep-events, keep-snapshot(-state/-past-events/
+    //         -future-events/-events/-events-based-state), keep-stopping-causes*, keep-snapshots-state,
+    //         keep-*-resource, keep-*-entity), transformation/delta.cljc (editscript : diff, show-diff, patch)
     status delivered
     stories {
-      US-012 "En tant qu'assembleur, je veux réduire l'état à ce que je veux montrer,
+      US-012 "En tant qu'assembleur, je veux réduire un snapshot à ce que je veux montrer, par prédicat,
               afin d'en faire une vue lisible et une trace de vérification." {
-        AC-012-01 "Filtrage des paires état / des événements d'un snapshot par un prédicat ; lecture sous chemin"
-        AC-012-02 "Deltas entre états disponibles (transformation/delta) pour animer un changement"
+        AC-012-01 "Filtrage par prédicat de l'état et des événements (passés, futurs, ou tous) d'un snapshot, et du snapshot entier ; variante « événements liés à l'état gardé » (events-based-state)"
+        AC-012-02 "Filtrage ciblé des ressources et des entités du snapshot, et des causes d'arrêt (par fin de modèle ou par définition d'arrêt)"
+        AC-012-03 "`keep-snapshots-state` ne garde, dans une suite triée de snapshots, que ceux qui diffèrent sur l'état filtré — pour une trace lisible"
+      }
+      US-024 "En tant qu'assembleur, je veux le delta entre deux états,
+              afin d'animer un changement et de tracer l'évolution." {
+        AC-024-01 "Deltas via editscript (dépendance externe) : `diff`, `show-diff`, `patch` (transformation/delta)"
       }
     }
   }
