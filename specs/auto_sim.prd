@@ -392,8 +392,15 @@ product "auto-sim" {
     stories {
       US-014 "À construire — En tant que développeur, je veux décrire des gammes (opérations machine + durée),
               afin d'alimenter un modèle de simulation." {
-        AC-014-01 "Le code est déposé (`auto_opti.routings`) ; namespace à renommer et dépendance à `auto-opti.proba-dist` à réintégrer proprement"
-        AC-014-02 "Modèle de domaine repris du .domain d'auto-opti (OperationDeGamme, Gamme, ModeleDeGammes)"
+        AC-014-01 "Modèle : OperationDeGamme (machine `:m` + durée opératoire `:pt`, constante OU loi), Gamme (suite ordonnée d'opérations + probabilité de tirage), ModeleDeGammes (les gammes par identifiant). La description est produite a priori par d'autres processus (ultérieurs)"
+        AC-014-02 "Code déposé (`auto_opti.routings` : `machines`, `start`, `pick-route-id`) ; namespace à renommer vers auto-sim et dépendance à `auto-opti.proba-dist` à réintégrer proprement"
+      }
+      US-028 "À construire — En tant que modèle, je veux exécuter une gamme via une interface qui résout l'aléa,
+              afin que le reste de la simulation ne manipule que des temps et une prochaine opération." {
+        AC-028-01 "L'interface répond à trois questions : quelle gamme utiliser (tirée parmi plusieurs selon une distribution, ou fournie), quelle est la prochaine opération, quelle est sa durée"
+        AC-028-02 "La durée d'une opération est soit une constante (rendue telle quelle), soit une variable aléatoire tirée au moment voulu pour obtenir le temps"
+        AC-028-03 "Gestion et initialisation des graines de façon à rendre une réplication entièrement répétable"
+        AC-028-04 "Encapsulation : une fois la durée tirée, l'aval ne voit plus l'aléa — seulement un temps et la prochaine opération"
       }
     }
   }
