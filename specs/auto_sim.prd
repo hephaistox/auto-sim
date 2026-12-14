@@ -101,20 +101,24 @@ product "auto-sim" {
   // Besoins
   // ---------------------------------------------------------------------------
 
-  job "Construire et faire évoluer un modèle, en garantissant sa cohérence" {
+  job "Construire un modèle de simulation, le vérifier et le valider" {
     persona "Développeur qui modélise une simulation"
     statement "Quand je modélise, je mène un processus dans la durée : je pars d'un problème, j'ajoute et je modifie
-               des éléments, et je dois à chaque étape vérifier la cohérence interne du modèle et le valider (schéma,
-               règles), afin de le faire grandir sans introduire d'incohérence. Il s'agit de la VÉRIFICATION du modèle
-               (cohérence interne), à distinguer de la validation face au réel, hors périmètre tant qu'il n'y a pas de
-               données client."
+               des éléments. À chaque étape je VÉRIFIE le modèle — que ce qu'il fait est bien ce que je voulais faire
+               (la mécanique est correcte : telles entrées donnent telles sorties attendues, le « comment », on connaît
+               le résultat attendu) — ET je le VALIDE — qu'il sert l'intention initiale (p. ex. que le caractère
+               aléatoire est bien pris en compte) : sans forcément connaître le résultat précis, on sait qu'un
+               indicateur doit rester entre des bornes, ce qu'on contrôle par des répétitions ou en prédisant la
+               réponse attendue à une transformation des entrées (augmenter la dispersion d'une variable → résultat
+               attendu entre telles bornes), avec ou sans comparaison au réel. La comparaison à des données client
+               n'est qu'un cas de validation, différé tant qu'il n'y en a pas."
     type functional
     importance critical
     satisfaction underserved
     desired-outcomes {
-      "Minimiser le délai entre une modification du modèle et la détection d'une incohérence interne" { importance high current-satisfaction low }
+      "Minimiser le délai entre une modification et la détection d'un écart entre le voulu et le fait (vérification)" { importance high current-satisfaction low }
+      "Minimiser l'effort pour valider que le modèle sert l'intention — propriétés et bornes attendues sous transformation des entrées, ou répétitions — sans forcément de données réelles (validation)" { importance high current-satisfaction medium }
       "Minimiser les incohérences qui ne se révèlent qu'à l'exécution" { importance high current-satisfaction medium }
-      "Minimiser l'effort pour valider le modèle à chaque étape (schéma Malli et règles de cohérence)" { importance high current-satisfaction medium }
     }
   }
 
