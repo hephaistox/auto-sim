@@ -20,7 +20,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Pilotage de l'exécution et génération des réplications.
   subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, mettre en pause, déplacer, avancer au bout, revenir au début) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et définir les réplications d'une simulation pour l'étude statistique — leur exécution étant confiée au moteur d'auto-opti"
   // Entités vivant dans l'état, avec cycle de vie.
-  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré à trois états (créé, vivant, détruit) : naissance à une date, évolution, destruction (dispose), erreurs par entité"
+  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré à deux états (vivant, détruit — créé = vivant, pas d'état distinct) : naissance à une date, évolution, destruction (dispose), erreurs par entité"
   // Préparer l'état pour le rendu et la trace de vérification humaine.
   subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin ; filtrage par prédicat de l'état, des événements, des ressources, des entités et des causes d'arrêt ; sélection des snapshots distincts (qui diffèrent sur l'état filtré) ; deltas entre états (via editscript) ; le noyau reste indépendant du rendu"
   // Prédicats composables, servant aux conditions et aux critères d'arrêt.
@@ -176,9 +176,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           nom : string required :: "Nom de l'entité [:entity-name]"
           donnees : map :: "Données de l'entité [entity-data]"
-          creeeLe : instant :: "Date de début de vie [::created]"
+          creeeLe : instant :: "Date de naissance [::created]"
+          detruiteLe : instant :: "Date de destruction, posée par dispose [::disposed]"
+          cycleDeVie : CycleDeVieDEntite required :: "Vivante ou détruite"
         }
-        // La création d'une entité déjà créée documente une erreur ; les erreurs sont retournées par entité.
+        // La création d'une entité déjà créée, ou l'évolution d'une entité détruite (cycle de vie
+        // corrompu), documente une erreur ; les erreurs sont retournées par entité, pas comme un état.
+      }
+      enum CycleDeVieDEntite :: "États de vie d'une entité (créée = vivante : pas d'état distinct avant la vie active)" {
+        vivant :: "Vit dans l'état, peut évoluer"
+        detruit :: "Détruite par dispose, ne doit plus évoluer"
       }
     }
 
