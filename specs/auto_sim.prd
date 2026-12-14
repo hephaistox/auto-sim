@@ -347,7 +347,7 @@ product "auto-sim" {
       }
       US-025 "À construire — En tant que développeur, je veux les blocs d'événements classiques de la simulation à événements discrets,
               afin de modéliser les cas courants sans les recoder." {
-        AC-025-01 "Source / arrivées : génère des entités à des inter-arrivées tirées d'une loi (via auto-opti)"
+        AC-025-01 "Source / arrivées : le motif (un événement qui se replanifie) existe déjà en exemple (`demo/entity.cljc`, événement `:CE`, borné par un compteur et reprogrammé à la même date) ; à packager en événement réutilisable de la bibliothèque, avec des inter-arrivées tirées d'une loi (via auto-opti) plutôt qu'un simple compteur"
         AC-025-02 "Délai aléatoire : durée tirée d'une loi (généralisation de `delay-event`, aujourd'hui à délai fixe)"
         AC-025-03 "Aiguillage / décision : router le flux selon une condition (prédicat, FEAT-005) ou une probabilité"
         AC-025-04 "Affectation : poser ou mettre à jour des attributs d'entité ou des variables"
