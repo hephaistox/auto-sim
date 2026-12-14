@@ -1,0 +1,213 @@
+// Architecture d'auto-sim, extraite du code (src/cljc/auto_sim/**), première version.
+// Spécif rétro-écrit : la conformité spec↔code reste à auditer au fil de l'usage (hephaistox#35).
+// auto-sim n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn), dans leur
+// processus — JVM pour les traitements et les tests, JavaScript dans le navigateur et sous Node.js. Ses composants
+// s'appellent par fonction ; l'aléa et les lois sont atteints via auto-opti par un port.
+// Deux conteneurs dans un même projet : le noyau portable (src/cljc), moteur de simulation à événements discrets,
+// agnostique de toute technologie de rendu ; et le rendu web (cljs, à construire), posé sur le socle, qui dessine
+// les simulations et alimente des démonstrateurs publiés sur la landing.
+// Mécanisme commun : chaque brique expose un registre par défaut (map d'un mot-clé vers une fonction de
+// construction/fabrique) et un constructeur qui lit une map de paramètres ; un nom absent ne lève pas d'erreur.
+// Convention de données : une chaîne ne sert qu'à l'affichage ; les noms (événement, critère, politique) sont des
+// mots-clés, notés string faute de type mot-clé dans Specy. Validation par Malli (via auto-core).
+// On dit « map » (jamais « carte ») ; l'environnement de test est « la LA » (jamais « recette »).
+// Hors périmètre, décidé : l'optimisation (auto-opti), l'aléa et les lois (auto-opti, par un port), le rendu lui-même
+// dans le noyau (il vit dans le conteneur Rendu web).
+
+architecture AutoSimArchitecture :: "Moteur de simulation à événements discrets, portable JVM/JS, de la famille Automaton" {
+  requirements-source "auto_sim.sysreq"
+
+  // ===========================================================================
+  // Niveau 1 — contexte
+  // ===========================================================================
+  person Developpeur :: "Développeur d'un projet Automaton ; modélise une simulation ou assemble un démonstrateur au REPL ou dans son code"
+
+  // source: deps.edn (com.github.hephaistox/auto-opti)
+  externalSystem AutoOpti :: "auto-opti : générateurs pseudo-aléatoires et lois de probabilité, atteints par un port" {
+    provides GenerationAleatoire
+    provides LoisDeProbabilite
+  }
+  // source: deps.edn (com.github.hephaistox/auto-core)
+  externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et structures de données" {
+    provides ValidationDesDonnees
+    provides StructuresDeDonnees
+  }
+  // Code d'assemblage du développeur : il fournit les exécutions d'événements et le modèle que le moteur appelle.
+  // source: src/cljc/auto_sim/simulation_engine/impl/event_registry.cljc (registres enrichis par l'utilisateur)
+  externalSystem CodeDAssemblage :: "Code qui assemble la simulation (projet consommateur, REPL, démos) ; enrichit les registres et fournit les exécutions d'événements" {
+    provides ExecutionsDEvenements
+    consumes FaireTournerLaSimulation
+    consumes PiloterLaSimulation
+    consumes TransformationEtTrace
+  }
+  // source: hephaistox#35 — démonstrateurs publiés sur la landing
+  externalSystem Landing :: "landing : sert les démonstrateurs (bundle cljs copié dans sa target, asset statique)" {
+    consumes RenduDesDemonstrateurs
+  }
+
+  // ===========================================================================
+  // Niveau 2/3 — le système, ses conteneurs, ses composants
+  // ===========================================================================
+  system AutoSim :: "Bibliothèque cljc de simulation à événements discrets : modèle, événements, ordonnanceur, ressources, pilotage, répétitions, transformation" {
+    requirements-source "auto_sim.sysreq"
+
+    // -------------------------------------------------------------------------
+    // Types de données (vocabulaire porté par les maps et les enregistrements)
+    // -------------------------------------------------------------------------
+    datatypes {
+      typedef ValeurEdn = string      // toute valeur Clojure, transmise telle quelle (fonction comprise)
+      typedef Nom = string            // mot-clé (Specy n'a pas de type mot-clé)
+      typedef Date = long             // temps interne de la simulation
+      typedef Etat = ValeurEdn        // la map d'état de la simulation
+      typedef Registre = ValeurEdn    // map : Nom → fonction de construction / fabrique
+      typedef Modele = ValeurEdn      // modèle construit par build-model
+
+      enum DefinitionDArret { iterationNth now bucket stateContains }
+      enum Middleware { validationDeRequete validationDeReponse renduDEtat tapping }
+      enum DocumentStandard { causaliteRompue executionIntrouvable echecDExecution plusDEvenementsFuturs }
+      enum ImplementationDeComputation { directe parBlocs }
+
+      struct Evenement :: "Fait indivisible et instantané [simulation-engine.event]" {
+        type : Nom required
+        date : Date required
+      }
+      struct Snapshot :: "Jeu de données cohérent de l'ordonnanceur [snapshot]" {
+        id : Nom required
+        date : Date required
+        etat : Etat required
+        evenementsPasses : ValeurEdn   // liste triée
+        evenementsFuturs : ValeurEdn   // liste triée
+        iteration : long required
+      }
+      struct Ressource :: "Capacité limitée d'items homogènes [rc]" {
+        capacite : long required
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Interfaces (ce que l'utilisateur appelle, et ce que le domaine attend)
+    // -------------------------------------------------------------------------
+    // source: src/cljc/auto_sim/simulation_engine.cljc, simulation_engine/impl/model.cljc
+    interface FaireTournerLaSimulation :: "auto-sim.simulation-engine : construire un modèle et le faire tourner" {
+      construireModele(donnees: ValeurEdn, registre: Registre) : Modele
+      validerModele(modele: Modele) : ValeurEdn
+      avancer(modele: Modele) : Snapshot
+      enregistrerEvenement(registre: Registre, type: Nom, execution: Fonction) : Registre
+    }
+    // source: src/cljc/auto_sim/control.cljc
+    interface PiloterLaSimulation :: "auto-sim.control : piloter l'avancement (pointeur d'itération)" {
+      jouer(etat: ValeurEdn) : ValeurEdn
+      suivant(etat: ValeurEdn) : ValeurEdn
+      deplacer(etat: ValeurEdn, n: long) : ValeurEdn
+    }
+    // source: src/cljc/auto_sim/control/computation.cljc (defprotocol Computation)
+    spi interface Computation :: "Protocole d'exécution/stockage de l'ordonnanceur ; implémenté par directe et parBlocs" {
+      describes ComputationDirecte, ComputationParBlocs
+      reponseDOrdonnanceur(criteres: ValeurEdn, iteration: long) : ValeurEdn
+      criteresDArret() : ValeurEdn
+    }
+    // source: src/cljc/auto_sim/entity.cljc
+    interface GestionDesEntites :: "auto-sim.entity : créer et faire vivre des entités à cycle de vie" {
+      creer(etat: Etat, date: Date, nom: Nom, donnees: ValeurEdn) : Etat
+      erreurs(etat: Etat) : ValeurEdn
+    }
+    // source: src/cljc/auto_sim/rc.cljc
+    interface GestionDesRessources :: "auto-sim.rc : saisir et libérer des ressources, avec file et politiques" {
+      saisir(etat: Etat, ressource: Nom) : Etat
+      liberer(etat: Etat, ressource: Nom) : Etat
+    }
+    // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc
+    interface TransformationEtTrace :: "auto-sim.transformation : réduire l'état/snapshot pour le rendu et la trace" {
+      filtrerEtat(snapshot: Snapshot, predicat: Fonction) : Snapshot
+      sousChemin(valeur: ValeurEdn, chemin: ValeurEdn) : ValeurEdn
+      delta(avant: Etat, apres: Etat) : ValeurEdn
+    }
+    // source: src/cljc/auto_sim/predicates.cljc
+    interface Predicats :: "auto-sim.predicates : prédicats d'égalité et composés" {
+      egalite(a: ValeurEdn, b: ValeurEdn) : boolean
+      composer(predicats: ValeurEdn) : Fonction
+    }
+    // source: port vers auto-opti
+    spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : tirer de l'aléa reproductible et des lois" {
+      describes AutoOpti
+      tirer(generateur: ValeurEdn) : decimal
+      tirerLoi(loi: ValeurEdn) : decimal
+    }
+
+    typedef Fonction = ValeurEdn
+
+    // -------------------------------------------------------------------------
+    // Conteneur 1 — le noyau portable (cljc)
+    // -------------------------------------------------------------------------
+    container NoyauPortable :: "src/cljc : moteur de simulation à événements discrets, portable JVM/JS (reader conditionals pour les différences de plateforme)" {
+      technology "Clojure/ClojureScript (.cljc)"
+
+      // source: src/cljc/auto_sim/simulation_engine/**
+      component MoteurDeSimulation :: "Modèle, événements, ordonnanceur, snapshots, orderings, middlewares, critères d'arrêt, standard documents [simulation-engine]" {
+        provides FaireTournerLaSimulation
+        consumes AleaEtLois
+        consumes ValidationDesDonnees
+      }
+      // source: src/cljc/auto_sim/entity.cljc
+      component Entites :: "Entités à cycle de vie dans l'état [entity]" {
+        provides GestionDesEntites
+      }
+      // source: src/cljc/auto_sim/rc.cljc, rc/impl/**
+      component Ressources :: "Ressources, files, politiques de préemption et de déblocage (registres + fabriques) [rc]" {
+        provides GestionDesRessources
+      }
+      // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
+      component PilotageEtComputation :: "Pilotage (jouer/avancer/déplacer) et exécution/stockage (direct, par blocs) ; génère les répétitions [control, computation]" {
+        provides PiloterLaSimulation
+        provides Computation
+        consumes FaireTournerLaSimulation
+      }
+      // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc, simulation_engine/snapshot.cljc
+      component TransformationEtRendu :: "Projections d'état, filtres par prédicat, deltas, pour le rendu et la trace [transformation]" {
+        provides TransformationEtTrace
+        consumes Predicats
+      }
+      // source: src/cljc/auto_sim/predicates.cljc, predicates/**
+      component PredicatsComposables :: "Prédicats d'égalité et composés [predicates]" {
+        provides Predicats
+      }
+      // source: src/cljc/auto_sim/event_library/common.cljc
+      component BibliothequeDEvenements :: "Événements communs réutilisables [event-library]" {}
+      // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc (namespace à renommer)
+      component Gammes :: "Suites ordonnées d'opérations sur des machines (rapatriées d'auto-opti, à réintégrer) [routings]" {
+        consumes LoisDeProbabilite
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Conteneur 2 — le rendu web (cljs, à construire)
+    // -------------------------------------------------------------------------
+    // source: hephaistox#35 (à construire)
+    container RenduWeb :: "src/cljs (à construire) : dessine les simulations et les démonstrateurs, posé sur le socle web ; build release copié dans la target de la landing" {
+      technology "ClojureScript (.cljs), shadow-cljs, socle web"
+      component Demonstrateurs :: "Démonstrateur Monte-Carlo (phase 1) puis network design (phase 2) [hephaistox#35]" {
+        consumes TransformationEtTrace
+        consumes PiloterLaSimulation
+        provides RenduDesDemonstrateurs
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Liens
+    // -------------------------------------------------------------------------
+    connect Developpeur -> FaireTournerLaSimulation :: "modélise et lance une simulation"
+    connect Developpeur -> PiloterLaSimulation :: "parcourt un déroulement"
+    connect MoteurDeSimulation -> AleaEtLois :: "tire aléa et lois (port vers auto-opti)"
+    connect PilotageEtComputation -> MoteurDeSimulation :: "exécute l'ordonnanceur"
+    connect RenduWeb -> TransformationEtRendu :: "consomme les projections d'état"
+    connect Landing -> RenduWeb :: "sert le bundle des démonstrateurs"
+
+    // -------------------------------------------------------------------------
+    // Environnements d'exécution
+    // -------------------------------------------------------------------------
+    environments {
+      environment JVM :: "Clojure sur la JVM : traitements et tests (bb clj-test)"
+      environment JavaScript :: "ClojureScript dans le navigateur et sous Node.js (shadow-cljs ; bb cljs-node-test, cljs-browser-test)"
+    }
+  }
+}
