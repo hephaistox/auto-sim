@@ -151,15 +151,41 @@ requirements "Ressources et consommateurs" scoped-to Ressources {
     depends-on REQ-RC-001
     source "AC-006-02 ; src/cljc/auto_sim/rc/impl/unblocking_policy/registry.cljc"
     "Quand un item se libère, auto-sim doit débloquer la file selon la politique de déblocage choisie dans le
-     registre + fabrique."
+     registre + fabrique ; deux règles livrées par défaut : :FIFO (premier arrivé, premier servi) et :LIFO (dernier
+     arrivé, premier servi)."
     priority must
 
   REQ-RC-003 "Politique de préemption choisie" : event-driven
-    source "AC-007-01 ; src/cljc/auto_sim/rc/impl/preemption_policy/registry.cljc"
-    :: "À auditer : l'état réel et la complétude de la préemption (code présent, conformité à confirmer — hephaistox#35)"
+    source "AC-007-01, AC-007-02 ; src/cljc/auto_sim/rc/impl/preemption_policy/registry.cljc"
+    :: "Deux politiques : aucune préemption (défaut) et preemptive-repeat"
     "Quand une préemption est demandée, auto-sim doit l'appliquer selon la politique choisie dans le registre +
-     fabrique."
-    priority should
+     fabrique : ::no-preemption (défaut, le job en cours finit avant que le suivant soit servi) ou preemptive-repeat
+     (le job en cours est interrompu puis relancé de zéro plus tard).
+     ÉCART spécif↔code (AC-007-03) : seule ::no-preemption est livrée ; preemptive-repeat est spécifiée mais pas
+     encore implémentée (à construire)."
+    priority must
+
+  REQ-RC-004 "Ressource renouvelable ou non" : event-driven
+    depends-on REQ-RC-001
+    source "AC-023-01 ; src/cljc/auto_sim/rc/impl/resource.cljc (renewable?)"
+    :: "Par défaut, toutes les ressources sont renouvelables"
+    "Quand une ressource est libérée, auto-sim doit la rendre disponible si elle est renouvelable, et la consommer
+     sans la rendre si elle ne l'est pas.
+     DOUTE (AC-023-02) : docstring l.10 vs l.100 ambiguë, sens exact à confirmer à l'audit."
+    priority must
+
+  REQ-RC-005 "Capacité d'une ressource modifiable" : event-driven
+    depends-on REQ-RC-001
+    source "AC-021-01 ; src/cljc/auto_sim/rc.cljc:resource-update"
+    "Quand un utilisateur change la capacité (resource-update), auto-sim doit mettre à jour la quantité d'items
+     disponibles de la ressource."
+    priority must
+
+  REQ-RC-006 "Comportement ressource installé par enveloppe de modèle" : event-driven
+    source "AC-022-01 ; src/cljc/auto_sim/rc.cljc:wrap-model"
+    "Quand un utilisateur l'installe, auto-sim doit poser le comportement ressource/consommateur dans un modèle via
+     wrap-model."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
