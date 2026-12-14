@@ -197,15 +197,16 @@ requirements "Pilotage et exécution" scoped-to Pilotage {
 
   REQ-CTL-001 "Pilotage d'une simulation" : event-driven
     source "AC-008-01 ; src/cljc/auto_sim/control.cljc"
-    "Quand un utilisateur pilote une simulation, auto-sim doit déplacer un pointeur d'itération avec jouer (play!),
-     avancer (next!) et déplacer (move-x)."
+    "Quand un utilisateur pilote une simulation, auto-sim doit déplacer un pointeur d'itération : jouer (play!),
+     mettre en pause (pause!), déplacer (move-x!), avancer jusqu'à l'arrêt (fast-forward!) et rembobiner (rewind!).
+     Pas de next! : on déplace un pointeur, on n'itère pas pas-à-pas en aveugle."
     priority must
 
   REQ-CTL-002 "Réponses aux questions sur la simulation" : event-driven
     depends-on REQ-CTL-001
     source "AC-008-02 ; src/cljc/auto_sim/control/computation.cljc (Computation)"
-    "Quand on l'interroge, la computation doit rendre le snapshot d'une itération donnée, dire si une itération
-     suivante est possible, et dire quels critères de fin de modèle existent."
+    "Quand on l'interroge, la computation doit rendre le snapshot d'une itération donnée, dire si l'on peut encore
+     avancer, et dire quels critères de fin de modèle existent."
     priority must
 
   REQ-CTL-003 "Deux implémentations d'exécution au registre" : event-driven
@@ -217,11 +218,15 @@ requirements "Pilotage et exécution" scoped-to Pilotage {
 
   REQ-CTL-004 "Réplications d'une simulation" : event-driven
     depends-on REQ-CTL-003
-    source "AC-010-01, AC-010-02 ; hephaistox#35 (à positionner/à construire)"
-    :: "Les réplications s'appuient sur les briques de computation ; API run à exposer pour le démonstrateur"
-    "Quand on demande N réplications (variation de graine, le cas échéant des données), auto-sim doit les exécuter
-     via les briques de computation et rendre le résultat et la série de convergence."
-    priority should
+    source "AC-010-02..06 ; hephaistox#35 (à construire)"
+    :: "Séquence paresseuse de graines, exécution déléguée à auto-opti, arrêt libre"
+    "Quand un assembleur fournit une SÉQUENCE PARESSEUSE de graines (une réplication = une graine, pas de nombre
+     figé d'avance), auto-sim doit DÉFINIR la réplication (un résultat par graine, agrégation en distribution et
+     série de convergence) mais CONFIER son exécution au moteur d'exécution d'auto-opti, sans recoder d'exécuteur.
+     L'ARRÊT est libre : auto-sim doit permettre de consommer des graines tant qu'une règle fournie par le client
+     (évaluée sur les résultats déjà obtenus) n'est pas remplie.
+     REMARQUE : la vue d'UNE réplication n'est pas spécifiée — laissée à la charge du client (bibliothèque, pas framework)."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
