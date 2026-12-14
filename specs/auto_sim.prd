@@ -236,13 +236,21 @@ product "auto-sim" {
     stories {
       US-006 "En tant que développeur, je veux qu'un consommateur saisisse et libère une ressource, avec file d'attente,
               afin de modéliser la contention sur une capacité." {
-        AC-006-01 "`seize` / libération gèrent la file d'attente et la consommation de la ressource"
+        AC-006-01 "`seize` (saisie) et `dispose` (libération) gèrent la file d'attente et la consommation ; sans item disponible, le consommateur attend en file"
         AC-006-02 "La politique de déblocage est choisie dans un registre + fabrique"
       }
       US-007 "En tant que développeur, je veux une politique de préemption choisie par paramètres,
               afin de décider qui interrompt qui." {
-        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique (base fournie)"
-        AC-007-02 "À construire/à vérifier : l'état réel de la préemption est à auditer (code présent, conformité et complétude à confirmer)"
+        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique (base fournie : preemption-policy base/factory/registry)"
+        AC-007-02 "À vérifier à l'audit : l'état réel et la complétude de la préemption (code présent, conformité à confirmer)"
+      }
+      US-021 "En tant que développeur, je veux changer la capacité d'une ressource,
+              afin de refléter une disponibilité qui varie dans le temps." {
+        AC-021-01 "`resource-update` met à jour la capacité de la ressource"
+      }
+      US-022 "En tant que développeur, je veux installer le comportement ressource/consommateur sur mon modèle,
+              afin d'en disposer sans le recâbler." {
+        AC-022-01 "`wrap-model` enveloppe un modèle pour ajouter le comportement ressource/consommateur"
       }
     }
   }
