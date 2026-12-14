@@ -126,8 +126,11 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
+      // Contrat d'exécution d'un type d'événement (handler enregistré par le client dans
+      // l'annuaire) : handler(RequeteDOrdonnanceur) -> EffetsDEvenement. L'ordonnanceur
+      // applique ensuite ces effets au snapshot et produit la ReponseDOrdonnanceur.
       // source: src/cljc/auto_sim/simulation_engine/request.cljc, response.cljc
-      value RequeteDOrdonnanceur :: "Entrée d'un handler : événement courant, exécution, snapshot, tri, causes d'arrêt [request]" {
+      value RequeteDOrdonnanceur :: "Entrée du handler d'un type d'événement : l'événement courant et le snapshot sur lequel il s'exécute [request]" {
         fields {
           evenementCourant : Evenement required
           snapshot : Snapshot required
