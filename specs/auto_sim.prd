@@ -262,21 +262,23 @@ product "auto-sim" {
 
   feature FEAT-004 "Contrôle, exécution et répétitions" {
     description "API de plus haut niveau pour piloter une simulation : un état de contrôle pointe une itération
-                 qu'on peut jouer, avancer, déplacer. L'exécution/stockage (computation) répond aux questions sur la
+                 qu'on peut jouer, mettre en pause, déplacer de x, avancer jusqu'au bout ou revenir au début.
+                 L'exécution/stockage (computation) répond aux questions sur la
                  simulation (snapshot à l'itération n, itération suivante possible, critères de fin), en deux
                  implémentations : `direct` (naïve) et `chunk` (charge un bloc de réponses à l'avance). C'est le
                  mécanisme qui génère les répétitions d'une simulation."
     // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
     status delivered
     stories {
-      US-008 "En tant qu'assembleur, je veux piloter une simulation (jouer, avancer, déplacer),
+      US-008 "En tant qu'assembleur, je veux piloter une simulation (jouer, mettre en pause, déplacer, avancer au bout, revenir au début),
               afin de parcourir son déroulement." {
-        AC-008-01 "L'état de contrôle pointe une itération ; `play!`, `next!`, `move-x` déplacent ce pointeur"
-        AC-008-02 "La computation répond : snapshot à l'itération n, itération suivante possible, présence de critères de fin de modèle"
+        AC-008-01 "L'état de contrôle (`build-rendering-state`) pointe une itération ; le pointeur se déplace avec `play!` (jouer jusqu'à pause ou fin), `pause!`, `move-x!` (de x itérations), `fast-forward!` (dernière itération possible, `fast-forward?` dit si c'est possible) et `rewind!` (première itération)"
+        AC-008-02 "Mise en place via `wrap-registry` et `make-computation` ; `all-stopping-criterias` liste les critères possibles"
       }
       US-009 "En tant qu'assembleur, je veux choisir comment l'exécution est calculée et stockée,
               afin d'arbitrer entre simplicité et performance." {
-        AC-009-01 "Deux implémentations au registre : `direct` (naïve) et `chunk` (pré-charge un bloc de réponses)"
+        AC-009-01 "L'exécution passe par le protocole `Computation` (`scheduler-response`, `stopping-criterias`), avec les helpers `iteration-n`, `not-next?`, et la détection de fin de modèle (`stopping-criteria-model-end?`, `model-end-iteration`)"
+        AC-009-02 "Deux implémentations : `direct` (naïve) et `chunk` (pré-charge un bloc de réponses)"
       }
       US-010 "En tant qu'assembleur, je veux générer beaucoup de répétitions d'une simulation,
               afin d'en étudier la robustesse (Monte-Carlo)." {
