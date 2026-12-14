@@ -286,6 +286,7 @@ product "auto-sim" {
         AC-010-02 "À construire : l'API prend en ENTRÉE un ensemble de graines et lance un traitement par graine (une réplication = une graine), plutôt qu'un nombre de réplications + une graine générée en interne ; on maîtrise ainsi exactement les graines jouées"
         AC-010-03 "À construire : elle rend les résultats par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence, pour le démonstrateur"
         AC-010-04 "À construire : l'ensemble de graines est fourni comme une séquence paresseuse (lazy), produite au fur et à mesure des besoins, et non un vecteur matérialisé — pour ne pas tout générer d'avance et permettre un flux de réplications (sans borne a priori)"
+        AC-010-05 "À construire : auto-sim DÉFINIT la réplication (séquence de graines, un résultat par graine, agrégation) mais CONFIE l'exécution au moteur d'exécution d'auto-opti, sans recoder d'exécuteur — la mécanique d'exécution n'existe qu'à un seul endroit. auto-sim dépend d'auto-opti (aléa et exécution) ; auto-opti ne connaît auto-sim qu'à l'exécution, pas en dépendance de projet"
       }
     }
   }
