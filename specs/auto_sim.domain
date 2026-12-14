@@ -22,7 +22,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Entités vivant dans l'état, avec cycle de vie.
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré à trois états (créé, vivant, détruit) : naissance à une date, évolution, destruction (dispose), erreurs par entité"
   // Préparer l'état pour le rendu et la trace de vérification humaine.
-  subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin, filtrage par prédicat, deltas entre états ; le noyau reste indépendant du rendu"
+  subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin ; filtrage par prédicat de l'état, des événements, des ressources, des entités et des causes d'arrêt ; sélection des snapshots distincts (qui diffèrent sur l'état filtré) ; deltas entre états (via editscript) ; le noyau reste indépendant du rendu"
   // Prédicats composables, servant aux conditions et aux critères d'arrêt.
   subdomain PredicatsDuModele generic :: "Composer des prédicats (égalité, composition) pour exprimer des conditions d'arrêt et des filtres d'état"
   // Gammes industrielles, rapatriées d'auto-opti.
