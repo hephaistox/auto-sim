@@ -406,15 +406,18 @@ product "auto-sim" {
   }
 
   feature FEAT-009 "Reproductibilité et portabilité JVM/JS" {
-    description "Tout le noyau est cljc et rend, à graine fixée, les mêmes résultats sur la JVM et en JavaScript,
-                 en consommant l'aléa et les lois d'auto-opti par un port."
+    description "Le noyau est cljc : à graine fixée et AVEC un générateur portable, il peut rendre les mêmes résultats
+                 sur la JVM et en JavaScript — ce n'est pas systématique (les générateurs natifs rapides n'offrent pas
+                 forcément des tirages identiques entre plateformes). L'aléa et les lois viennent d'auto-opti."
     // source: README.org, conception d'Automaton, PRD auto-opti
-    status delivered
+    status in-progress
     stories {
-      US-015 "En tant que développeur, je veux les mêmes résultats en clj et en cljs à graine fixée,
+      US-015 "En tant que développeur, je veux pouvoir obtenir les mêmes résultats en clj et en cljs à graine fixée,
               afin de déplacer un calcul entre serveur et navigateur sans changer ses résultats." {
-        AC-015-01 "Le code est cljc ; l'aléa vient d'auto-opti, injecté par un port, pas recodé"
-        AC-015-02 "À vérifier au fil de l'usage : conformité spec↔code et identité des résultats clj/cljs (règle hephaistox#35)"
+        AC-015-01 "Le code du noyau est cljc (portable JVM/JS), sans recoder l'aléa"
+        AC-015-02 "Repro JVM/JS POSSIBLE à graine fixée et avec un générateur portable ; non garantie avec un générateur natif rapide"
+        AC-015-03 "À construire (écart E-01) : l'aléa d'auto-opti n'est aujourd'hui consommé que par les démos (ancien nom `automaton-optimization`, pas même déclaré en dépendance) ; le port du noyau vers auto-opti reste à créer"
+        AC-015-04 "À vérifier au fil de l'usage : conformité spec↔code et identité réelle des résultats clj/cljs (hephaistox#35)"
       }
     }
   }
