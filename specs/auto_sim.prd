@@ -242,8 +242,9 @@ product "auto-sim" {
       }
       US-007 "En tant que développeur, je veux une politique de préemption choisie par paramètres,
               afin de décider qui interrompt qui." {
-        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique ; une seule livrée par défaut : `::no-preemption` (aucune préemption)"
-        AC-007-02 "De fait, la préemption effective n'est pas encore implémentée (seul le « no-op » est livré) ; à étoffer, et le reste à confirmer à l'audit"
+        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique ; `::no-preemption` (aucune préemption, le job en cours finit avant que le suivant soit servi) est le défaut"
+        AC-007-02 "Une deuxième politique est spécifiée : `preemptive-repeat` — le job en cours est interrompu puis relancé de zéro plus tard (simple à implémenter : annuler l'événement de fin et remettre le job en file, sans rien mémoriser). La variante `preemptive-resume` (reprise là où le job s'était arrêté) est hors périmètre pour l'instant"
+        AC-007-03 "ÉCART spécif↔code : seule `::no-preemption` est livrée aujourd'hui ; `preemptive-repeat` est spécifiée mais pas encore implémentée (à construire)"
       }
       US-021 "En tant que développeur, je veux changer la capacité d'une ressource,
               afin de refléter une disponibilité qui varie dans le temps." {
@@ -288,6 +289,7 @@ product "auto-sim" {
         AC-010-03 "À construire : elle rend les résultats par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence, pour le démonstrateur"
         AC-010-04 "À construire : l'ensemble de graines est fourni comme une séquence paresseuse (lazy), produite au fur et à mesure des besoins, et non un vecteur matérialisé — pour ne pas tout générer d'avance et permettre un flux de réplications (sans borne a priori)"
         AC-010-05 "À construire : auto-sim DÉFINIT la réplication (séquence de graines, un résultat par graine, agrégation) mais CONFIE l'exécution au moteur d'exécution d'auto-opti, sans recoder d'exécuteur — la mécanique d'exécution n'existe qu'à un seul endroit. auto-sim dépend d'auto-opti (aléa et exécution) ; auto-opti ne connaît auto-sim qu'à l'exécution, pas en dépendance de projet"
+        AC-010-06 "À construire : l'ARRÊT des réplications est LIBRE, jamais un nombre figé d'avance. Le mécanisme doit permettre d'itérer tant qu'une règle fournie par le client, évaluée sur les résultats déjà obtenus, n'est pas remplie (p. ex. variance d'un indicateur sous un seuil, ou tout autre critère — y compris un simple nombre fixe). C'est la consommation paresseuse des graines (AC-010-04) qui rend cet arrêt sur condition possible"
       }
     }
   }
@@ -366,20 +368,21 @@ product "auto-sim" {
   }
 
   feature FEAT-012 "Statistiques en ligne (compteurs)" {
-    description "Accumulateurs calculés PENDANT la simulation (à la volée), et non recalculés après coup : nombre de
-                 passages, longueur de file moyenne pondérée par le temps, taux d'occupation d'une ressource. Codés
-                 une fois pour toutes, ils ne sont pas appelés directement par l'utilisateur final mais par d'autres
-                 mécanismes (typiquement les ressources, FEAT-003). Complément au recalcul depuis les snapshots
-                 (FEAT-006), indispensable quand conserver toute la trace sur des milliers de réplications coûte trop
-                 cher."
-    // source: à construire ; lien possible avec les variables temporelles d'auto-opti (tb-var) pour les moyennes pondérées par le temps
+    description "Indicateurs calculés PENDANT la simulation (à la volée), et non recalculés après coup : nombre de
+                 passages, longueur de file moyenne pondérée par le temps, taux d'occupation d'une ressource. Ils
+                 s'appuient sur les variables temporelles (tb-var) d'auto-opti — PAS d'accumulateur maison, pas de
+                 duplication : auto-sim n'ajoute que le branchement sur les événements de simulation et les indicateurs
+                 propres à la simulation. Consommés par d'autres mécanismes (typiquement les ressources, FEAT-003),
+                 pas appelés directement par l'utilisateur final. Complément au recalcul depuis les snapshots (FEAT-006),
+                 indispensable quand conserver toute la trace sur des milliers de réplications coûte trop cher."
+    // source: à construire ; s'appuie sur les variables temporelles d'auto-opti (tb-var)
     status proposed
     stories {
-      US-027 "À construire — En tant que mécanisme (ressources, etc.), je veux des compteurs calculés à la volée,
+      US-027 "À construire — En tant que mécanisme (ressources, etc.), je veux des indicateurs calculés à la volée,
               afin d'obtenir des statistiques sans conserver toute la trace." {
-        AC-027-01 "Accumulateurs en ligne : compte de passages, moyenne pondérée par le temps (longueur de file), taux d'occupation"
-        AC-027-02 "Codés une fois, consommés par d'autres mécanismes (ex. les ressources), pas appelés directement par l'utilisateur final"
-        AC-027-03 "Complément au recalcul depuis snapshots/trace (FEAT-006) ; pour les moyennes pondérées par le temps, s'appuie potentiellement sur les variables temporelles d'auto-opti (tb-var)"
+        AC-027-01 "Indicateurs en ligne = des tb-var d'auto-opti PRÉCONFIGURÉES : nombre de passages (sémantique additive), longueur de file pondérée par le temps et taux d'occupation (sémantique « dernière valeur »). On ne recode pas d'accumulateur"
+        AC-027-02 "auto-sim n'ajoute que : le BRANCHEMENT des événements de simulation sur une tb-var (une mesure par tranche ; les dates de simulation SONT des tranches entières, correspondance directe), et les indicateurs propres à la simulation"
+        AC-027-03 "Consommés par d'autres mécanismes (ex. les ressources), pas appelés directement par l'utilisateur final ; complément au recalcul depuis snapshots/trace (FEAT-006)"
       }
     }
   }
@@ -464,7 +467,11 @@ product "auto-sim" {
                  un modèle de simulation, le vérifier et le valider »). VÉRIFICATION : la mécanique fait ce qui est
                  voulu — à entrées connues, sorties attendues connues (le « comment »). VALIDATION : le modèle sert
                  l'intention — sans forcément connaître le résultat précis, on sait qu'un indicateur doit rester dans
-                 des bornes. auto-sim est une bibliothèque : il fournit de quoi vérifier/valider, le client s'en sert."
+                 des bornes. auto-sim est une bibliothèque : il fournit de quoi vérifier/valider, le client s'en sert.
+                 PAS de mécanisme ni d'interface générique « vérifier »/« valider » : ce qu'on vérifie et valide dépend
+                 trop du modèle pour cela. C'est une préoccupation TRANSVERSE, assemblée par le client à partir des
+                 briques existantes — exécution déterministe à graine fixée et rejeu (FEAT-004), réplications et leur
+                 agrégation (FEAT-004), prédicats pour exprimer bornes et propriétés (FEAT-005), trace filtrable (FEAT-006)."
     // source: FEAT-001 (validation de modèle Malli) ; reste à construire ; hephaistox#35
     status in-progress
     stories {
