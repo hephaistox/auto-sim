@@ -29,7 +29,7 @@ product "auto-sim" {
                système dans le temps, consommer des ressources, et produire des résultats qu'on étudie et qu'on montre."
     complication "Une simulation sert à décider : il faut pouvoir la rejouer à l'identique (donc un aléa qui ne dépend
                   que de la graine, fourni par auto-opti), la faire tourner côté serveur comme dans le navigateur
-                  (donc du cljc aux résultats identiques JVM/JS), et en lancer beaucoup de répétitions pour mesurer la
+                  (donc du cljc, aux résultats identiques JVM/JS à générateur portable), et en lancer beaucoup de répétitions pour mesurer la
                   robustesse d'un résultat. Un moteur codé en dur interdit de changer de modèle, de politique de
                   ressource ou de critère d'arrêt sans toucher au code — ce qui est justement recherché en conception.
                   Enfin, le code d'auto-sim existe déjà mais n'a pas de spécif : le lien spec↔code n'a jamais été
