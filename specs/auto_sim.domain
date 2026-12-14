@@ -136,6 +136,22 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
       // source: src/cljc/auto_sim/simulation_engine/ordering.cljc, orderings.cljc
       value Ordering :: "Ordre d'exécution des événements à égalité de date, choisi dans un annuaire [ordering]" {}
+
+      // Une exécution de simulation a une identité et un cycle de vie, distincte du
+      // modèle (value immuable) : initialisée, avancée pas à pas, puis terminée.
+      entity SimulationEnCours :: "Un déroulé de simulation en cours : son identité, son état de cycle de vie et où elle en est (itération et snapshot courants). Le modèle en est la définition immuable ; cette entité en est l'exécution vivante" {
+        fields {
+          modele : ModeleDeSimulation required :: "La définition qui fait tourner cette simulation"
+          snapshotCourant : Snapshot required :: "Le snapshot atteint à cet instant du déroulé"
+          iterationCourante : int required :: "Où en est le déroulé [iteration]"
+          cycleDeVie : CycleDeVieDeSimulation required :: "Initialisée, en cours, ou terminée"
+        }
+      }
+      enum CycleDeVieDeSimulation :: "États du déroulé d'une simulation" {
+        initialisee :: "Construite depuis le snapshot initial, pas encore avancée"
+        enCours :: "Avancée d'au moins une itération, pas encore arrêtée"
+        terminee :: "Arrêtée sur un critère d'arrêt"
+      }
     }
 
     // #########################################################################
