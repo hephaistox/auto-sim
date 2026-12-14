@@ -349,7 +349,7 @@ product "auto-sim" {
       // Clojure, au niveau des machines — et non un langage de blocs bas niveau à la SIMAN/Arena. On ne package donc
       // que les blocs qui apportent un vrai mécanisme (brancher proprement une loi d'auto-opti sur l'ordonnanceur).
       // Écartés volontairement, car triviaux à écrire dans un modèle Clojure : aiguillage/décision, affectation,
-      // transfert/routage, relevé/compteur.
+      // transfert/routage. (Les compteurs ne sont PAS écartés : ce sont des statistiques en ligne, voir FEAT-012.)
       US-025 "À construire — En tant que développeur, je veux les quelques blocs d'événements qui portent un vrai mécanisme,
               afin de brancher une loi d'auto-opti sur l'ordonnanceur sans le recoder." {
         AC-025-01 "Source temporisée : le motif (un événement qui se replanifie) existe déjà en exemple (`demo/entity.cljc`, `:CE`, borné par un compteur et reprogrammé à la même date) ; à packager en événement réutilisable, avec des inter-arrivées tirées d'une loi (via auto-opti) plutôt qu'un simple compteur"
@@ -360,6 +360,25 @@ product "auto-sim" {
         AC-026-01 "Attendre l'accumulation de N entités pour former un lot, puis le dégrouper en ses membres"
         AC-026-02 "Un seul mécanisme testé se justifie ici (contrairement aux blocs écartés) car il concentre une vraie complexité : identité du lot vs membres, attributs du lot, statistiques par membre (temps de cycle) à ne pas perdre, lot incomplet (règle d'expiration), dégroupage restituant les bons membres"
         AC-026-03 "Marqué ultérieur : aucun démonstrateur immédiat n'en a besoin"
+      }
+    }
+  }
+
+  feature FEAT-012 "Statistiques en ligne (compteurs)" {
+    description "Accumulateurs calculés PENDANT la simulation (à la volée), et non recalculés après coup : nombre de
+                 passages, longueur de file moyenne pondérée par le temps, taux d'occupation d'une ressource. Codés
+                 une fois pour toutes, ils ne sont pas appelés directement par l'utilisateur final mais par d'autres
+                 mécanismes (typiquement les ressources, FEAT-003). Complément au recalcul depuis les snapshots
+                 (FEAT-006), indispensable quand conserver toute la trace sur des milliers de réplications coûte trop
+                 cher."
+    // source: à construire ; lien possible avec les variables temporelles d'auto-opti (tb-var) pour les moyennes pondérées par le temps
+    status proposed
+    stories {
+      US-027 "À construire — En tant que mécanisme (ressources, etc.), je veux des compteurs calculés à la volée,
+              afin d'obtenir des statistiques sans conserver toute la trace." {
+        AC-027-01 "Accumulateurs en ligne : compte de passages, moyenne pondérée par le temps (longueur de file), taux d'occupation"
+        AC-027-02 "Codés une fois, consommés par d'autres mécanismes (ex. les ressources), pas appelés directement par l'utilisateur final"
+        AC-027-03 "Complément au recalcul depuis snapshots/trace (FEAT-006) ; pour les moyennes pondérées par le temps, s'appuie potentiellement sur les variables temporelles d'auto-opti (tb-var)"
       }
     }
   }
