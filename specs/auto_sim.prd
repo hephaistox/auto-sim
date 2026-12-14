@@ -291,15 +291,22 @@ product "auto-sim" {
     }
   }
 
-  feature FEAT-005 "Prédicats" {
-    description "Prédicats composables (égalité, composition) servant aux critères d'arrêt, aux filtres d'état et aux
-                 conditions du modèle."
-    // source: src/cljc/auto_sim/predicates.cljc, predicates/**
+  feature FEAT-005 "Prédicats (langage de requête)" {
+    description "Un langage de requête : un prédicat s'exprime comme un vecteur `[:mot-clé params…]`, traduit en
+                 fonction via un registre extensible (nom → `:pred-fn`, et `:validation-fn` optionnelle). Un prédicat
+                 prend une valeur et rend vrai, faux, ou nil quand la comparaison est impossible. Sert aux critères
+                 d'arrêt, aux filtres d'état et aux conditions du modèle. Deux familles fournies : égalité et composés
+                 (combinateurs)."
+    // source: src/cljc/auto_sim/predicates.cljc (pred-lang-schema, registry-value, predicate-lang->predicate-fn,
+    //         predicate-lang->pred-fn-detailed, apply-query, apply-query-detailed, is-predicate?, predicate-validation),
+    //         predicates/equality_predicates.cljc, predicates/composed_predicates.cljc
     status delivered
     stories {
-      US-011 "En tant que développeur, je veux composer des prédicats,
-              afin d'exprimer des conditions d'arrêt et de filtrage." {
-        AC-011-01 "Prédicats d'égalité et prédicats composés fournis et testés"
+      US-011 "En tant que développeur, je veux exprimer un prédicat dans un langage de requête et l'appliquer à une valeur,
+              afin d'écrire des conditions d'arrêt, des filtres et des conditions de modèle sans coder la fonction." {
+        AC-011-01 "Un prédicat est un vecteur `[:mot-clé params…]` (`pred-lang-schema`) traduit en fonction par `predicate-lang->predicate-fn` à partir d'un registre ; `apply-query` l'applique à une donnée (`apply-query-detailed` pour l'erreur détaillée)"
+        AC-011-02 "Le registre est extensible : chaque entrée porte une `:pred-fn` et une `:validation-fn` optionnelle ; `is-predicate?` et `predicate-validation` valident une requête"
+        AC-011-03 "Deux familles livrées : prédicats d'égalité et prédicats composés (combinateurs) ; un prédicat rend vrai, faux, ou nil si la comparaison est impossible"
       }
     }
   }
