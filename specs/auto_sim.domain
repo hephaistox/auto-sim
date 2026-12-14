@@ -276,8 +276,26 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Représentation et trace (pour le rendu, hors du rendu lui-même)
     // #########################################################################
     module RepresentationEtTrace :: "Réduire l'état/snapshot à ce qu'on veut montrer ou tracer [auto-sim.transformation, transformation.delta, simulation-engine.snapshot]" {
+      exposes { FiltrerLEtat }
+
+      // L'état et le snapshot COMPLETS restent dans le module Simulation. Ici on produit l'état
+      // FILTRÉ, qui relève de la représentation (UI, graphique ou textuelle). Le filtrage est
+      // une opération de l'API ; la value ne porte que des données (même découpage valeur/API
+      // que le reste du domain).
+      api interface FiltrerLEtat :: "Produire un état filtré (VueDEtat) à partir d'un snapshot complet, par prédicat ou sous chemin" {
+        filtrer(snapshot: Snapshot, predicat: Predicat) : VueDEtat
+        projeter(snapshot: Snapshot, chemin: path) : VueDEtat
+      }
+
       // source: src/cljc/auto_sim/transformation.cljc
-      value VueDEtat :: "Projection filtrée de l'état et des événements d'un snapshot, par prédicat ou sous chemin [transformation]" {}
+      value VueDEtat :: "L'état FILTRÉ (distinct de l'état complet) : ce qu'on veut montrer ou tracer, côté représentation. Données seulement [transformation]" {
+        fields {
+          etatFiltre : map required :: "L'état réduit à ce qu'on montre"
+          evenementsFiltres : list<Evenement> ordered :: "Les événements retenus"
+          date : instant required :: "Date du snapshot d'origine"
+          iteration : int required :: "Itération du snapshot d'origine"
+        }
+      }
       // source: src/cljc/auto_sim/transformation/delta.cljc
       value DeltaDEtat :: "Différence entre deux états, pour animer un changement [delta]" {}
     }
