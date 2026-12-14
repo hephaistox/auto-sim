@@ -18,7 +18,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Ressources partagées et contention (files, préemption, déblocage).
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de préemption et de déblocage, ressources renouvelables ou non renouvelables"
   // Pilotage de l'exécution et génération des réplications.
-  subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, avancer, déplacer) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et générer les réplications d'une simulation pour l'étude statistique"
+  subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, mettre en pause, déplacer, avancer au bout, revenir au début) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et définir les réplications d'une simulation pour l'étude statistique — leur exécution étant confiée au moteur d'auto-opti"
   // Entités vivant dans l'état, avec cycle de vie.
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré (naissance à une date, évolution, erreurs par entité)"
   // Préparer l'état pour le rendu et la trace de vérification humaine.
