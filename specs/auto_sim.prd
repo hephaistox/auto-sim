@@ -237,12 +237,12 @@ product "auto-sim" {
       US-006 "En tant que développeur, je veux qu'un consommateur saisisse et libère une ressource, avec file d'attente,
               afin de modéliser la contention sur une capacité." {
         AC-006-01 "`seize` (saisie) et `dispose` (libération) gèrent la file d'attente et la consommation ; sans item disponible, le consommateur attend en file"
-        AC-006-02 "La politique de déblocage est choisie dans un registre + fabrique"
+        AC-006-02 "La politique de déblocage est choisie dans un registre + fabrique ; deux règles livrées par défaut : `:FIFO` (premier arrivé, premier servi) et `:LIFO` (dernier arrivé, premier servi)"
       }
       US-007 "En tant que développeur, je veux une politique de préemption choisie par paramètres,
               afin de décider qui interrompt qui." {
-        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique (base fournie : preemption-policy base/factory/registry)"
-        AC-007-02 "À vérifier à l'audit : l'état réel et la complétude de la préemption (code présent, conformité à confirmer)"
+        AC-007-01 "La politique de préemption est choisie dans un registre + fabrique ; une seule livrée par défaut : `::no-preemption` (aucune préemption)"
+        AC-007-02 "De fait, la préemption effective n'est pas encore implémentée (seul le « no-op » est livré) ; à étoffer, et le reste à confirmer à l'audit"
       }
       US-021 "En tant que développeur, je veux changer la capacité d'une ressource,
               afin de refléter une disponibilité qui varie dans le temps." {
