@@ -285,6 +285,7 @@ product "auto-sim" {
         AC-010-01 "Les réplications s'appuient sur les briques d'exécution de scénarios (computation) — à positionner précisément dans le démonstrateur Monte-Carlo (phase 1, hephaistox#35)"
         AC-010-02 "À construire : l'API prend en ENTRÉE un ensemble de graines et lance un traitement par graine (une réplication = une graine), plutôt qu'un nombre de réplications + une graine générée en interne ; on maîtrise ainsi exactement les graines jouées"
         AC-010-03 "À construire : elle rend les résultats par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence, pour le démonstrateur"
+        AC-010-04 "À construire : l'ensemble de graines est fourni comme une séquence paresseuse (lazy), produite au fur et à mesure des besoins, et non un vecteur matérialisé — pour ne pas tout générer d'avance et permettre un flux de réplications (sans borne a priori)"
       }
     }
   }
