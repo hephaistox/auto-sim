@@ -20,7 +20,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Pilotage de l'exécution et génération des réplications.
   subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, mettre en pause, déplacer, avancer au bout, revenir au début) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et définir les réplications d'une simulation pour l'étude statistique — leur exécution étant confiée au moteur d'auto-opti"
   // Entités vivant dans l'état, avec cycle de vie.
-  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré (naissance à une date, évolution, erreurs par entité)"
+  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré à trois états (créé, vivant, détruit) : naissance à une date, évolution, destruction (dispose), erreurs par entité"
   // Préparer l'état pour le rendu et la trace de vérification humaine.
   subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin, filtrage par prédicat, deltas entre états ; le noyau reste indépendant du rendu"
   // Prédicats composables, servant aux conditions et aux critères d'arrêt.
