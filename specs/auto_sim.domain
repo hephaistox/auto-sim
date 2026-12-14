@@ -24,7 +24,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Préparer l'état pour le rendu et la trace de vérification humaine.
   subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin ; filtrage par prédicat de l'état, des événements, des ressources, des entités et des causes d'arrêt ; sélection des snapshots distincts (qui diffèrent sur l'état filtré) ; deltas entre états (via editscript) ; le noyau reste indépendant du rendu"
   // Prédicats composables, servant aux conditions et aux critères d'arrêt.
-  subdomain PredicatsDuModele generic :: "Composer des prédicats (égalité, composition) pour exprimer des conditions d'arrêt et des filtres d'état"
+  subdomain PredicatsDuModele generic :: "Un langage de requête : un prédicat s'écrit comme un vecteur [:mot-clé params…], traduit en fonction par un registre extensible, et rend vrai, faux ou nil ; sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle"
   // Gammes industrielles, rapatriées d'auto-opti.
   subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines, avec durées constantes ou aléatoires (rapatriées d'auto-opti, à réintégrer)"
 
