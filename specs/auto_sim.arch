@@ -23,9 +23,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
   person Developpeur :: "Développeur d'un projet Automaton ; modélise une simulation ou assemble un démonstrateur au REPL ou dans son code"
 
   // source: deps.edn (com.github.hephaistox/auto-opti)
-  externalSystem AutoOpti :: "auto-opti : générateurs pseudo-aléatoires et lois de probabilité, atteints par un port" {
+  externalSystem AutoOpti :: "auto-opti : aléa et lois, variables temporelles (tb-var), moteur d'exécution et valeur aléatoire, atteints par un port" {
     provides GenerationAleatoire
     provides LoisDeProbabilite
+    provides VariablesTemporelles   // tb-var, consommées par les statistiques en ligne
+    provides MoteurDExecution       // exécution des réplications (REQ-EXE-002)
+    provides ValeurAleatoire        // valeur constante ou aléatoire (issue auto-opti#91)
   }
   // source: deps.edn (com.github.hephaistox/auto-core)
   externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et structures de données" {
@@ -81,6 +84,13 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
       struct Ressource :: "Capacité limitée d'items homogènes [rc]" {
         capacite : long required
+        renouvelable : boolean required   // défaut vrai : rend ses items à la libération ; sinon consommée
+      }
+      struct EffetsDEvenement :: "Ce que rend l'exécution d'un événement, appliqué au snapshot par l'ordonnanceur [event execution result]" {
+        majEtat : Etat required
+        evenementsInseres : ValeurEdn   // futurs insérés
+        evenementsReportes : ValeurEdn  // futurs reportés
+        evenementsAnnules : ValeurEdn   // futurs annulés
       }
     }
 
@@ -95,10 +105,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       enregistrerEvenement(registre: Registre, type: Nom, execution: Fonction) : Registre
     }
     // source: src/cljc/auto_sim/control.cljc
-    interface PiloterLaSimulation :: "auto-sim.control : piloter l'avancement (pointeur d'itération)" {
-      jouer(etat: ValeurEdn) : ValeurEdn
-      suivant(etat: ValeurEdn) : ValeurEdn
-      deplacer(etat: ValeurEdn, n: long) : ValeurEdn
+    interface PiloterLaSimulation :: "auto-sim.control : piloter l'avancement (pointeur d'itération) ; pas de next!" {
+      jouer(etat: ValeurEdn) : ValeurEdn               // play!
+      mettreEnPause(etat: ValeurEdn) : ValeurEdn       // pause!
+      deplacer(etat: ValeurEdn, n: long) : ValeurEdn   // move-x!
+      avancerRapide(etat: ValeurEdn) : ValeurEdn       // fast-forward! (jusqu'à l'arrêt)
+      rembobiner(etat: ValeurEdn) : ValeurEdn          // rewind! (retour au début)
     }
     // source: src/cljc/auto_sim/control/computation.cljc (defprotocol Computation)
     spi interface Computation :: "Protocole d'exécution/stockage de l'ordonnanceur ; implémenté par directe et parBlocs" {
@@ -107,31 +119,52 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       criteresDArret() : ValeurEdn
     }
     // source: src/cljc/auto_sim/entity.cljc
-    interface GestionDesEntites :: "auto-sim.entity : créer et faire vivre des entités à cycle de vie" {
+    interface GestionDesEntites :: "auto-sim.entity : créer et faire vivre des entités à cycle de vie (deux états : vivant/détruit)" {
       creer(etat: Etat, date: Date, nom: Nom, donnees: ValeurEdn) : Etat
+      evoluer(etat: Etat, nom: Nom, f: Fonction) : Etat   // update
+      etatEntite(etat: Etat, nom: Nom) : ValeurEdn        // state
+      disposer(etat: Etat, nom: Nom) : Etat               // dispose : marque ::disposed
+      cycleDeVie(etat: Etat, nom: Nom) : Nom              // vivant ou détruit (is-living?/is-disposed?)
       erreurs(etat: Etat) : ValeurEdn
     }
     // source: src/cljc/auto_sim/rc.cljc
     interface GestionDesRessources :: "auto-sim.rc : saisir et libérer des ressources, avec file et politiques" {
-      saisir(etat: Etat, ressource: Nom) : Etat
-      liberer(etat: Etat, ressource: Nom) : Etat
+      saisir(etat: Etat, ressource: Nom) : Etat          // seize
+      liberer(etat: Etat, ressource: Nom) : Etat         // dispose
+      changerCapacite(etat: Etat, ressource: Nom, capacite: long) : Etat   // resource-update
     }
     // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc
-    interface TransformationEtTrace :: "auto-sim.transformation : réduire l'état/snapshot pour le rendu et la trace" {
-      filtrerEtat(snapshot: Snapshot, predicat: Fonction) : Snapshot
+    interface TransformationEtTrace :: "auto-sim.transformation : rendu (état filtré) et trace (delta, snapshots distincts)" {
+      filtrerEtat(snapshot: Snapshot, predicat: Fonction) : ValeurEdn   // état FILTRÉ (données)
       sousChemin(valeur: ValeurEdn, chemin: ValeurEdn) : ValeurEdn
-      delta(avant: Etat, apres: Etat) : ValeurEdn
+      delta(avantComplet: Etat, apresComplet: Etat) : ValeurEdn         // TRACE (états complets), pas rendu
+      snapshotsDistincts(trace: ValeurEdn, predicat: Fonction) : ValeurEdn   // filtre à la demande [keep-snapshots-state]
     }
     // source: src/cljc/auto_sim/predicates.cljc
-    interface Predicats :: "auto-sim.predicates : prédicats d'égalité et composés" {
-      egalite(a: ValeurEdn, b: ValeurEdn) : boolean
-      composer(predicats: ValeurEdn) : Fonction
+    interface Predicats :: "auto-sim.predicates : langage de requête [:mot-clé params…], rend vrai/faux/nil" {
+      predicatVersFonction(predicat: ValeurEdn) : Fonction        // predicate-lang->predicate-fn
+      appliquerRequete(predicat: ValeurEdn, cible: ValeurEdn) : ValeurEdn   // apply-query : vrai/faux/nil
+    }
+    // source: src/cljc/auto_opti/routings.cljc (à renommer)
+    interface ExecuterLesGammes :: "auto-sim.routings : exécuter une gamme ; aléa encapsulé et répétable à graine fixée" {
+      choisirGamme(modeleDeGammes: ValeurEdn) : ValeurEdn         // tirage pondéré
+      prochaineOperation(gamme: ValeurEdn, apres: ValeurEdn) : ValeurEdn
+      estDerniereOperation(gamme: ValeurEdn, operation: ValeurEdn) : boolean
+      dureeDe(operation: ValeurEdn) : long                        // tire la ValeurAleatoire (constante ou loi)
     }
     // source: port vers auto-opti
     spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : tirer de l'aléa reproductible et des lois" {
       describes AutoOpti
       tirer(generateur: ValeurEdn) : decimal
       tirerLoi(loi: ValeurEdn) : decimal
+    }
+    // source: port vers auto-opti (auto-opti.tb-var)
+    spi interface VariablesTemporelles :: "Ce que les statistiques en ligne attendent d'auto-opti : des tb-var (mesure par tranche, sémantiques additive/dernière)" {
+      describes AutoOpti
+    }
+    // source: port vers auto-opti (moteur d'exécution, REQ-EXE-002)
+    spi interface MoteurDExecution :: "Ce que les réplications confient à auto-opti : exécuter une simulation par graine, sans recoder d'exécuteur" {
+      describes AutoOpti
     }
 
     typedef Fonction = ValeurEdn
@@ -153,29 +186,35 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides GestionDesEntites
       }
       // source: src/cljc/auto_sim/rc.cljc, rc/impl/**
-      component Ressources :: "Ressources, files, politiques de préemption et de déblocage (registres + fabriques) [rc]" {
+      component Ressources :: "Ressources (renouvelables ou non), files, politiques de déblocage (FIFO/LIFO) et de préemption (no-preemption, preemptive-repeat) par registres + fabriques [rc]" {
         provides GestionDesRessources
       }
       // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
-      component PilotageEtComputation :: "Pilotage (jouer/avancer/déplacer) et exécution/stockage (direct, par blocs) ; génère les réplications [control, computation]" {
+      component PilotageEtComputation :: "Pilotage (play/pause/move-x/fast-forward/rewind) et exécution/stockage (direct, par blocs) ; définit les réplications (graines paresseuses, arrêt libre) dont l'exécution est confiée à auto-opti [control, computation]" {
         provides PiloterLaSimulation
         provides Computation
         consumes FaireTournerLaSimulation
+        consumes MoteurDExecution
       }
       // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc, simulation_engine/snapshot.cljc
-      component TransformationEtRendu :: "Projections d'état, filtres par prédicat, deltas, pour le rendu et la trace [transformation]" {
+      component TransformationEtRendu :: "État filtré pour le rendu, delta pour la TRACE (états complets), filtres à la demande ; principe bibliothèque : trace complète par défaut, jamais de filtrage implicite [transformation]" {
         provides TransformationEtTrace
         consumes Predicats
       }
       // source: src/cljc/auto_sim/predicates.cljc, predicates/**
-      component PredicatsComposables :: "Prédicats d'égalité et composés [predicates]" {
+      component LangageDeRequete :: "Langage de requête [:mot-clé params…] traduit par un registre extensible, rend vrai/faux/nil [predicates]" {
         provides Predicats
       }
       // source: src/cljc/auto_sim/event_library/common.cljc
       component BibliothequeDEvenements :: "Événements communs réutilisables [event-library]" {}
       // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc (namespace à renommer)
-      component Gammes :: "Suites ordonnées d'opérations sur des machines (rapatriées d'auto-opti, à réintégrer) [routings]" {
-        consumes LoisDeProbabilite
+      component Gammes :: "Suites ordonnées d'opérations sur des machines + volet exécution (gamme/op/dernière/durée) ; rapatriées d'auto-opti, à réintégrer [routings]" {
+        provides ExecuterLesGammes
+        consumes AleaEtLois
+      }
+      // source: à construire ; s'appuie sur les tb-var d'auto-opti
+      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation (passages, file pondérée, occupation) = tb-var d'auto-opti préconfigurées ; branchement DES, consommé par d'autres mécanismes [à construire]" {
+        consumes VariablesTemporelles
       }
     }
 
@@ -199,6 +238,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Developpeur -> PiloterLaSimulation :: "parcourt un déroulement"
     connect MoteurDeSimulation -> AleaEtLois :: "tire aléa et lois (port vers auto-opti)"
     connect PilotageEtComputation -> MoteurDeSimulation :: "exécute l'ordonnanceur"
+    connect PilotageEtComputation -> MoteurDExecution :: "confie l'exécution des réplications à auto-opti"
+    connect StatistiquesEnLigne -> VariablesTemporelles :: "accumule sur les tb-var d'auto-opti"
+    connect Gammes -> AleaEtLois :: "tire durées et choix de gamme (aléa encapsulé)"
     connect RenduWeb -> TransformationEtRendu :: "consomme les projections d'état"
     connect Landing -> RenduWeb :: "sert le bundle des démonstrateurs"
 
