@@ -124,7 +124,7 @@ requirements "Ressources et consommateurs" scoped-to Ressources {
 }
 
 // -----------------------------------------------------------------------------
-// Pilotage et exécution (répétitions)
+// Pilotage et exécution (réplications)
 // -----------------------------------------------------------------------------
 
 requirements "Pilotage et exécution" scoped-to Pilotage {
@@ -150,11 +150,11 @@ requirements "Pilotage et exécution" scoped-to Pilotage {
      (naïf), soit par blocs (chunk, pré-chargement d'un bloc de réponses)."
     priority must
 
-  REQ-CTL-004 "Répétitions d'une simulation" : event-driven
+  REQ-CTL-004 "Réplications d'une simulation" : event-driven
     depends-on REQ-CTL-003
     source "AC-010-01, AC-010-02 ; hephaistox#35 (à positionner/à construire)"
-    :: "Les répétitions s'appuient sur les briques de computation ; API run à exposer pour le démonstrateur"
-    "Quand on demande N répétitions (variation de graine, le cas échéant des données), auto-sim doit les exécuter
+    :: "Les réplications s'appuient sur les briques de computation ; API run à exposer pour le démonstrateur"
+    "Quand on demande N réplications (variation de graine, le cas échéant des données), auto-sim doit les exécuter
      via les briques de computation et rendre le résultat et la série de convergence."
     priority should
 }

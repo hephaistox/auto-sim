@@ -12,7 +12,7 @@ product "auto-sim" {
   vision "auto-sim est la brique de simulation à événements discrets d'Automaton : un moteur portable (cljc) qui
           bâtit un modèle d'événements, l'ordonnance dans le temps, fait vivre des entités à cycle de vie et des
           ressources (files d'attente, préemption, déblocage), pilote l'exécution d'une simulation — la jouer,
-          l'avancer pas à pas, la rejouer — et en génère des répétitions pour l'étude statistique. Il transforme
+          l'avancer pas à pas, la rejouer — et en génère des réplications pour l'étude statistique. Il transforme
           l'état de la simulation en vues pour le rendu et pour la trace. Configuré par des maps de paramètres et des
           registres extensibles, validé par Malli, il s'appuie sur auto-opti pour l'aléa et les lois, et permet — à
           graine fixée et avec un générateur portable — d'obtenir les mêmes résultats sur la JVM et en JavaScript
@@ -29,14 +29,14 @@ product "auto-sim" {
                système dans le temps, consommer des ressources, et produire des résultats qu'on étudie et qu'on montre."
     complication "Une simulation sert à décider : il faut pouvoir la rejouer à l'identique (donc un aléa qui ne dépend
                   que de la graine, fourni par auto-opti), la faire tourner côté serveur comme dans le navigateur
-                  (donc du cljc, aux résultats identiques JVM/JS à générateur portable), et en lancer beaucoup de répétitions pour mesurer la
+                  (donc du cljc, aux résultats identiques JVM/JS à générateur portable), et en lancer beaucoup de réplications pour mesurer la
                   robustesse d'un résultat. Un moteur codé en dur interdit de changer de modèle, de politique de
                   ressource ou de critère d'arrêt sans toucher au code — ce qui est justement recherché en conception.
                   Enfin, le code d'auto-sim existe déjà mais n'a pas de spécif : le lien spec↔code n'a jamais été
                   vérifié, ni le code en tant que tel."
     question "Comment offrir un moteur de simulation à événements discrets reproductible, portable entre JVM et
               JavaScript et configurable par paramètres et registres, qu'un développeur — ou une skill — assemble en
-              un modèle sans dépendre d'aucune technologie de rendu, et dont on puisse rejouer, répéter et montrer les
+              un modèle sans dépendre d'aucune technologie de rendu, et dont on puisse rejouer, répliquer et montrer les
               résultats ?"
   }
 
@@ -72,15 +72,15 @@ product "auto-sim" {
   }
 
   persona "Assembleur d'un démonstrateur de simulation" {
-    role "Développeur (ou skill) qui assemble auto-sim et auto-opti en une petite appli : un modèle, ses répétitions,
+    role "Développeur (ou skill) qui assemble auto-sim et auto-opti en une petite appli : un modèle, ses réplications,
           une étude statistique et une représentation visuelle, publiée sur la landing"
     goals {
-      "Lancer beaucoup de répétitions d'une simulation (variation de graine, et le cas échéant des données) pour mesurer la robustesse"
+      "Lancer beaucoup de réplications d'une simulation (variation de graine, et le cas échéant des données) pour mesurer la robustesse"
       "Transformer l'état d'un scénario en une vue lisible — pour montrer une solution et pour la vérifier humainement (trace)"
       "Sortir vite un démonstrateur montrable, même si l'intégration complète n'est pas finie"
     }
     frustrations {
-      "Devoir recâbler l'exécution des répétitions à la main pour chaque modèle"
+      "Devoir recâbler l'exécution des réplications à la main pour chaque modèle"
       "Un état de simulation qu'on ne peut pas réduire simplement à ce qu'on veut dessiner"
       "Une chaîne de rendu qui diverge d'un projet à l'autre"
     }
@@ -108,7 +108,7 @@ product "auto-sim" {
                (la mécanique est correcte : telles entrées donnent telles sorties attendues, le « comment », on connaît
                le résultat attendu) — ET je le VALIDE — qu'il sert l'intention initiale (p. ex. que le caractère
                aléatoire est bien pris en compte) : sans forcément connaître le résultat précis, on sait qu'un
-               indicateur doit rester entre des bornes, ce qu'on contrôle par des répétitions ou en prédisant la
+               indicateur doit rester entre des bornes, ce qu'on contrôle par des réplications ou en prédisant la
                réponse attendue à une transformation des entrées (augmenter la dispersion d'une variable → résultat
                attendu entre telles bornes), avec ou sans comparaison au réel. La comparaison à des données client
                n'est qu'un cas de validation, différé tant qu'il n'y en a pas."
@@ -117,7 +117,7 @@ product "auto-sim" {
     satisfaction underserved
     desired-outcomes {
       "Minimiser le délai entre une modification et la détection d'un écart entre le voulu et le fait (vérification)" { importance high current-satisfaction low }
-      "Minimiser l'effort pour valider que le modèle sert l'intention — propriétés et bornes attendues sous transformation des entrées, ou répétitions — sans forcément de données réelles (validation)" { importance high current-satisfaction medium }
+      "Minimiser l'effort pour valider que le modèle sert l'intention — propriétés et bornes attendues sous transformation des entrées, ou réplications — sans forcément de données réelles (validation)" { importance high current-satisfaction medium }
       "Minimiser les incohérences qui ne se révèlent qu'à l'exécution" { importance high current-satisfaction medium }
     }
   }
@@ -135,16 +135,16 @@ product "auto-sim" {
     }
   }
 
-  job "Rejouer et répéter une simulation" {
+  job "Rejouer et répliquer une simulation" {
     persona "Assembleur d'un démonstrateur de simulation"
     statement "Quand j'étudie un résultat, je veux rejouer un déroulement à l'identique et en lancer beaucoup de
-               répétitions, afin de mesurer sa robustesse et de reproduire une expérience."
+               réplications, afin de mesurer sa robustesse et de reproduire une expérience."
     type functional
     importance critical
     satisfaction underserved
     desired-outcomes {
       "Minimiser les résultats qui changent à graine fixée d'une exécution ou d'une plateforme à l'autre" { importance high current-satisfaction medium }
-      "Minimiser le travail de câblage pour générer N répétitions" { importance high current-satisfaction medium }
+      "Minimiser le travail de câblage pour générer N réplications" { importance high current-satisfaction medium }
     }
   }
 
@@ -260,13 +260,13 @@ product "auto-sim" {
     }
   }
 
-  feature FEAT-004 "Contrôle, exécution et répétitions" {
+  feature FEAT-004 "Contrôle, exécution et réplications" {
     description "API de plus haut niveau pour piloter une simulation : un état de contrôle pointe une itération
                  qu'on peut jouer, mettre en pause, déplacer de x, avancer jusqu'au bout ou revenir au début.
                  L'exécution/stockage (computation) répond aux questions sur la
                  simulation (snapshot à l'itération n, itération suivante possible, critères de fin), en deux
                  implémentations : `direct` (naïve) et `chunk` (charge un bloc de réponses à l'avance). C'est le
-                 mécanisme qui génère les répétitions d'une simulation."
+                 mécanisme qui génère les réplications d'une simulation."
     // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
     status delivered
     stories {
@@ -280,10 +280,10 @@ product "auto-sim" {
         AC-009-01 "L'exécution passe par le protocole `Computation` (`scheduler-response`, `stopping-criterias`), avec les helpers `iteration-n`, `not-next?`, et la détection de fin de modèle (`stopping-criteria-model-end?`, `model-end-iteration`)"
         AC-009-02 "Deux implémentations : `direct` (naïve) et `chunk` (pré-charge un bloc de réponses)"
       }
-      US-010 "En tant qu'assembleur, je veux générer beaucoup de répétitions d'une simulation,
+      US-010 "En tant qu'assembleur, je veux générer beaucoup de réplications d'une simulation,
               afin d'en étudier la robustesse (Monte-Carlo)." {
-        AC-010-01 "Les répétitions s'appuient sur les briques d'exécution de scénarios (computation) — à positionner précisément dans le démonstrateur Monte-Carlo (phase 1, hephaistox#35)"
-        AC-010-02 "À construire : exposer une API `run` paramétrée (nombre d'itérations/répétitions, graine) qui renvoie résultat + série de convergence, pour le démonstrateur"
+        AC-010-01 "Les réplications s'appuient sur les briques d'exécution de scénarios (computation) — à positionner précisément dans le démonstrateur Monte-Carlo (phase 1, hephaistox#35)"
+        AC-010-02 "À construire : exposer une API `run` paramétrée (nombre d'itérations/réplications, graine) qui renvoie résultat + série de convergence, pour le démonstrateur"
       }
     }
   }
@@ -393,13 +393,13 @@ product "auto-sim" {
 
   release "R2 — Démonstrateur Monte-Carlo sur la landing" {
     target-date "2026-12 (proposé)"
-    theme "Positionner les répétitions sur les briques de computation, exposer une API run, et publier le démonstrateur Monte-Carlo"
+    theme "Positionner les réplications sur les briques de computation, exposer une API run, et publier le démonstrateur Monte-Carlo"
     status planned
     depends-on "R1 — Spécif et conformité du code"
     includes { "FEAT-004" "FEAT-010" }
     exit-criteria {
       "Le démonstrateur Monte-Carlo est en ligne sur la landing (via la LA)"
-      "Les répétitions passent par les briques d'exécution de scénarios d'auto-sim"
+      "Les réplications passent par les briques d'exécution de scénarios d'auto-sim"
     }
   }
 

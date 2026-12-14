@@ -17,8 +17,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements indivisibles et instantanés : construire un modèle, l'ordonnancer, exécuter les événements, produire des snapshots cohérents, et s'arrêter sur des critères"
   // Ressources partagées et contention (files, préemption, déblocage).
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de préemption et de déblocage"
-  // Pilotage de l'exécution et génération des répétitions.
-  subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, avancer, déplacer) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et générer les répétitions d'une simulation pour l'étude statistique"
+  // Pilotage de l'exécution et génération des réplications.
+  subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, avancer, déplacer) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et générer les réplications d'une simulation pour l'étude statistique"
   // Entités vivant dans l'état, avec cycle de vie.
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré (naissance à une date, évolution, erreurs par entité)"
   // Préparer l'état pour le rendu et la trace de vérification humaine.
@@ -171,9 +171,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
-    // Pilotage et exécution (répétitions)
+    // Pilotage et exécution (réplications)
     // #########################################################################
-    module Pilotage :: "Piloter la simulation et calculer/stocker ses réponses ; générer les répétitions [auto-sim.control, auto-sim.control.computation]" {
+    module Pilotage :: "Piloter la simulation et calculer/stocker ses réponses ; générer les réplications [auto-sim.control, auto-sim.control.computation]" {
       exposes { PiloterLaSimulation }
 
       // source: src/cljc/auto_sim/control.cljc
@@ -199,9 +199,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_sim/control.cljc
       value EtatDeControle :: "Un atome qui pointe une itération et porte l'information de rendu ; jouer/suivant/déplacer [control state]" {}
 
-      // Mécanisme de répétitions : rejouer la simulation N fois (variation de graine, le cas échéant des données),
+      // Mécanisme de réplications : rejouer la simulation N fois (variation de graine, le cas échéant des données),
       // au-dessus des briques de computation. À positionner précisément dans le démonstrateur Monte-Carlo (hephaistox#35).
-      value Repetition :: "Une exécution répétée d'une même simulation, pour l'étude statistique [proposé — s'appuie sur computation]" {}
+      value Replication :: "Une exécution répliquée d'une même simulation (même modèle, graine changée), pour l'étude statistique [proposé — s'appuie sur computation]" {}
     }
 
     // #########################################################################

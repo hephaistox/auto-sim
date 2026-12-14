@@ -48,7 +48,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
   // ===========================================================================
   // Niveau 2/3 — le système, ses conteneurs, ses composants
   // ===========================================================================
-  system AutoSim :: "Bibliothèque cljc de simulation à événements discrets : modèle, événements, ordonnanceur, ressources, pilotage, répétitions, transformation" {
+  system AutoSim :: "Bibliothèque cljc de simulation à événements discrets : modèle, événements, ordonnanceur, ressources, pilotage, réplications, transformation" {
     requirements-source "auto_sim.sysreq"
 
     // -------------------------------------------------------------------------
@@ -157,7 +157,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides GestionDesRessources
       }
       // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
-      component PilotageEtComputation :: "Pilotage (jouer/avancer/déplacer) et exécution/stockage (direct, par blocs) ; génère les répétitions [control, computation]" {
+      component PilotageEtComputation :: "Pilotage (jouer/avancer/déplacer) et exécution/stockage (direct, par blocs) ; génère les réplications [control, computation]" {
         provides PiloterLaSimulation
         provides Computation
         consumes FaireTournerLaSimulation
