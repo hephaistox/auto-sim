@@ -96,6 +96,41 @@ requirements "Entités" scoped-to Entites {
     "Si une entité déjà créée est recréée, alors auto-sim doit documenter une erreur, et rendre les erreurs par
      entité (une map associant un nom d'entité à ses erreurs)."
     priority must
+
+  REQ-ENT-003 "Entité qui évolue et dont on lit l'état" : event-driven
+    depends-on REQ-ENT-001
+    source "AC-018-01, AC-018-02 ; src/cljc/auto_sim/entity.cljc:update, state"
+    "Quand un utilisateur fait évoluer une entité (update) ou lit son état (state), auto-sim doit appliquer la
+     mise à jour à la valeur de l'entité et rendre son état courant."
+    priority must
+
+  REQ-ENT-004 "Entité détruite (dispose)" : event-driven
+    depends-on REQ-ENT-001
+    source "AC-019-01 ; src/cljc/auto_sim/entity.cljc:dispose"
+    "Quand un utilisateur détruit une entité (dispose), auto-sim doit retirer ses données et marquer son cycle de
+     vie détruit (::disposed) à la date courante."
+    priority must
+
+  REQ-ENT-005 "Cycle de vie interrogeable (deux états)" : event-driven
+    depends-on REQ-ENT-004
+    source "AC-020-01 ; src/cljc/auto_sim/entity.cljc:lifecycle-status, is-living?, is-disposed?"
+    :: "Deux états métier seulement : vivant ou détruit"
+    "Quand un utilisateur interroge le cycle de vie d'une entité, auto-sim doit répondre par l'un de ses DEUX états
+     métier — vivant ou détruit (::disposed).
+     ÉCART assumé (audit E-06) : le code expose en plus ::created ; sans valeur métier, non retenu au spécif."
+    priority must
+
+  REQ-ENT-006 "Cycle de vie corrompu arrêtable" : unwanted
+    depends-on REQ-ENT-005
+    source "AC-020-02 ; src/cljc/auto_sim/entity.cljc:lifecycle-corrupted, stopping-definition"
+    "Si un cycle de vie est corrompu (p. ex. faire évoluer une entité détruite), alors auto-sim doit le détecter
+     (lifecycle-corrupted) et une définition d'arrêt dédiée doit pouvoir arrêter la simulation."
+    priority must
+
+  REQ-ENT-007 "Comportement d'entité installé par enveloppe de modèle" : event-driven
+    source "AC-020-03 ; src/cljc/auto_sim/entity.cljc:wrap-model"
+    "Quand un utilisateur l'installe, auto-sim doit poser le comportement d'entité dans un modèle via wrap-model."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
