@@ -252,6 +252,11 @@ product "auto-sim" {
               afin d'en disposer sans le recâbler." {
         AC-022-01 "`wrap-model` enveloppe un modèle pour ajouter le comportement ressource/consommateur"
       }
+      US-023 "En tant que développeur, je veux distinguer ressources renouvelables et non renouvelables,
+              afin de modéliser aussi bien des moyens réutilisés que des consommables qui s'épuisent." {
+        AC-023-01 "Une ressource porte `renewable?` (défaut vrai) : renouvelable, elle redevient disponible à la libération (machines, outils) ; non renouvelable, elle est consommée et n'est pas rendue (matière qui s'épuise)"
+        AC-023-02 "À vérifier à l'audit : la docstring de `rc/impl/resource.cljc` l.10 décrit `renewable?` de façon ambiguë (contradiction apparente avec l.100) — le sens exact est à confirmer"
+      }
     }
   }
 
