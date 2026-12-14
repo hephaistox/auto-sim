@@ -333,13 +333,27 @@ product "auto-sim" {
   }
 
   feature FEAT-007 "Bibliothèque d'événements" {
-    description "Événements communs réutilisables par les modèles."
+    description "Événements communs réutilisables par les modèles. Base livrée volontairement minimale, à étoffer avec
+                 les blocs classiques de la littérature de simulation à événements discrets (event-scheduling,
+                 activity-scanning, process-interaction ; cf. Banks/Carson/Nelson, Law & Kelton ; modules à la
+                 SimPy/Arena). Le mécanisme d'événement lui-même (définition, exécution, insertion/report/annulation)
+                 relève de FEAT-001."
     // source: src/cljc/auto_sim/event_library/common.cljc (sink, init-events, delay-event)
-    status delivered
+    status in-progress
     stories {
       US-013 "En tant que développeur, je veux des événements communs prêts à l'emploi,
               afin de ne pas les recoder dans chaque modèle." {
-        AC-013-01 "Trois helpers fournis : `sink` (événement puits, no-op qui n'engendre aucun autre événement), `init-events` (ajoute des événements au futur à une date initiale), `delay-event` (rejoue un événement plus tard, avec un délai fixe)"
+        AC-013-01 "Base livrée : `sink` (événement puits, no-op qui n'engendre aucun autre événement), `init-events` (ajoute des événements au futur à une date initiale), `delay-event` (rejoue un événement plus tard, avec un délai fixe)"
+      }
+      US-025 "À construire — En tant que développeur, je veux les blocs d'événements classiques de la simulation à événements discrets,
+              afin de modéliser les cas courants sans les recoder." {
+        AC-025-01 "Source / arrivées : génère des entités à des inter-arrivées tirées d'une loi (via auto-opti)"
+        AC-025-02 "Délai aléatoire : durée tirée d'une loi (généralisation de `delay-event`, aujourd'hui à délai fixe)"
+        AC-025-03 "Aiguillage / décision : router le flux selon une condition (prédicat, FEAT-005) ou une probabilité"
+        AC-025-04 "Affectation : poser ou mettre à jour des attributs d'entité ou des variables"
+        AC-025-05 "Groupage / dégroupage (batch / separate) : réunir des entités en lot, puis le défaire"
+        AC-025-06 "Transfert / routage : déplacer une entité d'un poste à un autre, avec un temps de transfert"
+        AC-025-07 "Relevé / compteur (tally) : enregistrer une mesure (temps de séjour, longueur de file) pour les statistiques"
       }
     }
   }
