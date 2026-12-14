@@ -14,8 +14,9 @@ product "auto-sim" {
           ressources (files d'attente, préemption, déblocage), pilote l'exécution d'une simulation — la jouer,
           l'avancer pas à pas, la rejouer — et en génère des répétitions pour l'étude statistique. Il transforme
           l'état de la simulation en vues pour le rendu et pour la trace. Configuré par des maps de paramètres et des
-          registres extensibles, validé par Malli, il rend à graine fixée les mêmes résultats sur la JVM et en
-          JavaScript, en s'appuyant sur auto-opti pour l'aléa et les lois. auto-sim se compose de deux couches dans un
+          registres extensibles, validé par Malli, il s'appuie sur auto-opti pour l'aléa et les lois, et permet — à
+          graine fixée et avec un générateur portable — d'obtenir les mêmes résultats sur la JVM et en JavaScript
+          (tous les générateurs n'offrent pas cette portabilité). auto-sim se compose de deux couches dans un
           même projet : un noyau portable (cljc), agnostique de toute technologie de rendu, et un rendu web (cljs)
           posé par-dessus, bâti sur le socle, qui dessine les simulations et alimente des démonstrateurs publiés sur
           la landing."
