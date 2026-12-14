@@ -44,7 +44,7 @@ product "auto-sim" {
     "Faire de l'optimisation — critères, comparateurs, optimiseurs, chaîne d'optimisation relèvent d'auto-opti ; auto-sim est consommé par une évaluation, il n'optimise pas"
     "Fournir les générateurs pseudo-aléatoires et les lois de probabilité — ils viennent d'auto-opti, injectés par un port ; auto-sim ne recode pas l'aléa"
     "Faire dépendre le noyau portable (cljc) d'une technologie de rendu — le dessin vit dans la couche Rendu web (cljs) du même projet ; le noyau n'expose que des transformations d'état agnostiques"
-    "Porter les modèles métier (network design, job shop, cas d'usine) — ils vivent dans les projets et les exemples qui consomment auto-sim ; auto-sim n'en garde qu'un démonstrateur qui illustre le contrat"
+    "Porter les modèles métier génériques — le job shop générique vit dans auto-js, un network design générique serait un projet dédié (auto-network-design) le cas échéant ; chacun est un projet à part, générique, avec son propre cycle de vie. auto-sim n'en garde que des démonstrateurs : un job shop particulier, un network design particulier, là à titre d'illustration seulement"
     "Fournir un hasard sûr pour la cryptographie — la reproductibilité impose des tirages prévisibles par construction"
     "Chercher la vitesse brute au prix de la flexibilité — la souplesse du modèle et des registres prime ; une exécution optimisée reste optionnelle"
   }
