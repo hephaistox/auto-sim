@@ -280,10 +280,11 @@ product "auto-sim" {
         AC-009-01 "L'exécution passe par le protocole `Computation` (`scheduler-response`, `stopping-criterias`), avec les helpers `iteration-n`, `not-next?`, et la détection de fin de modèle (`stopping-criteria-model-end?`, `model-end-iteration`)"
         AC-009-02 "Deux implémentations : `direct` (naïve) et `chunk` (pré-charge un bloc de réponses)"
       }
-      US-010 "En tant qu'assembleur, je veux générer beaucoup de réplications d'une simulation,
-              afin d'en étudier la robustesse (Monte-Carlo)." {
+      US-010 "En tant qu'assembleur, je veux lancer une réplication par graine d'un ensemble de graines que je fournis,
+              afin d'étudier la robustesse du modèle (Monte-Carlo) de façon maîtrisée et reproductible." {
         AC-010-01 "Les réplications s'appuient sur les briques d'exécution de scénarios (computation) — à positionner précisément dans le démonstrateur Monte-Carlo (phase 1, hephaistox#35)"
-        AC-010-02 "À construire : exposer une API `run` paramétrée (nombre d'itérations/réplications, graine) qui renvoie résultat + série de convergence, pour le démonstrateur"
+        AC-010-02 "À construire : l'API prend en ENTRÉE un ensemble de graines et lance un traitement par graine (une réplication = une graine), plutôt qu'un nombre de réplications + une graine générée en interne ; on maîtrise ainsi exactement les graines jouées"
+        AC-010-03 "À construire : elle rend les résultats par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence, pour le démonstrateur"
       }
     }
   }
