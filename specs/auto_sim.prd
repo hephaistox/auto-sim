@@ -47,6 +47,7 @@ product "auto-sim" {
     "Porter les modèles métier génériques — le job shop générique vit dans auto-js, un network design générique serait un projet dédié (auto-network-design) le cas échéant ; chacun est un projet à part, générique, avec son propre cycle de vie. auto-sim n'en garde que des démonstrateurs : un job shop particulier, un network design particulier, là à titre d'illustration seulement"
     "Fournir un hasard sûr pour la cryptographie — la reproductibilité impose des tirages prévisibles par construction"
     "Chercher la vitesse brute au prix de la flexibilité — la souplesse du modèle et des registres prime ; une exécution optimisée reste optionnelle"
+    "Être un framework — auto-sim est une bibliothèque : l'assemblage et le contrôle (inversion of control) sont faits par le client, à l'extérieur ; auto-sim fournit des briques appelées par le client, il ne pilote pas l'application. Ce qui n'est pas spécifié (p. ex. la vue d'une réplication) est laissé à la charge du client, pas un point d'extension que le moteur rappellerait"
   }
 
   // ---------------------------------------------------------------------------
@@ -424,8 +425,8 @@ product "auto-sim" {
 
   feature FEAT-010 "Rendu web et démonstrateurs" {
     description "Couche cljs posée sur le socle qui dessine les simulations et publie des démonstrateurs sur la landing.
-                 Trois niveaux de vue : (1) la vue d'UNE réplication, qui dépend du problème — non spécifiée
-                 génériquement, laissée en point d'extension ; (2) les indicateurs d'une réplication, génériques ;
+                 Trois niveaux de vue : (1) la vue d'UNE réplication, qui dépend du problème — non spécifiée dans
+                 auto-sim, laissée à la charge du client (bibliothèque, pas framework) ; (2) les indicateurs d'une réplication, génériques ;
                  (3) les vues INTER-réplications, génériques (moyennes, convergence). Deux démonstrateurs : Monte-Carlo
                  (phase 1) puis network design (phase 2). Livraison : un bundle JavaScript (externe, même origine)
                  copié dans la target au build du jar de la landing et servi comme les autres JS — pas de souci de CSP."
@@ -434,7 +435,7 @@ product "auto-sim" {
     stories {
       US-029 "À construire — En tant qu'assembleur, je veux trois niveaux de vue clairement séparés,
               afin que le générique soit réutilisable et le spécifique isolé." {
-        AC-029-01 "Vue d'UNE réplication : dépend du problème, NON spécifiée dans auto-sim — un point d'extension (interface) que chaque problème implémente"
+        AC-029-01 "Vue d'UNE réplication : dépend du problème, NON spécifiée dans auto-sim et laissée à la charge du client (auto-sim est une bibliothèque, pas un framework : le client assemble et contrôle) ; chaque problème fournit sa propre vue"
         AC-029-02 "Indicateurs d'une réplication, génériques : p. ex. utilisation d'une machine, durées, nombre d'entités passées"
         AC-029-03 "Vues INTER-réplications, génériques : moyennes (y compris moyennes de moyennes) et convergence des indicateurs au fil des réplications ; courbes à définir"
       }
