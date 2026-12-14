@@ -198,8 +198,10 @@ product "auto-sim" {
   }
 
   feature FEAT-002 "Entités à cycle de vie" {
-    description "Des entités vivent dans l'état de la simulation, avec un cycle de vie géré à trois états
-                 (créé / vivant / détruit). Au-delà de la création : mise à jour, lecture d'état, destruction
+    description "Des entités vivent dans l'état de la simulation, avec un cycle de vie géré à deux états
+                 (vivant / détruit) — « créé » et « vivant » sont fusionnés : être enregistré sans mise à jour n'a pas
+                 de valeur métier et se modélise dans les données, pas dans le cycle de vie technique. Au-delà de la
+                 création : mise à jour, lecture d'état, destruction
                  (dispose), interrogation du cycle de vie, détection d'un cycle de vie corrompu, un critère d'arrêt
                  sur erreur de cycle de vie, et l'enveloppe de modèle qui installe ce comportement."
     // source: src/cljc/auto_sim/entity.cljc (create, update, state, dispose, errors, error?, lifecycle-status,
@@ -222,7 +224,7 @@ product "auto-sim" {
       }
       US-020 "En tant que développeur, je veux suivre et contrôler le cycle de vie des entités,
               afin de détecter une entité incohérente et d'arrêter la simulation le cas échéant." {
-        AC-020-01 "Le cycle de vie a trois états — `::created`, `::living`, `::disposed` — interrogeables (`lifecycle-status`, `is-created?`, `is-living?`, `is-disposed?`)"
+        AC-020-01 "Le cycle de vie a deux états métier — vivant et détruit (`::disposed`) — interrogeables (`lifecycle-status`, `is-living?`, `is-disposed?`). ÉCART spécif↔code assumé : le code distingue en plus `::created` de `::living` (`create` pose `::created`, la première mise à jour passe à `::living`, `is-created?` existe) ; cette distinction est sans valeur métier et n'est pas retenue dans le spécif"
         AC-020-02 "`lifecycle-corrupted` détecte une erreur de cycle de vie ; une définition d'arrêt (`stopping-definition`) arrête la simulation sur une telle erreur"
         AC-020-03 "`wrap-model` enveloppe un modèle pour y installer le comportement d'entité"
       }

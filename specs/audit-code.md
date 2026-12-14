@@ -37,6 +37,14 @@ ce qui **manque ou est idéalisé**. Rien n'est corrigé ici ; les corrections v
 - **E-05 — Prédicats : c'est un langage de prédicats, pas égalité/composition.** Le code expose
   `predicate-lang->predicate-fn`, `apply-query`, `is-predicate?`, `predicate-validation` — un **langage de
   requête** interprété, pas les opérations `egalite`/`composer` que j'ai écrites. Interface Predicats à refaire.
+  *(Résolu côté spécif le 2026-12-15 : module `Predicats` refondu en langage de requête, conforme au code.)*
+
+- **E-06 — Entités : cycle de vie à 3 champs dans le code, 2 états dans le spécif (écart ASSUMÉ).** Le code
+  (`entity.cljc`) distingue `::created`, `::living` et `::disposed` : `create` pose `::created`, la première
+  mise à jour passe à `::living`, et `is-created?` / `is-living?` sont deux prédicats distincts. Le spécif
+  retient volontairement **deux états** (vivant / détruit) : la distinction créé/vivant est sans valeur métier
+  (« enregistré mais pas encore mis à jour » se modélise dans les données). Écart conservé tel quel, décidé le
+  2026-12-15 — pas de changement de code demandé.
 
 ## À vérifier (doute, à trancher au prochain passage)
 
