@@ -306,6 +306,42 @@ requirements "Gammes" scoped-to Gammes {
 }
 
 // -----------------------------------------------------------------------------
+// Statistiques en ligne
+// -----------------------------------------------------------------------------
+
+requirements "Statistiques en ligne" scoped-to StatistiquesEnLigne {
+  prd-source "auto_sim.prd"
+
+  REQ-STAT-001 "Indicateurs en ligne sur tb-var d'auto-opti" : event-driven
+    source "AC-027-01..03 ; à construire"
+    :: "Pas d'accumulateur maison : on réutilise les tb-var d'auto-opti"
+    "À construire — Quand un mécanisme (p. ex. une ressource) a besoin d'un indicateur au fil de la simulation
+     (nombre de passages, longueur de file pondérée par le temps, taux d'occupation), auto-sim doit le calculer
+     comme une tb-var d'auto-opti PRÉCONFIGURÉE (additive pour les passages, « dernière valeur » pour file et
+     occupation), sans recoder d'accumulateur, et n'ajouter que le branchement des événements sur la tb-var (les
+     dates de simulation SONT des tranches entières, correspondance directe). Consommé par d'autres mécanismes,
+     pas par l'utilisateur final."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Vérification et validation (transverse)
+// -----------------------------------------------------------------------------
+
+requirements "Vérification et validation" scoped-to VerificationEtValidation {
+  prd-source "auto_sim.prd"
+
+  REQ-VV-001 "Vérification et validation assemblées depuis les briques" : ubiquitous
+    source "FEAT-011 ; préoccupation transverse"
+    :: "Pas de mécanisme ni d'interface générique : la démarche est au client"
+    "auto-sim ne doit PAS fournir d'interface générique « vérifier »/« valider » (ce qu'on vérifie et valide dépend
+     trop du modèle). Il doit fournir les BRIQUES qui rendent la démarche possible — exécution déterministe à graine
+     fixée et rejeu (CTL), réplications et leur agrégation (CTL), prédicats pour bornes et propriétés (PRE), trace
+     filtrable (RND) — que le client assemble lui-même."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
 // Exigences non fonctionnelles
 // -----------------------------------------------------------------------------
 
@@ -336,5 +372,18 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
     source "hephaistox#35 (règle transverse)"
     "auto-sim doit faire confronter chaque module existant au spécif (conforme / diverge / manque) au fil de
      l'usage, le code n'ayant pas encore été vérifié contre une spécification."
+    priority must
+
+  REQ-NFR-005 "Bibliothèque, pas framework" : ubiquitous
+    source "PRD auto_sim non-goals (Être un framework)"
+    "auto-sim doit rester une bibliothèque : le client assemble et contrôle (inversion of control côté client) ;
+     auto-sim ne pilote pas l'application et n'applique AUCUNE décision non demandée explicitement. Ce qui n'est pas
+     spécifié (p. ex. la vue d'une réplication, la démarche de vérification/validation) est laissé à la charge du client."
+    priority must
+
+  REQ-NFR-006 "Sens de dépendance auto-sim -> auto-opti" : ubiquitous
+    source "AC-010-05 ; PRD auto-opti"
+    "auto-sim doit dépendre d'auto-opti (aléa, lois, exécution, tb-var, ValeurAleatoire) ; auto-opti ne doit PAS
+     dépendre d'auto-sim (il ne le connaît qu'à l'exécution). La mécanique d'exécution n'existe qu'à un seul endroit."
     priority must
 }
