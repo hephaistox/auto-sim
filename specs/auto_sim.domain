@@ -321,9 +321,53 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Prédicats
     // #########################################################################
-    module Predicats :: "Prédicats composables pour conditions et filtres [auto-sim.predicates]" {
-      // source: src/cljc/auto_sim/predicates.cljc, predicates/**
-      value Predicat :: "Un prédicat d'égalité, ou une composition de prédicats [equality / composed]" {}
+    module Predicats :: "Langage de requête : un prédicat s'écrit [:mot-clé params…], traduit en fonction par un registre extensible ; sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle [auto-sim.predicates]" {
+      exposes { TraduireLaRequete }
+
+      // source: src/cljc/auto_sim/predicates.cljc
+      api interface TraduireLaRequete :: "Traduire une requête en fonction, et l'appliquer à une donnée" {
+        predicatVersFonction(predicat: Predicat) : fn        // predicate-lang->predicate-fn
+        appliquerRequete(predicat: Predicat, cible: map) : bool // apply-query ; rend vrai, faux ou nil (nil = comparaison impossible)
+      }
+
+      // source: src/cljc/auto_sim/predicates.cljc, predicates/{equality,composed}_predicates.cljc
+      value Predicat :: "Une expression de requête : un vecteur [:mot-clé params…], traduit par le registre ; rend vrai, faux ou nil [predicate]" {
+        fields {
+          motCle : keyword required :: "Mot-clé de tête, cherché dans le registre"
+          params : list :: "Paramètres qui suivent ; peuvent contenir d'autres Predicat (requêtes composées comme [:and […] […]])"
+        }
+      }
+
+      // Chaque mot-clé du registre pointe une entrée ; le client enrichit le registre.
+      value EntreeDeRegistre :: "Ce qu'un mot-clé associe dans le registre des requêtes [registry-value]" {
+        fields {
+          predFn : fn required :: "Fonction-prédicat : la cible satisfait-elle la requête [:pred-fn]"
+          validationFn : fn :: "Valide la requête elle-même (optionnel) [:validation-fn]"
+          doc : string :: "Documentation du mot-clé (optionnel) [:doc]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/predicates/equality_predicates.cljc
+      enum MotCleDEgalite :: "Mots-clés d'égalité du registre par défaut" {
+        is :: "[is?]"
+        oneOf :: "[one-of?]"
+        isEmpty :: "[is-empty?]"
+        contient :: "[contains?]"
+        startsWith :: "[starts-with?]"
+        endsWith :: "[ends-with?]"
+        estVrai :: "[true?]"
+        estFaux :: "[false?]"
+        sup :: "[>]"
+        inf :: "[<]"
+        supEgal :: "[>=]"
+        infEgal :: "[<=]"
+      }
+      // source: src/cljc/auto_sim/predicates/composed_predicates.cljc
+      enum MotCleCompose :: "Mots-clés de composition — leurs params sont d'autres Predicat" {
+        non :: "[not]"
+        et :: "[and]"
+        ou :: "[or]"
+      }
     }
 
     // #########################################################################
