@@ -271,10 +271,12 @@ requirements "Représentation et trace" scoped-to Representation {
 requirements "Prédicats" scoped-to Predicats {
   prd-source "auto_sim.prd"
 
-  REQ-PRE-001 "Prédicats composables" : ubiquitous
+  REQ-PRE-001 "Langage de requête (prédicats)" : ubiquitous
     source "AC-011-01 ; src/cljc/auto_sim/predicates.cljc, predicates/**"
-    "auto-sim doit fournir des prédicats d'égalité et des prédicats composés, utilisables pour les conditions
-     d'arrêt et les filtres d'état."
+    "auto-sim doit fournir un langage de requête : un prédicat s'écrit [:mot-clé params…], traduit en fonction par
+     un registre extensible (chaque entrée = pred-fn requis, validation-fn et doc optionnels), et rend vrai, faux ou
+     nil. Mots-clés par défaut : égalité (is?, one-of?, contains?, >, <, …) et composition (not/and/or, dont les
+     paramètres sont d'autres prédicats). Sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle."
     priority must
 }
 
@@ -290,7 +292,17 @@ requirements "Gammes" scoped-to Gammes {
     :: "À construire : namespace auto-opti.routings à renommer, dépendance à auto-opti.proba-dist à réintégrer proprement"
     "Quand un modèle utilise des gammes, auto-sim doit décrire des suites ordonnées d'opérations (machine + durée
      constante ou aléatoire) et les tirer selon leur probabilité."
-    priority should
+    priority must
+
+  REQ-GAM-002 "Exécution d'une gamme (aléa encapsulé)" : event-driven
+    depends-on REQ-GAM-001
+    source "AC-028-01..03 ; src/cljc/auto_opti/routings.cljc (à renommer)"
+    :: "Aléa encapsulé et répétable à graine fixée"
+    "Quand on exécute une gamme, auto-sim doit répondre : quelle gamme (tirage pondéré par la probabilité), quelle
+     prochaine opération, est-ce la dernière, et quelle durée (en tirant la ValeurAleatoire — constante ou loi — via
+     le port Alea). L'aléa est encapsulé et RÉPÉTABLE à graine fixée. ValeurAleatoire est un type d'auto-opti
+     (issue auto-opti#91)."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
