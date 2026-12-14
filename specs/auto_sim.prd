@@ -345,15 +345,21 @@ product "auto-sim" {
               afin de ne pas les recoder dans chaque modèle." {
         AC-013-01 "Base livrée : `sink` (événement puits, no-op qui n'engendre aucun autre événement), `init-events` (ajoute des événements au futur à une date initiale), `delay-event` (rejoue un événement plus tard, avec un délai fixe)"
       }
-      US-025 "À construire — En tant que développeur, je veux les blocs d'événements classiques de la simulation à événements discrets,
-              afin de modéliser les cas courants sans les recoder." {
-        AC-025-01 "Source / arrivées : le motif (un événement qui se replanifie) existe déjà en exemple (`demo/entity.cljc`, événement `:CE`, borné par un compteur et reprogrammé à la même date) ; à packager en événement réutilisable de la bibliothèque, avec des inter-arrivées tirées d'une loi (via auto-opti) plutôt qu'un simple compteur"
+      // Posture : auto-sim vise un modèle de simulation HAUT NIVEAU — les événements s'écrivent directement en
+      // Clojure, au niveau des machines — et non un langage de blocs bas niveau à la SIMAN/Arena. On ne package donc
+      // que les blocs qui apportent un vrai mécanisme (brancher proprement une loi d'auto-opti sur l'ordonnanceur).
+      // Écartés volontairement, car triviaux à écrire dans un modèle Clojure : aiguillage/décision, affectation,
+      // transfert/routage, relevé/compteur.
+      US-025 "À construire — En tant que développeur, je veux les quelques blocs d'événements qui portent un vrai mécanisme,
+              afin de brancher une loi d'auto-opti sur l'ordonnanceur sans le recoder." {
+        AC-025-01 "Source temporisée : le motif (un événement qui se replanifie) existe déjà en exemple (`demo/entity.cljc`, `:CE`, borné par un compteur et reprogrammé à la même date) ; à packager en événement réutilisable, avec des inter-arrivées tirées d'une loi (via auto-opti) plutôt qu'un simple compteur"
         AC-025-02 "Délai aléatoire : durée tirée d'une loi (généralisation de `delay-event`, aujourd'hui à délai fixe)"
-        AC-025-03 "Aiguillage / décision : router le flux selon une condition (prédicat, FEAT-005) ou une probabilité"
-        AC-025-04 "Affectation : poser ou mettre à jour des attributs d'entité ou des variables"
-        AC-025-05 "Groupage / dégroupage (batch / separate) : réunir des entités en lot, puis le défaire"
-        AC-025-06 "Transfert / routage : déplacer une entité d'un poste à un autre, avec un temps de transfert"
-        AC-025-07 "Relevé / compteur (tally) : enregistrer une mesure (temps de séjour, longueur de file) pour les statistiques"
+      }
+      US-026 "Ultérieur (mécanisme général) — En tant que développeur, je veux grouper puis dégrouper des entités (batch / separate),
+              afin de traiter ou transporter des entités par lots." {
+        AC-026-01 "Attendre l'accumulation de N entités pour former un lot, puis le dégrouper en ses membres"
+        AC-026-02 "Un seul mécanisme testé se justifie ici (contrairement aux blocs écartés) car il concentre une vraie complexité : identité du lot vs membres, attributs du lot, statistiques par membre (temps de cycle) à ne pas perdre, lot incomplet (règle d'expiration), dégroupage restituant les bons membres"
+        AC-026-03 "Marqué ultérieur : aucun démonstrateur immédiat n'en a besoin"
       }
     }
   }
