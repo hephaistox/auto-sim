@@ -375,12 +375,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     module Gammes :: "Suites ordonnées d'opérations sur des machines [auto-sim.routings — namespace auto-opti.routings à renommer]" {
       depends on { Alea }
+      exposes { ExecuterLesGammes }
 
+      // ValeurAleatoire (entier constant ou paramètres d'une loi) n'est PAS définie ici : c'est une
+      // notion d'auto-opti, importée via le port Alea. À poser dans le spécif d'auto-opti.
       // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc
       value OperationDeGamme :: "Une étape d'une gamme : une machine et une durée opératoire [:m, :pt]" {
         fields {
           machine : string required
-          dureeOperatoire : ValeurAleatoire required :: "Entier ou paramètres d'une loi"
+          dureeOperatoire : ValeurAleatoire required :: "Entier constant ou paramètres d'une loi (type d'auto-opti)"
         }
       }
       value Gamme :: "Suite ordonnée d'opérations, tirée avec une probabilité [route]" {
@@ -390,7 +393,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           operations : list<OperationDeGamme> required ordered
         }
       }
-      value ModeleDeGammes :: "Les gammes d'un modèle, par identifiant [::opti/routes]" {}
+      value ModeleDeGammes :: "Les gammes d'un modèle, par identifiant [::opti/routes]" {
+        fields {
+          gammes : map required :: "Les gammes par identifiant"
+          machines : list<string> :: "Les machines citées par les gammes"
+        }
+      }
+
+      // Volet exécution : l'aléa (choix de gamme, durées) est encapsulé — tiré via le port Alea —
+      // et répétable à graine fixée.
+      api interface ExecuterLesGammes :: "Répond aux questions d'exécution d'une gamme ; aléa encapsulé et répétable à graine fixée" {
+        choisirGamme(modele: ModeleDeGammes) : Gamme                         // pick-route-id : tirage pondéré par probabilite
+        prochaineOperation(gamme: Gamme, apres: OperationDeGamme) : OperationDeGamme
+        estDerniereOperation?(gamme: Gamme, operation: OperationDeGamme) : boolean
+        dureeDe(operation: OperationDeGamme) : int                            // tire la ValeurAleatoire (constante ou loi)
+      }
     }
   }
 }
