@@ -276,7 +276,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Représentation et trace (pour le rendu, hors du rendu lui-même)
     // #########################################################################
     module RepresentationEtTrace :: "Réduire l'état/snapshot à ce qu'on veut montrer ou tracer [auto-sim.transformation, transformation.delta, simulation-engine.snapshot]" {
-      exposes { FiltrerLEtat }
+      exposes { FiltrerLEtat, TracerLesChangements }
 
       // L'état et le snapshot COMPLETS restent dans le module Simulation. Ici on produit l'état
       // FILTRÉ, qui relève de la représentation (UI, graphique ou textuelle). Le filtrage est
@@ -296,8 +296,20 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           iteration : int required :: "Itération du snapshot d'origine"
         }
       }
+      // Le delta n'est PAS un mécanisme de rendu : une UI (React) recalcule le rendu depuis l'état
+      // complet de façon idempotente et gère elle-même sa mise à jour minimale. Le delta sert à la
+      // TRACE : voir ce qui a changé d'un snapshot au suivant sans relire tout l'état.
+      api interface TracerLesChangements :: "Calculer, pour la trace, la différence entre les états complets de deux snapshots" {
+        delta(snapshotAvant: Snapshot, snapshotApres: Snapshot) : DeltaDEtat
+      }
       // source: src/cljc/auto_sim/transformation/delta.cljc
-      value DeltaDEtat :: "Différence entre deux états, pour animer un changement [delta]" {}
+      value DeltaDEtat :: "Différence entre les états complets de deux snapshots, pour la trace/vérification — pas pour le rendu. Données seulement [delta]" {
+        fields {
+          iterationAvant : int required :: "Itération du snapshot d'avant"
+          iterationApres : int required :: "Itération du snapshot d'après"
+          operations : editscript required :: "Opérations de différence entre les deux états complets (via editscript)"
+        }
+      }
     }
 
     // #########################################################################
