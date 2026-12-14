@@ -197,15 +197,33 @@ product "auto-sim" {
   }
 
   feature FEAT-002 "Entités à cycle de vie" {
-    description "Des entités vivent dans l'état de la simulation, avec un cycle de vie géré (naissance à une date,
-                 évolution, erreurs par entité)."
-    // source: src/cljc/auto_sim/entity.cljc, demo/entity.cljc
+    description "Des entités vivent dans l'état de la simulation, avec un cycle de vie géré à trois états
+                 (créé / vivant / détruit). Au-delà de la création : mise à jour, lecture d'état, destruction
+                 (dispose), interrogation du cycle de vie, détection d'un cycle de vie corrompu, un critère d'arrêt
+                 sur erreur de cycle de vie, et l'enveloppe de modèle qui installe ce comportement."
+    // source: src/cljc/auto_sim/entity.cljc (create, update, state, dispose, errors, error?, lifecycle-status,
+    //         is-created?, is-living?, is-disposed?, lifecycle-corrupted, stopping-definition, wrap-model), demo/entity.cljc
     status delivered
     stories {
       US-005 "En tant que développeur, je veux créer une entité nommée avec ses données à une date,
               afin de la faire vivre dans la simulation." {
-        AC-005-01 "`create-entity` crée une entité `:entity-name` avec ses données, dont le cycle de vie démarre à `date`"
-        AC-005-02 "Les erreurs d'entité sont retournées par entité, sous forme d'une map associant un nom à ses erreurs"
+        AC-005-01 "`create` crée une entité `:entity-name` avec ses données, dont le cycle de vie démarre à `date`"
+        AC-005-02 "Recréer une entité déjà créée documente une erreur ; les erreurs sont rendues par entité (map nom → erreurs, via `errors`/`error?`)"
+      }
+      US-018 "En tant que développeur, je veux faire évoluer une entité et lire son état,
+              afin de refléter ce qui lui arrive pendant la simulation." {
+        AC-018-01 "`update` applique une fonction (et ses arguments) à la valeur de l'entité `:entity-name`"
+        AC-018-02 "`state` rend la valeur d'état courante de l'entité `:entity-name`"
+      }
+      US-019 "En tant que développeur, je veux détruire une entité,
+              afin de modéliser sa sortie du système." {
+        AC-019-01 "`dispose` retire les données de l'entité `:entity-name` et marque son cycle de vie `::disposed` à la date courante"
+      }
+      US-020 "En tant que développeur, je veux suivre et contrôler le cycle de vie des entités,
+              afin de détecter une entité incohérente et d'arrêter la simulation le cas échéant." {
+        AC-020-01 "Le cycle de vie a trois états — `::created`, `::living`, `::disposed` — interrogeables (`lifecycle-status`, `is-created?`, `is-living?`, `is-disposed?`)"
+        AC-020-02 "`lifecycle-corrupted` détecte une erreur de cycle de vie ; une définition d'arrêt (`stopping-definition`) arrête la simulation sur une telle erreur"
+        AC-020-03 "`wrap-model` enveloppe un modèle pour y installer le comportement d'entité"
       }
     }
   }
