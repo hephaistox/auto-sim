@@ -431,7 +431,7 @@ product "auto-sim" {
       US-016 "À construire (hephaistox#35) — En tant qu'assembleur, je veux un démonstrateur Monte-Carlo interactif sur la landing,
               afin de montrer la chaîne de bout en bout." {
         AC-016-01 "Bundle cljs release produit par le projet (build étanche), copié dans la target au build du jar de la landing, servi en asset statique"
-        AC-016-02 "Page interactive : paramètres (n, graine), lancer, résultat + viz de convergence ; respecte la CSP du site (pas d'inline, pas d'eval en release)"
+        AC-016-02 "Page interactive : paramètres, bouton lancer, résultat + viz de convergence. Aucun problème de CSP : on livre un fichier JavaScript (externe, même origine) servi comme les autres JS du site ; il suffit de suivre les règles déjà en vigueur (pas de script inline, pas de `<style>` injecté ni d'eval en build release)"
       }
       US-017 "À construire (hephaistox#35) — En tant qu'assembleur, je veux une représentation visuelle d'un scénario de network design dès le premier modèle,
               afin de montrer une solution et de la vérifier humainement." {
