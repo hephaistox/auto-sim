@@ -101,6 +101,23 @@ product "auto-sim" {
   // Besoins
   // ---------------------------------------------------------------------------
 
+  job "Construire et faire évoluer un modèle, en garantissant sa cohérence" {
+    persona "Développeur qui modélise une simulation"
+    statement "Quand je modélise, je mène un processus dans la durée : je pars d'un problème, j'ajoute et je modifie
+               des éléments, et je dois à chaque étape vérifier la cohérence interne du modèle et le valider (schéma,
+               règles), afin de le faire grandir sans introduire d'incohérence. Il s'agit de la VÉRIFICATION du modèle
+               (cohérence interne), à distinguer de la validation face au réel, hors périmètre tant qu'il n'y a pas de
+               données client."
+    type functional
+    importance critical
+    satisfaction underserved
+    desired-outcomes {
+      "Minimiser le délai entre une modification du modèle et la détection d'une incohérence interne" { importance high current-satisfaction low }
+      "Minimiser les incohérences qui ne se révèlent qu'à l'exécution" { importance high current-satisfaction medium }
+      "Minimiser l'effort pour valider le modèle à chaque étape (schéma Malli et règles de cohérence)" { importance high current-satisfaction medium }
+    }
+  }
+
   job "Faire dérouler un système dans le temps par des événements" {
     persona "Développeur qui modélise une simulation"
     statement "Quand je modélise un système, je veux décrire ses événements et les laisser s'ordonnancer dans le temps,
