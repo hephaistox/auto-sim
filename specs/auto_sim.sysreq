@@ -42,8 +42,10 @@ requirements "Moteur de simulation à événements discrets" scoped-to Simulatio
   REQ-SIM-004 "Sorties d'une exécution d'événement" : event-driven
     depends-on REQ-SIM-003
     source "src/cljc/auto_sim/simulation_engine/event.cljc, event_return.cljc"
-    "Quand un événement s'exécute, auto-sim doit appliquer sa mise à jour d'état et prendre en compte les événements
-     qu'il insère dans le futur, ceux qu'il reporte et ceux qu'il annule."
+    "Quand un événement s'exécute, son handler doit RENDRE explicitement ses effets (la mise à jour d'état, et les
+     événements futurs insérés, reportés ou annulés) ; auto-sim doit ensuite appliquer ces effets au snapshot. La
+     mise à jour d'état produite par un événement est le cœur de la simulation, donc un résultat explicite, pas un
+     effet de bord implicite."
     priority must
 
   REQ-SIM-005 "Ordre à égalité de date" : event-driven
@@ -64,6 +66,8 @@ requirements "Moteur de simulation à événements discrets" scoped-to Simulatio
     source "AC-003-01 ; src/cljc/auto_sim/simulation_engine/impl/stopping_definition/registry.cljc"
     "Quand un critère d'arrêt choisi (itération n, maintenant, tranche, l'état contient) est atteint, auto-sim doit
      arrêter la simulation et dire la cause, le critère et la définition dans la réponse."
+    // DOUTE (audit V-01) : « l'état contient » (state-contains) n'est peut-être pas dans l'annuaire d'arrêt par
+    // défaut ; à confirmer au recâblage spec↔code. Le fichier state_contains.cljc existe mais son enregistrement par défaut reste à vérifier.
     priority must
 
   REQ-SIM-008 "Middlewares autour de l'exécution" : optional
