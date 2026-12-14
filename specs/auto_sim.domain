@@ -28,8 +28,14 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Gammes industrielles, rapatriées d'auto-opti.
   subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires) et les exécuter via une interface qui répond : quelle gamme, quelle prochaine opération, quelle durée (en tirant la variable aléatoire au besoin, aléa encapsulé) ; rapatriées d'auto-opti, à réintégrer"
 
+  // Statistiques en ligne : accumulateurs temporels consommés par d'autres mécanismes.
+  subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation sans rejouer l'historique : compteurs de passages, longueur de file pondérée par le temps, taux d'occupation. Calculés à la volée et consommés par d'autres mécanismes (ressources notamment), pas directement par l'utilisateur final ; à construire, à rapprocher des variables temporelles (tb-var) d'auto-opti"
+
+  // Vérification et validation du modèle.
+  subdomain VerificationEtValidation supporting :: "Éprouver un modèle : vérifier que sa mécanique produit les sorties connues pour des entrées connues (le comment), et valider qu'il sert l'intention en observant des propriétés et des bornes sous transformation des entrées, réplications et visualisation ; préoccupation transverse à plusieurs fonctionnalités"
+
   context AutoSim (sim) :: "La bibliothèque auto-sim : un artefact deps.edn, cljc, exécutée dans le processus de l'utilisateur sur la JVM comme en JavaScript. Les clés sont qualifiées par sous-contexte (auto-sim.simulation-engine, auto-sim.rc, …) ; l'aléa et les lois sont injectés depuis auto-opti par un port" {
-    models SimulationAEvenementsDiscrets, RessourcesEtConsommateurs, PilotageEtExecution, EntitesDuModele, RepresentationEtTrace, PredicatsDuModele, Gammes
+    models SimulationAEvenementsDiscrets, RessourcesEtConsommateurs, PilotageEtExecution, EntitesDuModele, RepresentationEtTrace, PredicatsDuModele, Gammes, StatistiquesEnLigne, VerificationEtValidation
 
     // #########################################################################
     // Moteur de simulation à événements discrets
