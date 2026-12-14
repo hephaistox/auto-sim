@@ -409,5 +409,25 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         dureeDe(operation: OperationDeGamme) : int                            // tire la ValeurAleatoire (constante ou loi)
       }
     }
+
+    // #########################################################################
+    // Statistiques en ligne (s'appuie sur les tb-var d'auto-opti — pas de duplication)
+    // #########################################################################
+    module StatistiquesEnLigne :: "Indicateurs calculés au fil de la simulation en s'appuyant sur les variables temporelles (tb-var) d'auto-opti — PAS de duplication ; n'ajoute que le branchement sur les événements de simulation et les indicateurs propres à la simulation. Consommés par d'autres mécanismes (ressources), pas par l'utilisateur final [auto-sim — à construire]" {
+      depends on { VariablesTemporelles }   // les tb-var d'auto-opti ; les dates de simulation SONT des tranches entières, correspondance directe
+      exposes { SuivreUnIndicateur }
+
+      api interface SuivreUnIndicateur :: "Brancher un indicateur de simulation sur une tb-var et le mettre à jour au fil des événements" {
+        brancher(indicateur: IndicateurDeSimulation) : VariableTemporelle
+        observer(variable: VariableTemporelle, snapshot: Snapshot) : VariableTemporelle // mesure à la tranche courante (= la date du snapshot)
+      }
+
+      // Les indicateurs propres à la simulation = des tb-var préconfigurées (sémantique + source).
+      enum IndicateurDeSimulation :: "Indicateurs de simulation, exprimés comme des tb-var préconfigurées" {
+        nbPassages           :: "Nombre de passages — tb-var additive"
+        longueurFilePonderee :: "Longueur de file pondérée par le temps — tb-var à sémantique 'derniere'"
+        tauxOccupation       :: "Taux d'occupation d'une ressource — tb-var à sémantique 'derniere'"
+      }
+    }
   }
 }
