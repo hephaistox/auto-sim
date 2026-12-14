@@ -238,14 +238,30 @@ requirements "Représentation et trace" scoped-to Representation {
 
   REQ-RND-001 "Projection filtrée de l'état" : event-driven
     source "AC-012-01 ; src/cljc/auto_sim/transformation.cljc"
-    "Quand l'utilisateur veut une vue, auto-sim doit filtrer les paires d'état et les événements d'un snapshot par
-     un prédicat, et lire une valeur sous un chemin, sans dépendre d'aucune technologie de rendu."
+    :: "Produit l'état FILTRÉ (données) ; l'état et le snapshot COMPLETS restent dans le moteur"
+    "Quand l'utilisateur veut une vue, auto-sim doit produire un état filtré en filtrant par un prédicat l'état, les
+     événements, les ressources, les entités et les causes d'arrêt d'un snapshot, et en lisant une valeur sous un
+     chemin, sans dépendre d'aucune technologie de rendu."
     priority must
 
-  REQ-RND-002 "Delta entre états" : optional
+  REQ-RND-002 "Delta entre états pour la trace" : optional
     source "AC-012-02 ; src/cljc/auto_sim/transformation/delta.cljc"
-    "Là où un changement doit être animé, auto-sim doit pouvoir rendre le delta entre deux états."
+    "Là où l'utilisateur TRACE l'exécution, auto-sim doit pouvoir rendre le delta (via editscript) entre les états
+     COMPLETS de deux snapshots, pour voir ce qui a changé sans relire tout l'état. Ce n'est PAS un mécanisme de
+     rendu : une UI recalcule le rendu depuis l'état complet de façon idempotente."
     priority should
+
+  REQ-RND-003 "Filtres de trace à la demande" : optional
+    source "src/cljc/auto_sim/transformation.cljc (keep-snapshots-state)"
+    "Là où l'utilisateur le demande, auto-sim doit fournir des filtres de trace, dont « ne garder que les snapshots
+     distincts » (ceux qui diffèrent sur l'état filtré)."
+    priority should
+
+  REQ-RND-004 "Trace complète par défaut, jamais de filtrage implicite" : ubiquitous
+    :: "Principe bibliothèque : aucune décision que l'utilisateur n'a pas explicitement demandée"
+    "auto-sim doit livrer la trace COMPLÈTE par défaut et ne JAMAIS filtrer de lui-même ; tout filtrage (dont les
+     snapshots distincts) n'est appliqué qu'à la demande explicite de l'utilisateur."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
