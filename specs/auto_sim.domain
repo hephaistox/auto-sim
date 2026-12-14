@@ -194,22 +194,35 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     module Ressources :: "Consommateurs saisissant des ressources de capacité limitée, avec files et politiques [auto-sim.rc]" {
       // source: src/cljc/auto_sim/rc/impl/preemption_policy/registry.cljc
-      enum PolitiqueDePreemption :: "Qui interrompt qui, choisie par annuaire + fabrique [preemption-policy]" {}
+      enum PolitiqueDePreemption :: "Qui interrompt qui, choisie par annuaire + fabrique [preemption-policy]" {
+        nonPreemptive :: "Défaut : aucune préemption, le job en cours finit avant que le suivant soit servi [no-preemption]"
+        preemptionRedemarrage :: "Interrompt le job en cours et le relance de zéro plus tard (préemption-répétition) [preemptive-repeat]"
+      }
+      // Autre variante classique non implémentée : preemptive-resume (reprise là où le job s'était arrêté).
       // source: src/cljc/auto_sim/rc/impl/unblocking_policy/registry.cljc
-      enum PolitiqueDeDeblocage :: "Comment la file se débloque, choisie par annuaire + fabrique [unblocking-policy]" {}
+      enum PolitiqueDeDeblocage :: "Comment la file se débloque, choisie par annuaire + fabrique [unblocking-policy]" {
+        fifo :: "Premier arrivé, premier servi [:FIFO]"
+        lifo :: "Dernier arrivé, premier servi [:LIFO]"
+      }
 
       // source: src/cljc/auto_sim/rc.cljc, rc/impl/resource.cljc
       value Ressource :: "Quantité limitée d'items homogènes et indistincts, saisis puis libérés par des entités [resource]" {
         fields {
           capacite : int required :: "Quantité totale d'items disponibles [capacity]"
-          politiqueDePreemption : PolitiqueDePreemption
+          renouvelable? : boolean required :: "Renouvelable : rend ses items à la libération ; non renouvelable : se consomme et ne les rend pas"
+          politiqueDePreemption : PolitiqueDePreemption :: "Défaut nonPreemptive"
           politiqueDeDeblocage : PolitiqueDeDeblocage
         }
       }
       // source: src/cljc/auto_sim/rc/impl/resource/queue.cljc
       value FileDAttente :: "Où patiente un consommateur quand aucun item n'est disponible [queue]" {}
       // source: src/cljc/auto_sim/rc/impl/resource/consumption.cljc
-      value Consommation :: "La saisie d'items d'une ressource par un consommateur [consumption]" {}
+      value Consommation :: "La saisie d'items d'une ressource par un consommateur [consumption]" {
+        fields {
+          ressource : Ressource required :: "La ressource dont des items sont saisis"
+          quantite : int required :: "Nombre d'items saisis"
+        }
+      }
     }
 
     // #########################################################################
