@@ -459,6 +459,30 @@ product "auto-sim" {
     }
   }
 
+  feature FEAT-011 "Vérifier et valider le modèle" {
+    description "Outiller la vérification et la validation d'un modèle au fil de sa construction (cf. job « Construire
+                 un modèle de simulation, le vérifier et le valider »). VÉRIFICATION : la mécanique fait ce qui est
+                 voulu — à entrées connues, sorties attendues connues (le « comment »). VALIDATION : le modèle sert
+                 l'intention — sans forcément connaître le résultat précis, on sait qu'un indicateur doit rester dans
+                 des bornes. auto-sim est une bibliothèque : il fournit de quoi vérifier/valider, le client s'en sert."
+    // source: FEAT-001 (validation de modèle Malli) ; reste à construire ; hephaistox#35
+    status in-progress
+    stories {
+      US-031 "En tant que développeur, je veux vérifier la mécanique de mon modèle,
+              afin de m'assurer qu'il fait ce que je voulais faire." {
+        AC-031-01 "Vérification par cas déterministes : à entrées données et graine fixée, le modèle produit les sorties attendues connues ; scénarios rejouables (non-régression)"
+        AC-031-02 "S'appuie sur la validation de schéma au build (Malli, FEAT-001) et sur des contrôles de cohérence interne pendant la construction (à construire)"
+      }
+      US-032 "À construire — En tant que développeur, je veux valider que mon modèle sert l'intention,
+              afin de lui faire confiance avant d'y intégrer d'autres briques." {
+        AC-032-01 "Validation par propriétés/bornes, sans données réelles : décrire la réponse attendue à une transformation des entrées (p. ex. augmenter la dispersion d'une variable → un indicateur doit rester entre telles bornes) et mesurer qu'on y est"
+        AC-032-02 "Validation statistique par réplications : distribution et convergence des indicateurs (s'appuie sur FEAT-004 réplications et FEAT-010 vues inter-réplications)"
+        AC-032-03 "Vérification humaine par la viz : parcourir une solution pour contrôler le résultat (FEAT-010, US-017)"
+        AC-032-04 "La validation face à des données client est un cas particulier, différé tant qu'il n'y en a pas (hephaistox#35)"
+      }
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Jalons
   // ---------------------------------------------------------------------------
