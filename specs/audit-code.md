@@ -82,9 +82,10 @@ résolus hors classpath complet — voir E-01) ; les points qui l'exigent sont e
   plus la docstring l.10 dit « `renewable?` (default true) when true, the disposing is **not** giving
   back the values » — l'inverse de la sémantique du spécif (RC-004/AC-023-01 : renouvelable = rend ses
   items). Distinction spécifiée, **non implémentée**, et sens à corriger. (Confirme AC-023-02.)
-- **E-10 — « Snapshots distincts » (keep-snapshots-state / RND-003) absent.** `transformation.cljc`
-  filtre un snapshot (`keep-snapshot-*`) mais n'a aucun filtre « ne garder que les snapshots distincts
-  sur une trace ». À construire.
+- ~~**E-10 — « Snapshots distincts » absent.**~~ **FAUX — corrigé le 2026-12-15.** `transformation.cljc:100`
+  définit bien `keep-snapshots-state` : sur une collection triée de snapshots, il ne garde que ceux dont
+  l'état filtré par `pred-fn` diffère du précédent — exactement RND-003. L'audit initial avait manqué cette
+  fonction. Le module de transformation est en réalité plus riche qu'annoncé (voir note ci-dessous).
 - **E-11 — `EffetsDEvenement` : report/annulation non first-class.** `event_return.cljc` ne porte que
   `::state` + `::future-events` (ajout). Le spécif (value `EffetsDEvenement`) liste aussi les
   événements **reportés** et **annulés** : ils ne sont pas des champs distincts du event-return. À
@@ -111,15 +112,25 @@ résolus hors classpath complet — voir E-01) ; les points qui l'exigent sont e
   production le résout bien (sinon le pin manque).
 - **V-C — Middlewares réels.** Outre les quatre du spécif, vérifier qu'aucun middleware par défaut
   supplémentaire n'est enregistré (`impl/middleware/registry.cljc`).
-- **V-D — Cibles filtrables RND-001.** `keep-state`/`keep-events` couvrent l'état (donc entités et
-  ressources, qui vivent dans l'état) et les événements ; vérifier qu'un filtrage des **causes
-  d'arrêt** est bien atteignable comme l'affirme REQ-RND-001.
+- ~~**V-D — Cibles filtrables RND-001.**~~ **RÉSOLU le 2026-12-15 : conforme.** `transformation.cljc`
+  expose `keep-stopping-causes` (+ `-by-model-end`, `-by-stopping-definition`), `keep-state-resource`
+  (+ variantes snapshot) et `keep-state-entity` (+ variantes). Le filtrage de l'état, des événements,
+  des ressources, des entités ET des causes d'arrêt est donc bien présent (RND-001 couvert).
+
+## Observation de conception — filtres de trace hors motif registre
+
+Les filtres de `transformation.cljc` (`keep-*`) sont de **simples fonctions publiques**, PAS un annuaire
++ fabrique. C'est le seul domaine à ne pas suivre le motif registre d'Automaton (NFR-002), que suivent
+les critères d'arrêt, middlewares, orderings, prédicats et politiques RC. À trancher : les laisser en
+bibliothèque de fonctions (plus simple, le client compose ce qu'il veut), ou les exposer aussi via un
+registre extensible pour la cohérence. (Ni un écart au spécif actuel, ni bloquant pour la démo.)
 
 ## Lecture d'ensemble
 
 La structure du code colle bien au spécif final, et deux anciens écarts (verbes de pilotage E-03,
 prédicats E-05) sont désormais **résolus** par le code lui-même. Les écarts restants se concentrent sur
 (1) la **dépendance auto-opti**, non déclarée et nommée de deux façons (E-01/E-02), (2) des
-comportements **spécifiés mais non implémentés** (preemptive-repeat E-07, renewable? E-09, snapshots
-distincts E-10, report/annulation d'événements E-11), et (3) le **nettoyage des namespaces** côté
-requires, démos et arborescence de tests (E-02). Le reste est du « à construire » déjà tracé.
+comportements **spécifiés mais non implémentés** (preemptive-repeat E-07, renewable? E-09,
+report/annulation d'événements E-11), et (3) le **nettoyage des namespaces** côté requires, démos et
+arborescence de tests (E-02). E-10 (snapshots distincts) et V-D (cibles filtrables) se sont révélés
+**déjà conformes** à la relecture du 2026-12-15. Le reste est du « à construire » déjà tracé.
