@@ -88,9 +88,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
       struct EffetsDEvenement :: "Ce que rend l'exécution d'un événement, appliqué au snapshot par l'ordonnanceur [event execution result]" {
         majEtat : Etat required
-        evenementsInseres : ValeurEdn   // futurs insérés
-        evenementsReportes : ValeurEdn  // futurs reportés
-        evenementsAnnules : ValeurEdn   // futurs annulés
+        evenementsFuturs : ValeurEdn   // la liste des événements futurs (report = re-datation, annulation = retrait)
       }
     }
 

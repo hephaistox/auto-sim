@@ -42,10 +42,11 @@ requirements "Moteur de simulation à événements discrets" scoped-to Simulatio
   REQ-SIM-004 "Sorties d'une exécution d'événement" : event-driven
     depends-on REQ-SIM-003
     source "src/cljc/auto_sim/simulation_engine/event.cljc, event_return.cljc"
-    "Quand un événement s'exécute, son handler doit RENDRE explicitement ses effets (la mise à jour d'état, et les
-     événements futurs insérés, reportés ou annulés) ; auto-sim doit ensuite appliquer ces effets au snapshot. La
-     mise à jour d'état produite par un événement est le cœur de la simulation, donc un résultat explicite, pas un
-     effet de bord implicite."
+    "Quand un événement s'exécute, son handler doit RENDRE explicitement ses effets (la mise à jour d'état et la
+     liste des événements futurs) ; auto-sim doit ensuite appliquer ces effets au snapshot. La mise à jour d'état
+     produite par un événement est le cœur de la simulation, donc un résultat explicite, pas un effet de bord
+     implicite. Report et annulation ne sont pas des effets séparés : reporter = réinsérer l'événement à une autre
+     date dans la liste ; annuler = le retirer ou ne pas le réinsérer."
     priority must
 
   REQ-SIM-005 "Ordre à égalité de date" : event-driven

@@ -107,13 +107,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
       // La mise à jour d'état faite par un événement est le cœur de la simulation :
       // modélisée explicitement, pas laissée en commentaire.
-      value EffetsDEvenement :: "Ce que produit l'exécution d'un événement : la mise à jour de l'état et les événements futurs insérés, reportés ou annulés [event execution result]" {
+      value EffetsDEvenement :: "Ce que produit l'exécution d'un événement : la mise à jour de l'état et la liste des événements futurs [event execution result]" {
         fields {
           majEtat : map required :: "La mise à jour de l'état produite par l'événement [state update]"
-          evenementsInseres : list<Evenement> ordered :: "Événements insérés dans le futur"
-          evenementsReportes : list<Evenement> ordered :: "Événements futurs reportés à une autre date"
-          evenementsAnnules : list<Evenement> ordered :: "Événements futurs annulés"
+          evenementsFuturs : list<Evenement> ordered :: "La liste des événements futurs après exécution"
         }
+        // Report et annulation ne sont PAS des effets séparés : reporter = réinsérer l'événement à une
+        // autre date dans la liste ; annuler = le retirer / ne pas le réinsérer. Tout passe par cette liste.
       }
 
       // source: src/cljc/auto_sim/simulation_engine/snapshot.cljc

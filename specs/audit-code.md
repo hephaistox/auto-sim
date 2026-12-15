@@ -86,10 +86,11 @@ résolus hors classpath complet — voir E-01) ; les points qui l'exigent sont e
   définit bien `keep-snapshots-state` : sur une collection triée de snapshots, il ne garde que ceux dont
   l'état filtré par `pred-fn` diffère du précédent — exactement RND-003. L'audit initial avait manqué cette
   fonction. Le module de transformation est en réalité plus riche qu'annoncé (voir note ci-dessous).
-- **E-11 — `EffetsDEvenement` : report/annulation non first-class.** `event_return.cljc` ne porte que
-  `::state` + `::future-events` (ajout). Le spécif (value `EffetsDEvenement`) liste aussi les
-  événements **reportés** et **annulés** : ils ne sont pas des champs distincts du event-return. À
-  réconcilier (soit modéliser report/annulation, soit resserrer le spécif).
+- ~~**E-11 — `EffetsDEvenement` : report/annulation non first-class.**~~ **RÉSOLU le 2026-12-15 par
+  resserrement du spécif.** `event_return.cljc` porte `::state` + `::future-events` : c'est le vrai
+  contrat. Le spécif est aligné dessus — `EffetsDEvenement` = maj d'état + **liste des événements
+  futurs** ; report = réinsertion à une autre date, annulation = retrait de la liste (pas des effets
+  séparés). Édité dans `.domain`, `.arch` et `.sysreq` (REQ-SIM-004). Plus d'écart.
 
 ## À construire (spécifié « à construire », pas un écart — suivi ailleurs)
 
@@ -131,7 +132,7 @@ devenant les entrées par défaut. → issue #48 (réalisation + répercussion a
 La structure du code colle bien au spécif final, et deux anciens écarts (verbes de pilotage E-03,
 prédicats E-05) sont désormais **résolus** par le code lui-même. Les écarts restants se concentrent sur
 (1) la **dépendance auto-opti**, non déclarée et nommée de deux façons (E-01/E-02), (2) des
-comportements **spécifiés mais non implémentés** (preemptive-repeat E-07, renewable? E-09,
-report/annulation d'événements E-11), et (3) le **nettoyage des namespaces** côté requires, démos et
-arborescence de tests (E-02). E-10 (snapshots distincts) et V-D (cibles filtrables) se sont révélés
-**déjà conformes** à la relecture du 2026-12-15. Le reste est du « à construire » déjà tracé.
+comportements **spécifiés mais non implémentés** (preemptive-repeat E-07, renewable? E-09), et (3) le
+**nettoyage des namespaces** côté requires, démos et arborescence de tests (E-02). E-08 est tranché
+(ajout à l'annuaire), E-11 est résolu par resserrement du spécif, et E-10 + V-D se sont révélés **déjà
+conformes** à la relecture du 2026-12-15. Le reste est du « à construire » déjà tracé.
