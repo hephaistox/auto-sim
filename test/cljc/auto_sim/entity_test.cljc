@@ -288,9 +288,9 @@ Note that `created` `date` is not modified on purpose as the real creation has h
       (sut/dispose 12 :my-first-entity)))
 
 (deftest assembly-tests
-  (is (nil? (sut/is-created? :non-existing state1)))
-  (is (nil? (sut/is-living? :non-existing state1)))
-  (is (nil? (sut/is-disposed? :non-existing state1)))
+  (is (nil? (sut/is-created? state1 :non-existing)))
+  (is (nil? (sut/is-living? state1 :non-existing)))
+  (is (nil? (sut/is-disposed? state1 :non-existing)))
   (is (= #::sut{:date 3} (sut/is-created? state1 :my-first-entity)))
   (is (= #::sut{:date 3} (sut/is-living? state1 :my-first-entity)))
   (is (nil? (sut/is-disposed? state1 :my-first-entity)))

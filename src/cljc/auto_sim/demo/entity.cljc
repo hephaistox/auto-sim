@@ -1,6 +1,7 @@
 #_{:heph-ignore {:forbidden-words ["tap>"]}}
 (ns auto-sim.demo.entity
   (:require
+   [auto-opti                               :as-alias opti]
    [auto-opti.proba-dist                    :as opt-distribution]
    [auto-opti.maths                           :as opt-maths]
    [auto-sim.demo.data                      :as sim-demo-data]
@@ -11,8 +12,12 @@
 
 (defn events
   [prng]
-  (let [uniform-distribution (opt-distribution/distribution {:prng prng
-                                                             :dst-name :uniform-int})]
+  (let [uniform-distribution ;; Avant la migration, la clé du nom de loi était mal orthographiée : l'ancienne API retombait sur
+        ;; sa loi par défaut, `:uniform` sur [0, interop-max-integer]. On garde ce comportement.
+        (opt-distribution/distribution #::opti{:prng prng
+                                               :dstb-name :uniform
+                                               :a 0
+                                               :b opt-maths/interop-max-integer})]
     {:CE (fn [{::sim-engine/keys [date]
                ::keys [entity-current entity-max]
                :or {entity-current 1}}

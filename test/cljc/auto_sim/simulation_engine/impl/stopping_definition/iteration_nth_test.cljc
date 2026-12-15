@@ -18,10 +18,10 @@
                       #:auto-sim.simulation-engine{:n 12})))
   (testing
     "Doesn't stop when the iteration number of the snpahost is greater or equal to the parameter."
-    (is (not (:stop? (sut/stop-nth #:auto-sim.simulation-engine{:iteration 2}
+    (is (not (:auto-sim.simulation-engine/stop? (sut/stop-nth #:auto-sim.simulation-engine{:iteration 2}
                                    #:auto-sim.simulation-engine{:n 10})))))
   (testing "Snapshot with no iteration number is default to 0"
-    (is (not (:stop? (sut/stop-nth {} #:auto-sim.simulation-engine{:n 12}))))
+    (is (not (:auto-sim.simulation-engine/stop? (sut/stop-nth {} #:auto-sim.simulation-engine{:n 12}))))
     (is (:auto-sim.simulation-engine/stop?
          (sut/stop-nth {} #:auto-sim.simulation-engine{:n 0})))
     (testing "No parameter is defaulted to `-1`, stopping whatever is happening."

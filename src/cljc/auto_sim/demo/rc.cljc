@@ -2,6 +2,7 @@
 (ns auto-sim.demo.rc
   "Testing the scheduler with no other lib."
   (:require
+   [auto-opti                               :as-alias opti]
    [auto-opti.proba-dist                    :as opt-distribution]
    [auto-opti.maths                           :as opt-maths]
    [auto-sim.demo.data                      :as sim-demo-data]
@@ -29,9 +30,12 @@
 
 (defn events
   [prng]
-  (let [unif-distribution (opt-distribution/distribution {:prng prng
-                                                          :distribution-name :uniform-int
-                                                          :params {}})]
+  (let [unif-distribution ;; Avant la migration, la clé du nom de loi était mal orthographiée : l'ancienne API retombait sur
+        ;; sa loi par défaut, `:uniform` sur [0, interop-max-integer]. On garde ce comportement.
+        (opt-distribution/distribution #::opti{:prng prng
+                                               :dstb-name :uniform
+                                               :a 0
+                                               :b opt-maths/interop-max-integer})]
     {:MA (fn [{::sim-engine/keys [date]
                ::sim-demo-data/keys [product machine]}
               state

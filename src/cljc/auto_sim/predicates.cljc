@@ -44,20 +44,17 @@
 (defn predicate-validation
   [reg pred]
   (try (clojure.walk/prewalk (fn [el]
-                               (cond
-                                 (and (is-predicate? reg el) (not (predicate-valid? reg pred)))
+                               (if (and (is-predicate? reg el) (not (predicate-valid? reg el)))
                                  (throw (ex-info "Predicate is not valid"
                                                  {:pred el
                                                   :reg reg}))
-                                 :else el)
-                               el)
+                                 el))
                              pred)
        nil
        (catch #?(:clj Exception
                  :cljs :default)
          e
-         {:error e}))
-  nil)
+         {:error e})))
 
 (defn predicate-lang->predicate-fn
   "Translates `pred` vector language into a function. Expects `reg` map containing predicate name as keys with values containing a function under :pred-fn"
