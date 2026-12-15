@@ -4,7 +4,7 @@
   A consumption has two steps, a consume and a free of the resource.
   The resource updates a `::sim-de-rc/currently-consuming` list events that are consuming resources"
   (:require
-   [automaton-core.utils.uuid-gen :as uuid-gen]
+   [auto-core.uuid :as uuid-gen]
    [auto-sim.rc    :as-alias sim-rc]))
 
 (defn consume

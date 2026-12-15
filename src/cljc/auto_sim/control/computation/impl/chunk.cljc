@@ -1,7 +1,7 @@
 (ns auto-sim.control.computation.impl.chunk
   "Loads chunk of scheduler responses upfront"
   (:require
-   [automaton-core.adapters.schema                                   :as core-schema]
+   [auto-core.schema                                   :as core-schema]
    [auto-sim.control                                  :as-alias sim-de-control]
    [auto-sim.control.computation                      :as sim-de-computation]
    [auto-sim.control.computation.response             :as sim-de-comp-response]

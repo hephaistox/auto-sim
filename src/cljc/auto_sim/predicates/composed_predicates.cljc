@@ -1,7 +1,7 @@
 (ns auto-sim.predicates.composed-predicates
   "Composed predicates accept other predicates and return value based on their value"
   (:require
-   [automaton-core.adapters.schema     :as core-schema]
+   [auto-core.schema     :as core-schema]
    [auto-sim.predicates :as-alias sim-pred]))
 
 (defn not-fn

@@ -1,8 +1,8 @@
 #_{:heph-ignore {:forbidden-words ["tap>"]}}
 (ns auto-sim.demo.entity
   (:require
-   [automaton-optimization.distribution                    :as opt-distribution]
-   [automaton-optimization.maths                           :as opt-maths]
+   [auto-opti.proba-dist                    :as opt-distribution]
+   [auto-opti.maths                           :as opt-maths]
    [auto-sim.demo.data                      :as sim-demo-data]
    [auto-sim.entity                         :as sim-entity]
    [auto-sim.rc                             :as sim-rc]

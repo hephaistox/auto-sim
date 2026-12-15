@@ -3,7 +3,7 @@
    For diagram see ![computation](archi/control/state.png)"
   (:refer-clojure :exclude [get set])
   (:require
-   [automaton-core.adapters.schema                     :as core-schema]
+   [auto-core.schema                     :as core-schema]
    [auto-sim.control                    :as-alias sim-de-control]
    [auto-sim.simulation-engine.response :as sim-de-response]))
 

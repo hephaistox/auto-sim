@@ -1,9 +1,9 @@
 (ns auto-sim.simulation-engine.impl.built-in-sd.registry
   "built-in `stopping-definition` can create `stopping-cause` but they are not accessible for modellers, they are hard coded."
   (:require
-   [automaton-core.adapters.schema                                                    :as
+   [auto-core.schema                                                    :as
                                                                                       core-schema]
-   [automaton-core.utils.map                                                          :as utils-map]
+   [auto-sim.utils                                                          :as utils-map]
    [auto-sim.simulation-engine                                         :as-alias
                                                                                       sim-engine]
    [auto-sim.simulation-engine.impl.built-in-sd.causality-broken

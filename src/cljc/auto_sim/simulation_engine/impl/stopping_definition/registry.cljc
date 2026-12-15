@@ -3,9 +3,9 @@
 
   ![Entities](archi/simulation_engine/stopping_registry.png)"
   (:require
-   [automaton-core.adapters.schema                                                   :as
+   [auto-core.schema                                                   :as
                                                                                      core-schema]
-   [automaton-core.utils.map                                                         :as utils-map]
+   [auto-sim.utils                                                         :as utils-map]
    [auto-sim.simulation-engine                                        :as-alias
                                                                                      sim-engine]
    [auto-sim.simulation-engine.impl.built-in-sd.request-validation

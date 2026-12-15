@@ -14,7 +14,7 @@
   ![aggregate](archi/scheduler_aggregate.png)
   ![state diagram](archi/scheduler_state.png)"
   (:require
-   [automaton-core.adapters.schema                                                    :as
+   [auto-core.schema                                                    :as
                                                                                       core-schema]
    [auto-sim.simulation-engine                                         :as-alias
                                                                                       sim-engine]

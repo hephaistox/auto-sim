@@ -1,7 +1,7 @@
 (ns auto-sim.simulation-engine.impl.middleware.registry
   "Registry for middlewares associating a keyword to its middleware function."
   (:require
-   [automaton-core.adapters.schema                                                :as core-schema]
+   [auto-core.schema                                                :as core-schema]
    [auto-sim.simulation-engine                                     :as-alias
                                                                                   sim-engine]
    [auto-sim.simulation-engine.impl.middleware.request-validation

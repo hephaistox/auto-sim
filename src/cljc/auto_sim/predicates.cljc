@@ -3,7 +3,7 @@
    Predicate functions can be expressed via a query language represented with vector.
    This namespace is about managing that language"
   (:require
-   [automaton-core.adapters.schema                         :as core-schema]
+   [auto-core.schema                         :as core-schema]
    [auto-sim.predicates.composed-predicates :as sim-pred-composed]
    [auto-sim.predicates.equality-predicates :as sim-pred-equality]
    [clojure.walk                                           :as walk]))

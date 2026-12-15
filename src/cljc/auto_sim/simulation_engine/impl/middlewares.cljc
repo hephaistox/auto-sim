@@ -3,8 +3,8 @@
 
   * [See entity](docs/archi/middlewares_entity.png)"
   (:require
-   [automaton-core.adapters.schema                       :as core-schema]
-   [automaton-core.utils.sequences                       :as core-sequences]
+   [auto-core.schema                       :as core-schema]
+   [auto-sim.utils                       :as core-sequences]
    [auto-sim.simulation-engine            :as-alias sim-engine]
    [auto-sim.simulation-engine.middleware :as sim-de-middleware]))
 
