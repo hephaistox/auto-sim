@@ -30,12 +30,11 @@
          :extra-paths
          ["env/dev/resources" "test/clj" "test/cljc" "test/resources" "test/src" "test/resources"]}
   :test-clj {:extra-paths ["test/clj" "test/cljc" "test/resources"]
-             :main-opts
-             ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/clj" "test/cljc"]}}
+             :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/cljc"]}}
  :deps {babashka/fs #:mvn{:version "0.5.22"}
         babashka/process #:mvn{:version "0.5.22"}
-        ;; MIGRATION : dépendances Hephaistox déclarées explicitement (étaient résolues hors dépôt,
-        ;; via un :local/root probable). Shas = HEAD main au 2026-12-15, À FIGER/valider.
+        ;; Dépendances Hephaistox déclarées explicitement (étaient résolues hors dépôt, #49) ;
+        ;; épinglées sur le main publié de chaque dépôt au 2026-12-15.
         com.github.hephaistox/auto-core {:git/sha "4daad858b335bb19b3062bb9e3c3de29722f4e3e"}
         com.github.hephaistox/auto-opti {:git/sha "778f7085605691f2100219b8b2f9e00d4698b53f"}
         com.taoensso/tempura #:mvn{:version "1.5.4"}

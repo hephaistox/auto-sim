@@ -2,7 +2,7 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
-   [auto-core.schema                            :as core-schema]
+   [auto-core.schema                           :as core-schema]
    [auto-sim.simulation-engine                 :as-alias sim-engine]
    [auto-sim.simulation-engine.impl.model-data :as sut]))
 
@@ -44,39 +44,32 @@
            (core-schema/validate-data-humanize sut/stopping-criterias-schema
                                                [[:foo {}]])))
     (is (= nil (core-schema/validate-data-humanize sut/stopping-criterias-schema [])))
-    (is
-     (=
-      ["invalid type"]
-      (->
-        (core-schema/validate-data-humanize
-         sut/stopping-criterias-schema
-         #:auto-sim.simulation-engine{:model-end? false
-                                                     :params {:whatever "whenever"}
-                                                     :stopping-definition
-                                                     #:auto-sim.simulation-engine{:doc
-                                                                                                 "test"
-                                                                                                 :id
-                                                                                                 :test-one
-                                                                                                 :next-possible?
-                                                                                                 false}})
-        :error))))
-  (deftest ordering-schema-test
-    (testing "Invalid ordering are rejected"
-      (is (= [[["should be :auto-sim.simulation-engine/field"
-                "should be :auto-sim.simulation-engine/type"]
-               ["should be a keyword"]]]
-             (-> (core-schema/validate-data-humanize sut/ordering-schema
-                                                     [[:yop [:machine :product]]])
-                 :error)))
-      (is (= [[["should be :auto-sim.simulation-engine/field"]
-               ["should be a keyword" "invalid type"]]]
-             (-> (core-schema/validate-data-humanize sut/ordering-schema [[::sim-engine/type 12]])
-                 :error))))
-    (testing "Valid ordering are accepted."
-      (is (= nil (core-schema/validate-data-humanize sut/ordering-schema [])))
-      (is (= nil
-             (core-schema/validate-data-humanize sut/ordering-schema
-                                                 [[::sim-engine/type [:machine :product]]])))
-      (is (= nil
-             (core-schema/validate-data-humanize sut/ordering-schema
-                                                 [[::sim-engine/field :machine]]))))))
+    (is (= ["invalid type"]
+           (-> (core-schema/validate-data-humanize
+                sut/stopping-criterias-schema
+                #:auto-sim.simulation-engine{:model-end? false
+                                             :params {:whatever "whenever"}
+                                             :stopping-definition
+                                             #:auto-sim.simulation-engine{:doc "test"
+                                                                          :id :test-one
+                                                                          :next-possible? false}})
+               :error)))))
+(deftest ordering-schema-test
+  (testing "Invalid ordering are rejected"
+    (is (= [[["should be :auto-sim.simulation-engine/field"
+              "should be :auto-sim.simulation-engine/type"]
+             ["should be a keyword"]]]
+           (-> (core-schema/validate-data-humanize sut/ordering-schema [[:yop [:machine :product]]])
+               :error)))
+    (is (= [[["should be :auto-sim.simulation-engine/field"]
+             ["should be a keyword" "invalid type"]]]
+           (-> (core-schema/validate-data-humanize sut/ordering-schema [[::sim-engine/type 12]])
+               :error))))
+  (testing "Valid ordering are accepted."
+    (is (= nil (core-schema/validate-data-humanize sut/ordering-schema [])))
+    (is (= nil
+           (core-schema/validate-data-humanize sut/ordering-schema
+                                               [[::sim-engine/type [:machine :product]]])))
+    (is (= nil
+           (core-schema/validate-data-humanize sut/ordering-schema
+                                               [[::sim-engine/field :machine]])))))
