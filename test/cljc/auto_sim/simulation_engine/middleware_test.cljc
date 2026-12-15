@@ -1,6 +1,6 @@
 (ns auto-sim.simulation-engine.middleware-test
   (:require
-   [auto-core.schema                       :as core-schema]
+   [auto-core.schema                      :as core-schema]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
    [auto-sim.simulation-engine.middleware :as sut]))

@@ -1,6 +1,6 @@
 (ns auto-sim.rc.unblocking-policy-test
   (:require
-   [auto-core.schema               :as core-schema]
+   [auto-core.schema              :as core-schema]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
    [auto-sim.rc.unblocking-policy :as sut]))

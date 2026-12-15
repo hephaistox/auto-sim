@@ -1,6 +1,6 @@
 (ns auto-sim.rc.impl.preemption-policy.registry-test
   (:require
-   [auto-core.schema                             :as core-schema]
+   [auto-core.schema                            :as core-schema]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
    [auto-sim.rc.impl.preemption-policy.registry :as sut]))

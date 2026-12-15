@@ -3,10 +3,10 @@
 
   * [See entity](docs/archi/middlewares_entity.png)"
   (:require
-   [auto-core.schema                       :as core-schema]
-   [auto-sim.utils                       :as core-sequences]
+   [auto-core.schema                      :as core-schema]
    [auto-sim.simulation-engine            :as-alias sim-engine]
-   [auto-sim.simulation-engine.middleware :as sim-de-middleware]))
+   [auto-sim.simulation-engine.middleware :as sim-de-middleware]
+   [auto-sim.utils                        :as core-sequences]))
 
 (def schema [:sequential sim-de-middleware/schema])
 

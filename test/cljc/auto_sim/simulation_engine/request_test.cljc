@@ -2,7 +2,7 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
-   [auto-core.schema                    :as core-schema]
+   [auto-core.schema                   :as core-schema]
    [auto-sim.simulation-engine         :as-alias sim-engine]
    [auto-sim.simulation-engine.request :as sut]))
 
@@ -10,14 +10,11 @@
   (testing "Test the schema" (is (= nil (core-schema/validate-humanize sut/schema)))))
 
 (deftest add-stopping-cause-test
-  (is
-   (=
-    #:auto-sim.simulation-engine{:request true
-                                                :stopping-causes
-                                                [#:auto-sim.simulation-engine{:stopping-cause
-                                                                                             true}]}
-    (sut/add-stopping-cause #:auto-sim.simulation-engine{:request true}
-                            #:auto-sim.simulation-engine{:stopping-cause true}))
-   "Adding a `stopping-cause` returns the request.")
+  (is (= #:auto-sim.simulation-engine{:request true
+                                      :stopping-causes [#:auto-sim.simulation-engine{:stopping-cause
+                                                                                     true}]}
+         (sut/add-stopping-cause #:auto-sim.simulation-engine{:request true}
+                                 #:auto-sim.simulation-engine{:stopping-cause true}))
+      "Adding a `stopping-cause` returns the request.")
   (is (= {:request true} (sut/add-stopping-cause {:request true} nil))
       "Adding a `stopping-cause` returns the request."))

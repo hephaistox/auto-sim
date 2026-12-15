@@ -1,7 +1,7 @@
 (ns auto-sim.demo.data
   (:require
-   [auto-opti                    :as-alias opti]
-   [auto-opti.prng               :as opt-prng]
+   [auto-opti                  :as-alias opti]
+   [auto-opti.prng             :as opt-prng]
    [auto-sim.simulation-engine :as-alias sim-engine]))
 
 ;; Problem data
@@ -38,4 +38,7 @@
 
 ;; MIGRATION À VÉRIFIER : l'ancien `opt-prng/xoroshiro128 seed` est devenu le constructeur
 ;; par registre `prng`. Confirmer que `::opti/seed` accepte bien l'ancien format de graine.
-(defn prng [seed] (opt-prng/prng #::opti{:prng-name :xoroshiro128 :seed seed}))
+(defn prng
+  [seed]
+  (opt-prng/prng #::opti{:prng-name :xoroshiro128
+                         :seed seed}))

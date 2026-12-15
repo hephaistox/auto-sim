@@ -2,8 +2,8 @@
 (ns auto-sim.demo.entity
   (:require
    [auto-opti                               :as-alias opti]
+   [auto-opti.maths                         :as opt-maths]
    [auto-opti.proba-dist                    :as opt-distribution]
-   [auto-opti.maths                           :as opt-maths]
    [auto-sim.demo.data                      :as sim-demo-data]
    [auto-sim.entity                         :as sim-entity]
    [auto-sim.rc                             :as sim-rc]

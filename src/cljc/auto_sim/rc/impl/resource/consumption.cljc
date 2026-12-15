@@ -24,7 +24,7 @@
                assoc
                consumption-uuid
                #:auto-sim.rc{:seizing-event seizing-event
-                                            :consumed-quantity consumed-quantity})])
+                             :consumed-quantity consumed-quantity})])
     [nil resource]))
 
 (defn free

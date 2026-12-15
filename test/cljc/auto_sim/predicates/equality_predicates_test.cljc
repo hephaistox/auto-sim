@@ -1,6 +1,6 @@
 (ns auto-sim.predicates.equality-predicates-test
   (:require
-   [auto-core.schema                         :as core-schema]
+   [auto-core.schema                        :as core-schema]
    [auto-sim.predicates                     :as sim-pred]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])

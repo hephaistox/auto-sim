@@ -2,7 +2,7 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
-   [auto-core.schema                         :as core-schema]
+   [auto-core.schema                        :as core-schema]
    [auto-sim.predicates                     :as sim-pred]
    [auto-sim.predicates.composed-predicates :as sut]
    [auto-sim.predicates.equality-predicates :as sim-pred-equality]))

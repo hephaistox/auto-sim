@@ -3,8 +3,8 @@
   "Testing the scheduler with no other lib."
   (:require
    [auto-opti                               :as-alias opti]
+   [auto-opti.maths                         :as opt-maths]
    [auto-opti.proba-dist                    :as opt-distribution]
-   [auto-opti.maths                           :as opt-maths]
    [auto-sim.demo.data                      :as sim-demo-data]
    [auto-sim.event-library.common           :as sim-de-common]
    [auto-sim.rc                             :as sim-rc]

@@ -2,7 +2,7 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-core.schema                          :as core-schema]
+   [auto-core.schema                         :as core-schema]
    [auto-sim.entity                          :as sut]
    [auto-sim.simulation-engine               :as sim-engine]
    [auto-sim.simulation-engine.impl.model    :as sim-de-model]

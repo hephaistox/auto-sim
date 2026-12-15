@@ -1,7 +1,7 @@
 (ns auto-sim.predicates.equality-predicates
   "Equality predicates compare values and return boolean based on the result"
   (:require
-   [auto-core.schema                :as core-schema]
+   [auto-core.schema               :as core-schema]
    [auto-sim.predicates            :as-alias sim-pred]
    [auto-sim.predicates.impl.utils :as sim-trans-utils]))
 

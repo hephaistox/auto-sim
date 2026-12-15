@@ -8,7 +8,7 @@
 
   ![entities][archi/simulation_engine/stopping_stopping-criteria.png]"
   (:require
-   [auto-core.schema                                     :as core-schema]
+   [auto-core.schema                                    :as core-schema]
    [auto-sim.simulation-engine                          :as-alias sim-engine]
    [auto-sim.simulation-engine.impl.stopping.definition :as sim-de-sc-definition]))
 
