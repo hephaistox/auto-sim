@@ -1,0 +1,182 @@
+# Liaison technique d'auto_sim.arch : bibliothèques et outils effectivement utilisés, avec les versions du dépôt
+# (deps.edn, bb.edn, shadow-cljs.edn, package.json, build/, .github/workflows), relevées sur la branche specy
+# (f0c6b3c) le 2026-12-15. On décrit l'existant : ce qui est requis sans être déclaré, ou déclaré sans être
+# requis, est signalé, pas corrigé (corrections : issues #41, #46, #49).
+stack: clojure
+
+conventions:
+  rootNamespace: auto-sim
+  build: deps-edn
+  clesQualifiees: "::keys sur les maps de paramètres et de snapshot (p. ex. ::initial-snapshot, ::snapshot) ; ::state et ::future-events pour les effets d'un événement"
+  sources:
+    portable: src/cljc            # NoyauPortable — seul répertoire de sources présent
+    jvm: src/clj                  # listé dans :paths mais ABSENT du dépôt (scorie, #49)
+    js: src/cljs                  # RenduWeb — à construire ; présent seulement dans l'alias :cljs-deps
+  paths: ["src/cljc", "src/clj"]  # deps.edn :paths, ce que reçoit un projet consommateur (démos comprises)
+  namespaces:                     # composant de l'architecture → espaces de noms
+    MoteurDeSimulation: >-
+      auto-sim.simulation-engine, auto-sim.simulation-engine.{event, event-execution, event-return, snapshot,
+      request, response, middleware, ordering, orderings},
+      auto-sim.simulation-engine.impl.{model, model-data, scheduler, registry, event-registry, middlewares},
+      auto-sim.simulation-engine.impl.middleware.{registry, request-validation, response-validation, state-rendering, tapping},
+      auto-sim.simulation-engine.impl.built-in-sd.{registry, causality-broken, execution-not-found, failed-event-execution, no-future-events, request-validation, response-validation},
+      auto-sim.simulation-engine.impl.stopping.{cause, criteria, definition},
+      auto-sim.simulation-engine.impl.stopping-definition.{registry, iteration-nth, now, bucket, state-contains},
+      auto-sim.simulation-engine.impl.ordering.registry
+    Entites: auto-sim.entity
+    Ressources: >-
+      auto-sim.rc, auto-sim.rc.{preemption-policy, unblocking-policy},
+      auto-sim.rc.impl.{state, resource, resource.queue, resource.consumption},
+      auto-sim.rc.impl.preemption-policy.{base, factory, registry},
+      auto-sim.rc.impl.unblocking-policy.{base, factory, registry}
+    PilotageEtComputation: >-
+      auto-sim.control, auto-sim.control.{state, computation},
+      auto-sim.control.computation.{registry, response}, auto-sim.control.computation.impl.{direct, chunk}
+    TransformationEtRendu: auto-sim.transformation, auto-sim.transformation.delta
+    LangageDeRequete: >-
+      auto-sim.predicates, auto-sim.predicates.{equality-predicates, composed-predicates}, auto-sim.predicates.impl.utils
+    BibliothequeDEvenements: auto-sim.event-library.common
+    Gammes: "auto-opti.routings (fichier src/cljc/auto_opti/routings.cljc, rapatrié d'auto-opti, espace de noms à renommer)"
+    StatistiquesEnLigne: "aucun (à construire)"
+    Demonstrateurs: "aucun src/cljs (à construire) ; démos cljc existantes : auto-sim.demo.{control, data, entity, rc, simulation-engine}"
+  # Interface typée de l'architecture → forme Clojure
+  interfaces:
+    FaireTournerLaSimulation: "fonctions publiques d'auto-sim.simulation-engine ; build-model dans simulation-engine.impl.model ; registre d'événements dans impl.event-registry"
+    PiloterLaSimulation: "auto-sim.control : play!, pause!, move-x!, fast-forward!, rewind! (aucun next!) ; boucle de lecture par core.async go-loop + timeout"
+    Computation: "defprotocol auto-sim.control.computation/Computation ; implémentations direct et chunk, registre control.computation.registry"
+    GestionDesEntites: "auto-sim.entity : create, update, state, dispose, lifecycle-status, is-living?, is-disposed?, is-created?, wrap-model"
+    GestionDesRessources: "auto-sim.rc : seize, dispose, resource-update, wrap-model"
+    TransformationEtTrace: "auto-sim.transformation : keep-state, keep-events, keep-snapshot*, keep-snapshots-state, keep-stopping-causes*, keep-state-resource*, keep-state-entity*, get-path ; auto-sim.transformation.delta (editscript)"
+    Predicats: "auto-sim.predicates : predicate-lang->predicate-fn, apply-query, is-predicate?, predicate-validation ; registre {:pred-fn :validation-fn :doc}"
+    ExecuterLesGammes: "auto-opti.routings : machines, start, pick-route-id ; dureeDe/estDerniereOperation à construire"
+    AleaEtLois: "aucun port dans le noyau ; démos : automaton-optimization.{prng, distribution, maths} ; gammes : auto-opti.proba-dist"
+    VariablesTemporelles: "aucune (à construire, tb-var d'auto-opti)"
+    MoteurDExecution: "aucun (à construire, port d'exécution d'auto-opti REQ-EXE-002)"
+  # Registres par défaut (motif Automaton : mot-clé → fonction de construction ; nom absent → nil, pas d'erreur)
+  registres:
+    evenements: auto-sim.simulation-engine.impl.event-registry
+    criteresDArret: "auto-sim.simulation-engine.impl.stopping-definition.registry (iteration-nth, bucket, now ; state-contains présent mais non enregistré, E-08)"
+    documentsStandards: auto-sim.simulation-engine.impl.built-in-sd.registry
+    middlewares: auto-sim.simulation-engine.impl.middleware.registry
+    orderings: auto-sim.simulation-engine.impl.ordering.registry
+    computations: auto-sim.control.computation.registry
+    deblocage: "auto-sim.rc.impl.unblocking-policy.registry (:FIFO, :LIFO)"
+    preemption: "auto-sim.rc.impl.preemption-policy.registry (::no-preemption seulement ; preemptive-repeat à construire, E-07)"
+    predicats: auto-sim.predicates
+    filtresDeTrace: "aucun — fonctions publiques ; annuaire + fabrique décidé (#48)"
+  distribution:
+    consommation: "git :git/sha dans le deps.edn de chaque projet (com.github.hephaistox/auto-sim)"
+    publication: "aucune publication Clojars (retirée, PR #34)"
+    licence: "double licence AGPL-3.0 (LICENSE.md) + commerciale (COMMERCIAL.md) ; package.json déclare encore MIT"
+
+types:
+  string: string
+  long: long
+  decimal: double
+  boolean: boolean
+  list<T>: vector ou séquence (triée pour les événements passés et futurs)
+  map<K,V>: map
+  struct: map aux clés qualifiées, décrite par un schéma Malli quand elle est validée
+  enum: keyword
+  union: "map de retour ; présence d'une clé d'erreur"
+  exception: ex-info
+  Nom: keyword
+  Date: long (temps interne de la simulation)
+  Etat: map
+  Registre: "map mot-clé → fonction de construction"
+  Fonction: fonction Clojure
+  Evenement: "map {::type ::date …}"
+  Snapshot: "map {::id ::date ::state ::past-events ::future-events ::iteration}"
+  EffetsDEvenement: "map {::state ::future-events} (simulation-engine.event-return)"
+  interface: fonctions publiques d'un espace de noms, ou defprotocol
+
+protocols:
+  "Appel de fonction":            { client: fonction-clojure, endpoint: fonction-clojure, codec: aucun }
+  "Registre":                     { client: "get sur une map mot-clé → fonction", endpoint: fonction-de-construction, codec: aucun }
+  "Fonction passée en argument":  { client: fonction-clojure, endpoint: "fonction de l'appelant (exécution d'événement, pred-fn)", codec: aucun }
+  "Protocole Computation":        { client: auto-sim.control, endpoint: "defrecord direct / chunk", codec: aucun }
+  "Boucle asynchrone":            { client: auto-sim.control/play!, endpoint: "go-loop core.async", codec: aucun }
+  "Bundle statique":              { client: landing, endpoint: "build release shadow-cljs (à construire)", codec: js }
+
+# Composant → bibliothèque, telles que le code les requiert (requires de src/cljc), déclarées ou non
+libraries:
+  langage:          { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.8.1686 en CI)" }
+  autoCore:         { lib: com.github.hephaistox/auto-core, version: "NON DÉCLARÉE (#49)", requiseSous: "automaton-core.* (ancien nom, #41)", usage: "adapters.schema (validation Malli, 14 fichiers src), utils.map (registres d'arrêt), utils.uuid-gen (rc consumption), utils.sequences (middlewares)" }
+  autoOpti:         { lib: com.github.hephaistox/auto-opti, version: "NON DÉCLARÉE (#49) ; simplify épingle fbcce94ddf956794c27c90387b2a9f975560eb25", requiseSous: "automaton-optimization.{prng, distribution, maths} (démos) et auto-opti.{proba-dist, prng} (routings et son test)", usage: "aléa et lois des démos et des gammes" }
+  schemas:          { lib: metosin/malli, version: "0.16.1 (:deps et :cljs-deps ; 0.16.3 exclu des mises à jour, project.edn)", usage: "aucun require direct ; via automaton-core.adapters.schema" }
+  delta:            { lib: juji/editscript, version: "NON DÉCLARÉE", usage: "auto-sim.transformation.delta (diff, patch)" }
+  asynchrone:       { lib: org.clojure/core.async, version: "NON DÉCLARÉE", usage: "auto-sim.control (go-loop, timeout, <!)" }
+
+# Déclarées dans deps.edn :deps (donc reçues par tout consommateur) mais requises par aucun fichier de src/ ni test/
+declareesNonUtilisees:
+  - { lib: babashka/fs, version: "0.5.22" }
+  - { lib: babashka/process, version: "0.5.22" }
+  - { lib: com.taoensso/tempura, version: "1.5.4" }
+  - { lib: com.yetanalytics/colossal-squuid, version: "0.1.5" }
+  - { lib: danlentz/clj-uuid, version: "0.2.0" }
+  - { lib: http-kit/http-kit, version: "2.8.0" }
+  - { lib: lambdaisland/uri, version: "1.19.155" }
+  - { lib: mount/mount, version: "0.1.20" }
+  - { lib: org.apache.logging.log4j/log4j-api, version: "2.24.1", avec: "log4j-core, log4j-slf4j2-impl 2.24.1" }
+  - { lib: org.clojure/tools.cli, version: "1.1.230" }
+  - { lib: org.clojure/tools.logging, version: "1.3.0" }
+
+# Bibliothèques des alias (développement, tests, construction)
+outillage:
+  clojurescript:    { lib: thheller/shadow-cljs, version: "2.28.19", portee: "alias :cljs-deps ; npm shadow-cljs ^2.28.20 dans package.json (Dependabot propose 3.6.0, PR #30)" }
+  sourceMaps:       { lib: source-map-support, version: "^0.5.21", portee: "npm, tests sous Node.js" }
+  lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner, :test-clj (test/clj et test/cljc, regex .*-test.*)" }
+  construction:     { lib: io.github.clojure/tools.build, version: "v0.10.6 (52cf7d6)", portee: "alias :build, build/compile.clj (compile-clj + jar → target/production/auto_sim.jar)" }
+  documentation:    { lib: codox/codox, version: "0.10.8", portee: "alias :codox (docs/codox absent)" }
+  miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.10.1241", portee: "alias :antq" }
+  repl:             { lib: "cider/cider-nrepl 0.50.2, refactor-nrepl 3.10.0, io.github.hephaistox/auto-build git e907e29f65049a805c5a33e2f60bbe838c268a1a", portee: "alias :repl, port 7001" }
+  outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git 5b133a06a0105af26aa5fb140dc0c51d069c19ef, épinglé dans bb.edn (vérifié en CI par bb auto-build-pin)" }
+  fichiersPartages: { source: "ext_src.edn", contenu: ".zprintrc, LICENSE.md, docs/img/automaton_duck.png, workflows dependencies.yml et dependabot_merge.yml, copiés d'auto-build par bb copy" }
+
+# Builds shadow-cljs (shadow-cljs.edn)
+buildsCljs:
+  ltest:        { cible: node-test, nsRegexp: "-test$", sortie: tmp/ltest.js, autorun: true, tache: "bb cljs-node-test" }
+  browserTest:  { cible: browser-test, nsRegexp: "-test$", sortie: tmp/browser-test, devHttp: 8290, tache: "bb cljs-browser-test" }
+  ports:        { nrepl: 7002 }
+
+# Outils (versions fixées en CI dans commit_validation.yml)
+outils:
+  java:       { version: "22 en validation, 21 dans dependencies.yml" }
+  clojureCli: { version: "1.12.8.1686" }
+  babashka:   { version: "1.13.230" }
+  cljKondo:   { version: "2026.12.01" }
+  zprint:     { version: "1.3.0", configuration: "~/.zprintrc avec :search-config? true, puis .zprintrc du projet (copie d'auto-build)" }
+  fdFind:     { version: "paquet apt d'Ubuntu" }
+  nodejs:     { version: "celle du runner Ubuntu" }
+
+# Chaîne de validation (« Commit validation », à chaque push), dans l'ordre
+chaineCI:
+  - { etape: pin-auto-build, outil: "bb auto-build-pin",                         bloque: oui }
+  - { etape: lint,           outil: "bb lint -v",                                bloque: oui }
+  - { etape: format,         outil: "bb format -v puis git status propre",       bloque: oui }
+  - { etape: tests-clj,      outil: "bb clj-test test-clj -v",                   bloque: oui }
+  - { etape: tests-cljs,     outil: "bb cljs-node-test all -v",                  bloque: oui }
+  - { etape: informations,   outil: "bb heph-info",                              bloque: non }
+# Avant push, en local (bb bp) : format, lint, auto-build-pin, clj-test all, cljs-node-test all.
+# Exécution réelle des tests à confirmer depuis un clone propre (audit V-A, #46) : auto-core, auto-opti,
+# editscript et core.async n'y sont pas déclarés.
+
+# Mises à jour des dépendances
+chaineDependances:
+  - { etape: hebdomadaire, outil: "dependencies.yml : bb deps, bb format, PR peter-evans/create-pull-request, validation puis merge --rebase" }
+  - { etape: dependabot,   outil: "dependabot_merge.yml : merge sur main d'une PR Dependabot validée" }
+
+actionsGitHub:
+  checkout:      { action: actions/checkout, version: "v7" }
+  java:          { action: actions/setup-java, version: "v6" }
+  clojure:       { action: DeLaGuardo/setup-clojure, version: "v13.7.0 (6d46099eae24853c33c0482f2bb54edf4f1a4c74)" }
+  cache:         { action: actions/cache, version: "v6" }
+  statutGit:     { action: CatChen/check-git-status-action, version: "v1 (bde80484b437cece974f79da735a5cd1dfdc9b0b)" }
+  pullRequest:   { action: peter-evans/create-pull-request, version: "v8" }
+
+# Branches du dépôt qui portent un autre état du code (2026-12-15)
+branches:
+  specy:          "f0c6b3c — base de cette liaison : main + specs + gammes rapatriées (70 fichiers src/cljc/auto_sim)"
+  simplify:       "2c2d656 (2026-12-05) — moteur réduit (22 fichiers cljc) + src/cljs (6 fichiers) ; déclare auto-opti (git fbcce94) et auto-web (local/root) ; NON couvert par cette liaison ni par les specs (voir decisions.md, Q-01)"
+  cg_files_align: "11f6d40 — « cfg project updates », ancien nommage"
+  migration-auto-core-auto-opti: "branche locale 02636d0 — déclare les deps et migre les namespaces, non compilé"
