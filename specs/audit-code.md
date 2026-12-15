@@ -121,9 +121,10 @@ résolus hors classpath complet — voir E-01) ; les points qui l'exigent sont e
 
 Les filtres de `transformation.cljc` (`keep-*`) sont de **simples fonctions publiques**, PAS un annuaire
 + fabrique. C'est le seul domaine à ne pas suivre le motif registre d'Automaton (NFR-002), que suivent
-les critères d'arrêt, middlewares, orderings, prédicats et politiques RC. À trancher : les laisser en
-bibliothèque de fonctions (plus simple, le client compose ce qu'il veut), ou les exposer aussi via un
-registre extensible pour la cohérence. (Ni un écart au spécif actuel, ni bloquant pour la démo.)
+les critères d'arrêt, middlewares, orderings, prédicats et politiques RC. **Tranché le 2026-12-15 :**
+on les **exposera via un annuaire + fabrique** (motif registre, NFR-002), les fonctions actuelles
+devenant les entrées par défaut. → issue #48 (réalisation + répercussion au spécif : module
+`RepresentationEtTrace` et bloc RND). Non bloquant pour la démo.
 
 ## Lecture d'ensemble
 
