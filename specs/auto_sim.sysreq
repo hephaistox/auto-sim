@@ -815,8 +815,8 @@ requirements "Exigences non fonctionnelles" scoped-to NFR {
     priority must
 
   REQ-NFR-002 "Fonctions dans le moteur, annuaire seulement pour un choix en données" : ubiquitous
-    source "décision en attente, #42/#48"
-    :: "Statut proposé : recommandation en cours ; les annuaires de l'ancien moteur ont disparu"
+    source "décision D-36 (2026-12-16) ; #42, #48"
+    :: "Remplace l'ancienne NFR-002 (un annuaire par famille) : les annuaires de l'ancien moteur ont disparu"
     "auto-sim doit exposer ses mécanismes (définitions d'arrêt, politiques de préemption et de déblocage, comparateurs
      d'ordre) comme de simples fonctions dans le moteur, et ne fournir un annuaire nom -> fonction que là où un choix
      doit s'exprimer en données (interface, scénario sauvegardé, génération)."

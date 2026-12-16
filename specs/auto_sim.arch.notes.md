@@ -91,7 +91,7 @@ LancerLeDemonstrateur.
    `:as-alias` ne charge pas le namespace : il faut vérifier que `get-ls` et `set-ls!` se résolvent (canvas2 n'est
    requis nulle part, Q-12).
 
-> **Suite donnée (2026-12-16)** : 1 corrigé (`stack-binding.yaml` reprend les noms du `.domain` et de l'`.arch`) ; 2 corrigé pour les dépendances (`depends on` du moteur et des gammes), la place du port `AleaEtLois` est renvoyée à `decisions.md` Q-14 ; 3 corrigé (REQ-UI-014 suit D-34) ; 4 → Q-15 ; 5 laissé « proposé » jusqu'à l'arbitrage de Q-08 ; 6 → `audit-code.md` N-30.
+> **Suite donnée (2026-12-16)** : 1 corrigé (`stack-binding.yaml` reprend les noms du `.domain` et de l'`.arch`) ; 2 corrigé pour les dépendances (`depends on` du moteur et des gammes), la place du port `AleaEtLois` est renvoyée à `decisions.md` Q-14 ; 3 corrigé (REQ-UI-014 suit D-34) ; 4 → Q-15 ; 5 tranché par D-36, NFR-002 actée ; 6 → `audit-code.md` N-30.
 
 ## Observations d'architecture (non contraignantes)
 

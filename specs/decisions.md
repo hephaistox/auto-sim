@@ -48,7 +48,7 @@ renvoient à `hephaistox/auto-sim`.
 | DD-02 | Les middlewares (`wrap-tap-request`, `wrap-tap-response`, `wrap-rendering`) gardent l'ancienne signature `(f current-event state future-events)` et ne sont branchés nulle part. | déduite (écart) | `engine/middleware.cljc` ; #14 |
 | DD-03 | Les dates de simulation sont des entiers (`::bucket`), donc directement des tranches de tb-var. | déduite | `engine/discrete_event.cljc` ; REQ-STAT-001 |
 | DD-04 | Comparateurs fournis : par champ, par type, par hash ; leur composition (le `sorter`) est choisie par le modèle. | déduite | `engine/event_ordering.cljc` ; voir Q-03 |
-| DD-13 | **Le modèle est le snapshot** : une seule map porte les fonctions (`::event-registry`, `::sorter`, `::stopping-definition`) et l'état courant (`::bucket`, `::state`, `::future-events`, `::past-events`, `::iteration`, `::stopping-criteria`). Conséquence : un snapshot n'est pas une pure donnée (ni sérialisable, ni comparable par `=`). | déduite | `engine/discrete_event.cljc:initial-snapshot`, `continue` ; voir Q-08 |
+| DD-13 | **Le modèle est le snapshot** : une seule map porte les fonctions (`::event-registry`, `::sorter`, `::stopping-definition`) et l'état courant (`::bucket`, `::state`, `::future-events`, `::past-events`, `::iteration`, `::stopping-criteria`). Conséquence : un snapshot n'est pas une pure donnée (ni sérialisable, ni comparable par `=`). | déduite | `engine/discrete_event.cljc:initial-snapshot`, `continue` ; voir D-36 |
 | DD-14 | La trace est la liste complète des événements passés, conservée dans le modèle ; les snapshots intermédiaires ne sont pas stockés. | déduite | `run-snapshot` (`conj past-events`) ; reprend D-26 |
 | DD-15 | Les critères d'arrêt sont évalués avant chaque événement ; plusieurs critères se cumulent et toutes les causes atteintes sont rendues. | déduite | `stopping_criteria.cljc:eval` ; `run-snapshot` |
 
@@ -84,7 +84,7 @@ renvoient à `hephaistox/auto-sim`.
 | D-24 | ~~Prédicats = langage de requête `[:mot-clé params…]` traduit par un registre.~~ | caduque → Q-10 | absent du nouveau moteur |
 | D-25 | ~~Le delta (editscript) est un outil de trace.~~ | caduque → Q-10 | absent du nouveau moteur |
 | D-26 | Trace complète par défaut ; aucun filtrage implicite. | actée | DD-14 |
-| D-27 | ~~Filtres de trace en annuaire + fabrique.~~ Plus de filtres de trace dans le nouveau moteur. | caduque → Q-08, Q-10 | #48 |
+| D-27 | ~~Filtres de trace en annuaire + fabrique.~~ Plus de filtres de trace dans le nouveau moteur. | caduque → D-36, Q-10 | #48 |
 
 ## Rendu web et démonstrateurs
 
@@ -107,7 +107,8 @@ renvoient à `hephaistox/auto-sim`.
 
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
-| DD-08 | ~~Chaque famille est un registre par défaut (mot-clé → construction).~~ Seul l'annuaire des événements subsiste. | caduque → Q-08 | `engine/**` |
+| D-36 | **Fonctions dans le moteur, annuaire seulement en bordure.** Les mécanismes du moteur (définitions d'arrêt, politiques de préemption et de déblocage, ordres des événements, et les filtres de trace s'ils reviennent) sont de simples fonctions. Un annuaire fin (map mot-clé → constructeur + `build`) n'est ajouté que là où un choix doit s'exprimer en données (interface, scénario sauvegardé, génération Automaton), et seulement quand le besoin se présente. L'annuaire des événements (`::event-registry`) reste. Tranche Q-08 ; NFR-002 reformulée. | actée (2026-12-16) | #42, #48 ; `engine/stopping_criteria.cljc`, `rc/*_policy.cljc` |
+| DD-08 | ~~Chaque famille est un registre par défaut (mot-clé → construction).~~ Seul l'annuaire des événements subsiste. | caduque → D-36 | `engine/**` |
 | DD-09 | ~~Donnée mal configurée → nil + avertissement (« option C »).~~ Le nouveau moteur documente les anomalies en données (`::errors`, causes d'arrêt). | caduque, remplacée par DD-01 / DD-05 | `engine/**` |
 | DD-10 | ~~Validation Malli avant exécution.~~ Aucun schéma ni validation dans le nouveau moteur. | caduque → Q-11 | `engine/**` |
 | DD-11 | Code portable en cljc, rendu en cljs ; plus de `src/clj`. | déduite | arborescence ; `deps.edn :paths` |
@@ -124,7 +125,7 @@ renvoient à `hephaistox/auto-sim`.
 | Q-05 | Métadonnées à aligner : `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core, et sa section « Main features » est vide. | `package.json`, `README.org` |
 | Q-06 | ~~#45 encore ouverte.~~ Fermée. | #45 |
 | Q-07 | ~~Java 22 contre 21.~~ Java 21 partout. | `.github/workflows/*.yml` |
-| Q-08 | **Annuaire ou fonctions (NFR-002).** Le nouveau moteur a remplacé les annuaires par des fonctions (critères d'arrêt, politiques, ordres). Recommandation (2026-12-16, à valider) : garder les fonctions dans le moteur ; ajouter un annuaire fin (map mot-clé → constructeur + `build`) seulement là où un choix doit s'exprimer en données (interface, scénario sauvegardé, génération Automaton) ; reformuler NFR-002 dans ce sens. Lié à DD-13 (snapshot non sérialisable). | #42, #48 |
+| Q-08 | ~~Annuaire ou fonctions (NFR-002).~~ Tranchée le 2026-12-16 : fonctions dans le moteur, annuaire seulement en bordure (D-36). | #42, #48 |
 | Q-09 | **Pilotage.** Faut-il une couche de pilotage au-dessus de `run` / `continue` (jouer, pause, pas à pas, avancer jusqu'à) dans le noyau, ou reste-t-elle dans l'interface ? Le démonstrateur π (#47) et le pas-à-pas des réplications (#39) en ont besoin. | D-20 ; #39, #47 |
 | Q-10 | **Prédicats, filtres de trace, delta.** Absents du nouveau moteur. Lesquels reviennent, et quand ? (le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité) | D-24, D-25, D-27 ; #48 |
 | Q-11 | **Validation du modèle.** Plus aucune validation (Malli) : un modèle mal formé échoue à l'exécution (cause d'arrêt) ou silencieusement. Faut-il la réintroduire, et sous quelle forme ? | DD-10 ; ancien REQ-SIM-002 |
@@ -134,4 +135,4 @@ renvoient à `hephaistox/auto-sim`.
 | Q-13 | **Interface dans le jar.** `ui/*.cljc` est livré dans le jar mais dépend d'auto-web, absent de `:deps`. Déclarer auto-web-cljc, ou sortir l'interface du jar du noyau ? | #17 |
 
 Les éléments communs avec d'autres projets (vocabulaire D-10, documentation des anomalies en données DD-01/DD-05,
-annuaire fin à la frontière Q-08) sont candidats au socle ou à une convention Automaton partagée avec auto-opti.
+annuaire fin en bordure D-36) sont candidats au socle ou à une convention Automaton partagée avec auto-opti.
