@@ -1,138 +1,95 @@
-# Audit spec ↔ code d'auto-sim — 2026-12-15 (audit complet et approfondi)
+# Écarts et questions — auto-sim, nouveau moteur — 2026-12-16
 
-Audit du code (`src/cljc/auto_sim/**`, `src/cljc/auto_opti/routings.cljc`, `test/cljc/**`,
-`deps.edn`, `bb.edn`) contre la version **finale** du spécif, mergée sur `main` (PRD, .domain,
-.sysreq, .arch). Remplace l'audit du 2026-12-14, fait sur la première version du spécif.
+Liste des écarts entre le code du **nouveau moteur** (branche `nouveau-moteur`, PR #52, `6e4e6d9`) et
+l'intention (PRD, décisions de `decisions.md`, issues), préparée pour la relecture (#27). Remplace l'audit du
+2026-12-15, qui portait sur l'ancien moteur (`simulation_engine/**`) : ses écarts E-01 à E-11 sont soit résolus
+par #52, soit caducs (mécanisme disparu), soit repris ci-dessous sous un nouveau numéro.
 
-Méthode : lecture des `ns`, des registres par défaut, des interfaces publiques et des dépendances.
-La conformité fine (exécution des tests) n'a pas pu être rejouée ici (auto-opti / auto-core non
-résolus hors classpath complet — voir E-01) ; les points qui l'exigent sont en « À vérifier ».
+Sources croisées : `auto_sim.sysreq` (commentaires `// ÉCART`), `auto_sim.sysreq-gaps.report`,
+`auto_sim.domain.refactoring.report`. Les écarts de gravité haute ont été relus dans le code pour ce document.
+Chemins relatifs à `src/cljc/auto_sim/` sauf mention contraire. On décrit, on ne corrige pas.
 
-## Conforme (structure et comportement alignés sur le spécif final)
+Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contrat ou décision non tenus),
+**basse** (documentation, cohérence).
 
-- **Moteur de simulation (SIM).** `simulation_engine/**` présent et structuré comme le spécif :
-  `impl/model.cljc` (build-model), `impl/scheduler.cljc`, `event.cljc`, `snapshot.cljc`,
-  `ordering.cljc`/`orderings.cljc`, `impl/middleware/**`, `impl/built_in_sd/**`.
-- **Sorties d'un événement (REQ-SIM-004).** `simulation_engine/event_return.cljc` modélise un
-  « event-return » = `::state` + `::future-events`, appliqué au snapshot par `update-snapshot`
-  (`snapshot/update`). Le contrat « l'exécution rend ses effets, l'ordonnanceur les applique » est
-  donc réel (voir E-11 pour la portée exacte : report/annulation).
-- **Cas limites documentés (REQ-SIM-006).** `impl/built_in_sd/{causality_broken, execution_not_found,
-  failed_event_execution, no_future_events}.cljc` présents et enregistrés.
-- **Middlewares (REQ-SIM-008).** `impl/middleware/{request_validation, response_validation,
-  state_rendering, tapping}.cljc` présents, enregistrés par `impl/middleware/registry.cljc`.
-- **Déblocage FIFO/LIFO (REQ-RC-002).** `rc/impl/unblocking_policy/registry.cljc` enregistre
-  `:FIFO` et `:LIFO` par défaut.
-- **Entités (ENT).** `entity.cljc` expose `create`, `update`, `state`, `dispose`,
-  `lifecycle-status`, `is-living?`, `is-disposed?`, `lifecycle-corrupted`, la `stopping-definition`
-  d'arrêt sur corruption, et `wrap-model` — toute la surface de FEAT-002 (aux réserves E-06 près).
-- **Ressources (RC).** `rc.cljc` + `rc/impl/**` : `seize`, `dispose`, mise à jour de capacité
-  (`resource-update`), `wrap-model`, file d'attente (`queue.cljc`), consommation (`consumption.cljc`).
-- **Pilotage (CTL) — conforme intégralement.** `control.cljc` expose `play!`, `pause!`, `move-x!`,
-  `fast-forward!`, `rewind!` et **aucun `next!`** : c'est exactement la palette du spécif. (L'ancien
-  écart E-03 est donc **résolu**.) `fast-forward?` est un prédicat interne, pas une commande.
-- **Computation (CTL).** `control/computation/impl/{direct,chunk}.cljc` + `registry.cljc` : les deux
-  implémentations attendues.
-- **Prédicats = langage de requête (PRE) — conforme.** `predicates.cljc` expose
-  `predicate-lang->predicate-fn`, `apply-query`, `is-predicate?`, `predicate-validation` ; registre
-  `{:pred-fn (requis), :validation-fn, :doc}` ; mots-clés d'égalité (`is?`, `one-of?`, `contains?`,
-  `>`, `<`, …) et de composition (`not`/`and`/`or`, params récursifs) ; rend vrai/faux/nil. (L'ancien
-  écart E-05 est **résolu**.)
-- **Transformation (RND).** `transformation.cljc` : `keep-state`, `keep-events`,
-  `keep-snapshot-state`, `keep-snapshot-past-events`, `keep-snapshot-future-events`,
-  `keep-snapshot-events`, `keep-snapshot`, lecture sous chemin (`get-path`). `transformation/delta.cljc`
-  calcule le delta avec **editscript** (`diff`/`show-diff`/`patch`) sur des maps d'état complètes.
-- **Gammes (GAM).** `auto_opti/routings.cljc` : `machines`, `start`, `pick-route-id`, durées tirées
-  via `auto-opti.proba-dist` (`:pt`). Description + tirage pondéré présents.
-- **Espaces de noms source renommés.** 70 fichiers `src/cljc/auto_sim/**` déclarent `auto-sim.*`
-  (plus `auto-opti.routings`). Le renommage côté source est fait (écart E-02 ramené au périmètre
-  ci-dessous).
-- **NFR.** Code `.cljc` (portabilité), registres ouverts partout (motif Automaton : events, stopping,
-  middleware, ordering, computation, rc policies, predicates). **Aucun `src/cljs`** : le conteneur
-  RenduWeb est bien « à construire », conforme au spécif.
+## Ressources
 
-## Écarts (le code diverge de ce que le spécif affirme)
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-01 | Une **baisse de capacité est perdue** : `rc/resource.cljc:update-capacity` rend seulement `{:preempts (politique resource)}`, sans `:resource` ; `rc.cljc:update-capacity` ne réécrit donc pas la ressource. De plus `:preempts` reçoit la map entière rendue par la politique (`{:preempts [] :resource r}`), et `rc.cljc` lit `_preempt` : les préemptions sont ignorées. | haute | `engine/rc/resource.cljc:update-capacity`, `engine/rc.cljc:update-capacity` | #13, #22 |
+| N-02 | À la **hausse de capacité**, les entrées sorties de file sont planifiées telles quelles (maps `{::event ::priority ::consumption-quantity}`) et rattachées à l'entité de l'événement déclencheur, au lieu de planifier l'`::event` en attente avec sa propre entité, comme le fait `dispose` via `schedule-now`. Déduit de la lecture, non couvert par un test. | haute | `engine/rc.cljc:update-capacity` (`sim-entity/schedule-events`) | #13, #22 |
+| N-03 | `renewable?` est stocké (défaut `true`) mais jamais lu ; la docstring dit l'inverse du spécif. | moyenne | `engine/rc.cljc` (docstring), `engine/rc/resource.cljc:defaulting-values` | #43 |
+| N-04 | `dispose` libère les consommations **par ordre de priorité**, pas celles de l'entité qui libère ; `dispose-consumption-uuid` (libération ciblée) n'est appelée que par son test. Choix voulu ou écart ? | moyenne (à trancher) | `engine/rc/resource.cljc:dispose`, `dispose-consumption-uuid` | — (nouveau) |
+| N-05 | La docstring de `queue/unqueue-event` décrit l'ancien fonctionnement (« la disponibilité peut changer avant l'exécution ») alors que la consommation démarre à la sortie de file (DD-16) ; celle de `queue-event` cite la clé `:auto-sim.engine.discrete-event/queue` alors que le code utilise `:auto-sim/queue`. | basse | `engine/rc/resource/queue.cljc` | #22 |
 
-- **E-01 — Dépendance auto-opti NON déclarée (aggravé).** `deps.edn` `:deps` ne liste **ni auto-opti
-  ni auto-core**. auto-opti est référencé sous **deux noms**, aucun déclaré : les démos
-  (`auto_sim/demo/{entity,rc,data}.cljc`) requièrent `automaton-optimization.*` (ancien nom), tandis
-  que `auto_opti/routings.cljc` et son test requièrent `auto-opti.*` (nouveau nom). Le port
-  (aléa/lois, tb-var, moteur d'exécution) n'est donc câblé par aucune dépendance de projet. → issues
-  auto-sim #38 (câbler le port), #39 (exécution), #40 (graines). Sans auto-opti au classpath, démos et
-  routings ne se résolvent pas.
-- **E-02 — Renommage des namespaces PARTIEL.** (a) Les `require` du code pointent encore
-  `automaton-core.*` (18 occurrences) ; (b) les démos pointent `automaton-optimization.*` ; (c) les
-  **tests** sont renommés en `auto-sim.*` mais vivent toujours sous `test/cljc/automaton_simulation_de/`
-  → **mismatch chemin↔ns** (ex. `automaton_simulation_de/entity_test.cljc` déclare
-  `auto-sim.entity-test`). → issue #41, à compléter côté requires, démos et arbo de tests.
-- **E-06 — Entités : 3 champs dans le code, 2 états au spécif (écart ASSUMÉ).** `entity.cljc`
-  distingue `::created`, `::living`, `::disposed` (`create` pose `::created`, la 1ʳᵉ mise à jour passe
-  à `::living`, `is-created?` existe). Le spécif retient **deux états** (vivant/détruit) : décidé le
-  2026-12-15, pas de changement de code demandé.
-- **E-07 — `preemptive-repeat` spécifiée mais absente.** `rc/impl/preemption_policy/registry.cljc`
-  n'enregistre que `::no-preemption`. La politique `preemptive-repeat` (AC-007-02/03) reste à
-  construire.
-- **E-08 — `state-contains` hors de l'annuaire d'arrêt par défaut.** Le fichier
-  `impl/stopping_definition/state_contains.cljc` existe, mais `registry.cljc` n'enregistre par défaut
-  que `iteration-nth`, `bucket` et `now`. Le spécif (REQ-SIM-007) le cite parmi les critères livrés :
-  soit l'enregistrer, soit le retirer du spécif. (Confirme l'ancien doute V-01.)
-- **E-09 — `renewable?` stocké mais jamais appliqué ; docstring inversée.** `rc/impl/resource.cljc`
-  construit une ressource avec `renewable?` (défaut `true`) mais **aucun code ne traite renouvelable
-  vs non renouvelable** à la libération (hors construction, `renewable?` n'est utilisé nulle part). De
-  plus la docstring l.10 dit « `renewable?` (default true) when true, the disposing is **not** giving
-  back the values » — l'inverse de la sémantique du spécif (RC-004/AC-023-01 : renouvelable = rend ses
-  items). Distinction spécifiée, **non implémentée**, et sens à corriger. (Confirme AC-023-02.)
-- ~~**E-10 — « Snapshots distincts » absent.**~~ **FAUX — corrigé le 2026-12-15.** `transformation.cljc:100`
-  définit bien `keep-snapshots-state` : sur une collection triée de snapshots, il ne garde que ceux dont
-  l'état filtré par `pred-fn` diffère du précédent — exactement RND-003. L'audit initial avait manqué cette
-  fonction. Le module de transformation est en réalité plus riche qu'annoncé (voir note ci-dessous).
-- ~~**E-11 — `EffetsDEvenement` : report/annulation non first-class.**~~ **RÉSOLU le 2026-12-15 par
-  resserrement du spécif.** `event_return.cljc` porte `::state` + `::future-events` : c'est le vrai
-  contrat. Le spécif est aligné dessus — `EffetsDEvenement` = maj d'état + **liste des événements
-  futurs** ; report = réinsertion à une autre date, annulation = retrait de la liste (pas des effets
-  séparés). Édité dans `.domain`, `.arch` et `.sysreq` (REQ-SIM-004). Plus d'écart.
+## Moteur et arrêt
 
-## À construire (spécifié « à construire », pas un écart — suivi ailleurs)
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-06 | **Arrêt par date après dépassement** : `run-to b` exécute le premier événement de date ≥ b puis s'arrête, contre D-13 (s'arrêter avant). Le test `run-to-test` fige ce comportement (`run-to 5` exécute l'événement de date 20). | moyenne | `engine/stopping_criteria.cljc:stop-bucket-sd` ; `test/unit/…/discrete_event_test.cljc:run-to-test` | #24 |
+| N-07 | Les **erreurs d'un événement sont perdues** quand il rend aussi une cause d'arrêt : la branche `new-stopping-criteria` appelle `(new-model-fn nil)` sans les erreurs. | moyenne | `engine/discrete_event.cljc:run-snapshot` | #20 |
+| N-08 | La `stopping-definition` et les causes d'arrêt **persistent d'un `continue` à l'autre** : `run-to`/`run-iteration` ajoutent un critère qui n'est jamais retiré ; il faut appeler `clear-stopping-definition` / `clear-stopping-criteria`. Contrat à documenter ou à changer. | moyenne | `engine/discrete_event.cljc:run-to`, `run-iteration` | #24 |
+| N-09 | La file est **retriée en entier** à chaque événement. | moyenne | `engine/discrete_event.cljc:run-snapshot` | #8 |
+| N-10 | La docstring de `continue` décrit l'ancienne signature des événements `(f current-event state future-events)` ; le moteur appelle `(f event-return event bucket)`. La docstring de `stopping-criteria/eval` annonce une map `stop?`, la fonction rend un vecteur de causes. | basse | `engine/discrete_event.cljc:continue`, `engine/stopping_criteria.cljc:eval` | #20, #24 |
+| N-11 | L'id de `stop-state-contains` est `:auto-sim.engine.stopping-criteria/state-contains`, pas `:auto-sim/…` comme les autres critères. | basse | `engine/stopping_criteria.cljc:stop-state-contains-sd` | #24 |
+| N-12 | Les **middlewares** ont l'ancienne signature et lisent `(:state res)` ; ils ne sont branchés nulle part (seul leur test les appelle). | moyenne | `engine/middleware.cljc` | #14 |
+| N-13 | **Aucune validation du modèle** : une map mal formée échoue à l'exécution (cause d'arrêt) ou passe silencieusement. | moyenne (à trancher) | `engine/**` | Q-11 |
 
-- Réplications : entrée = séquence paresseuse de graines, **arrêt libre**, exécution déléguée à
-  auto-opti (REQ-CTL-004 ; issues #38/#39/#40). `control.cljc` pilote, mais le mécanisme de
-  réplications lui-même reste à poser.
-- Volet exécution des gammes `dureeDe` / `estDerniereOperation?` au-delà de `pick-route-id`
-  (REQ-GAM-002).
-- Statistiques en ligne sur tb-var d'auto-opti (REQ-STAT-001, bloc STAT) — rien dans le code.
-- Couche `ValeurAleatoire` (constante ou loi) côté auto-opti — issue auto-opti #91.
+## Ordre et reproductibilité
 
-## À vérifier (doute, à trancher au prochain passage)
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-14 | `fields` et `types` ne sont pas antisymétriques quand les deux valeurs sont `nil` (666 dans les deux sens). | moyenne | `engine/event_ordering.cljc` | #21 |
+| N-15 | Un type absent de la liste de priorités passe **avant** les types connus (`.indexOf` → -1), contre D-15. | moyenne | `engine/event_ordering.cljc:types` | #21 |
+| N-16 | Le départage par **hash** diffère entre clj et cljs, et les **uuid temporels** des entités et des consommations changent d'une exécution à l'autre : deux exécutions à graine égale peuvent diverger, contre D-07. | haute pour la reproductibilité | `engine/event_ordering.cljc:hashes`, `engine/entity.cljc:create-id`, `engine/rc/resource/consumption.cljc` | #21, Q-03 |
+| N-17 | `auto-opti.routings/start` construit les lois des durées (`:pt`) **sans** le générateur passé en paramètre, alors que sa docstring dit le contraire : ces tirages échappent à la graine. | moyenne | `auto_opti/routings.cljc:start` | #37, #40 |
+| N-18 | La démo `three_machines_infinite_stock` tire sa gamme par `rand-nth`, hors graine. | basse | `test/demo/cljc/auto_sim/three_machines_infinite_stock.cljc` | — |
 
-- **V-A — Exécution réelle des tests.** Le mismatch chemin↔ns des tests (E-02c) et l'absence
-  d'auto-opti/auto-core dans `:deps` (E-01) rendent incertaine la bonne exécution de `bb clj-test` /
-  `bb cljs-node-test` sans l'environnement complet (auto-build apporte auto-core en dev, mais pas
-  auto-opti). À rejouer dans l'environnement réel.
-- **V-B — auto-core pour l'uberjar.** `automaton-core.*` (18 requires) n'est pas en `:deps` direct ;
-  il n'arrive qu'en transitif d'auto-build (`:repl`, `bb.edn`). À confirmer que la construction de
-  production le résout bien (sinon le pin manque).
-- **V-C — Middlewares réels.** Outre les quatre du spécif, vérifier qu'aucun middleware par défaut
-  supplémentaire n'est enregistré (`impl/middleware/registry.cljc`).
-- ~~**V-D — Cibles filtrables RND-001.**~~ **RÉSOLU le 2026-12-15 : conforme.** `transformation.cljc`
-  expose `keep-stopping-causes` (+ `-by-model-end`, `-by-stopping-definition`), `keep-state-resource`
-  (+ variantes snapshot) et `keep-state-entity` (+ variantes). Le filtrage de l'état, des événements,
-  des ressources, des entités ET des causes d'arrêt est donc bien présent (RND-001 couvert).
+## Entités
 
-## Observation de conception — filtres de trace hors motif registre
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-19 | `evt-sink` conserve l'état de l'entité par défaut, à l'inverse de `dispose`. Voulu ? | basse (à trancher) | `engine/entity.cljc:evt-sink` | #23 |
 
-Les filtres de `transformation.cljc` (`keep-*`) sont de **simples fonctions publiques**, PAS un annuaire
-+ fabrique. C'est le seul domaine à ne pas suivre le motif registre d'Automaton (NFR-002), que suivent
-les critères d'arrêt, middlewares, orderings, prédicats et politiques RC. **Tranché le 2026-12-15 :**
-on les **exposera via un annuaire + fabrique** (motif registre, NFR-002), les fonctions actuelles
-devenant les entrées par défaut. → issue #48 (réalisation + répercussion au spécif : module
-`RepresentationEtTrace` et bloc RND). Non bloquant pour la démo.
+## Gammes et production
 
-## Lecture d'ensemble
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-20 | Deux représentations des gammes, sans passerelle : `production.route` (séquence dans l'entité, `machines` sur ce format) et `auto-opti.routings` (données et lois, autre format de `machines`). Pas de port « opérations possibles ». | moyenne | `production/route.cljc`, `auto_opti/routings.cljc` | #16, Q-02 |
+| N-21 | `auto-opti.routings` : espace de noms d'auto-opti publié par auto-sim ; docstring « Jobshop data. ». | basse | `auto_opti/routings.cljc` | #37 |
 
-La structure du code colle bien au spécif final, et deux anciens écarts (verbes de pilotage E-03,
-prédicats E-05) sont désormais **résolus** par le code lui-même. Les écarts restants se concentrent sur
-(1) la **dépendance auto-opti**, non déclarée et nommée de deux façons (E-01/E-02), (2) des
-comportements **spécifiés mais non implémentés** (preemptive-repeat E-07, renewable? E-09), et (3) le
-**nettoyage des namespaces** côté requires, démos et arborescence de tests (E-02). E-08 est tranché
-(ajout à l'annuaire), E-11 est résolu par resserrement du spécif, et E-10 + V-D se sont révélés **déjà
-conformes** à la relecture du 2026-12-15. Le reste est du « à construire » déjà tracé.
+## Interface et rendu
+
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-22 | `canvas2/render-elt-trajectory` : ratio inversé et division par zéro quand `t = t-src` ; `animation/trajectory` divise par zéro quand `t-src = t-dst`. `canvas2` n'est requis nulle part. | moyenne | `src/cljs/auto_sim/canvas2.cljs`, `animation.cljs` | #18, Q-12 |
+| N-23 | Le build `:devcards` ne compile plus (bibliothèque absente). | basse | `shadow-cljs.edn` | #18 |
+| N-24 | `ui/speed.cljc` (sur `:paths`) requiert `auto-web.page.builder`, déclaré seulement dans `:cljs-deps`. | moyenne | `ui/speed.cljc`, `deps.edn` | #17, Q-13 |
+| N-25 | `time-picker` : `update-time` ne borne pas malgré sa docstring ; `max-not-defined` lit l'argument brut au lieu du recalé ; `change-value-fn` appelé pendant le rendu. | basse | `ui/time_picker.cljc` | #17 |
+| N-26 | `animation.cljs:iterate` écrit le temps sous une clé fixe, quel que soit l'identifiant d'animation. Déduit. | basse | `src/cljs/auto_sim/animation.cljs` | #18 |
+| N-30 | `canvas2.cljs` requiert `auto-web.local-storage` avec `:as-alias` et `:refer` à la fois : `:as-alias` ne charge pas le namespace, `get-ls` / `set-ls!` risquent de ne pas se résoudre. | basse | `src/cljs/auto_sim/canvas2.cljs` | #18, Q-12 |
+| N-27 | Chart.js est utilisé en global (`js/Chart`) sans être déclaré (CDN dans la page des devcards). | basse | `src/cljs/auto_sim/charts.cljs` | #18 |
+
+## Dépendances et métadonnées
+
+| ID | Écart | Gravité | Source | Issue |
+|----|-------|---------|--------|-------|
+| N-28 | Requires directs d'auto-opti hors de la future façade `auto-sim.alea`. | basse | `ui/time_picker.cljc`, `auto_opti/routings.cljc`, démos | #38 |
+| N-29 | `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core ; « Main features » vide. | basse | `package.json`, `README.org` | Q-05 |
+
+## Ancien audit (2026-12-15) : devenir
+
+| Ancien | Devenir |
+|--------|---------|
+| E-01 auto-opti non déclaré, deux noms | résolu par #52 ; reste la façade (N-28, #38) |
+| E-02 renommage `automaton-*` | résolu par #52 (#41) |
+| E-07 `preemptive-repeat` | toujours à construire (#13), reporté après la phase 1 |
+| E-08 `state-contains` hors annuaire | caduc : plus d'annuaire, critère disponible (#42) |
+| E-09 `renewable?` | repris en N-03 (#43) |
+| E-10 filtres de snapshots / E-11 report-annulation | caducs : mécanismes absents ; filtres de trace → Q-10 (#48) |
+| V-A tests / V-B auto-core | résolus par #52 (#46) |
+
+## Écarts sans issue
+
+N-04, N-07, N-08 (en partie), N-13, N-16 (uuid), N-17, N-18 n'ont pas d'issue dédiée : à rattacher ou à ouvrir
+à l'étape 3 (#27), après arbitrage.

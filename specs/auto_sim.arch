@@ -1,253 +1,669 @@
-// Architecture d'auto-sim, extraite du code (src/cljc/auto_sim/**), première version.
-// Spécif rétro-écrit : la conformité spec↔code reste à auditer au fil de l'usage (hephaistox#35).
-// auto-sim n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn), dans leur
-// processus — JVM pour les traitements et les tests, JavaScript dans le navigateur et sous Node.js. Ses composants
-// s'appellent par fonction ; l'aléa et les lois sont atteints via auto-opti par un port.
-// Deux conteneurs dans un même projet : le noyau portable (src/cljc), moteur de simulation à événements discrets,
-// agnostique de toute technologie de rendu ; et le rendu web (cljs, à construire), posé sur le socle, qui dessine
-// les simulations et alimente des démonstrateurs publiés sur la landing.
-// Mécanisme commun : chaque brique expose un registre par défaut (map d'un mot-clé vers une fonction de
-// construction/fabrique) et un constructeur qui lit une map de paramètres ; un nom absent ne lève pas d'erreur.
-// Convention de données : une chaîne ne sert qu'à l'affichage ; les noms (événement, critère, politique) sont des
-// mots-clés, notés string faute de type mot-clé dans Specy. Validation par Malli (via auto-core).
-// On dit « map » (jamais « carte ») ; l'environnement de test est « la LA » (jamais « recette »).
-// Hors périmètre, décidé : l'optimisation (auto-opti), l'aléa et les lois (auto-opti, par un port), le rendu lui-même
-// dans le noyau (il vit dans le conteneur Rendu web).
+// Architecture d'auto-sim — NOUVEAU MOTEUR (branche nouveau-moteur, 6e4e6d9, PR #52), extraite du code par
+// specy:architecture-extract-from-code le 2026-12-16. Remplace l'architecture de l'ancien moteur
+// (simulation_engine/**, control/computation, transformation/delta, prédicats, annuaires), absent du code.
+// Périmètre lu : src/cljc/auto_sim/{engine,production,ui}/**, src/cljc/auto_opti/routings.cljc, src/cljs/auto_sim/**,
+// env/devcards/** (seul hôte actuel du rendu), test/unit/**, test/demo/**, deps.edn, shadow-cljs.edn, package.json,
+// bb.edn, .github/workflows/commit_validation.yml.
+// auto-sim n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn, :git/sha), dans
+// leur processus — JVM, Node.js ou navigateur. Ses composants s'appellent par fonction Clojure ; il n'y a ni réseau, ni
+// base, ni broker. Un « conteneur » est ici une unité de code livrée ou compilée à part (chemin source + alias/build).
+// Trois conteneurs livrables : le noyau portable (cljc : engine + production + gammes), les composants d'interface
+// cljc (ui/, livrés dans le jar mais dépendant d'auto-web, cf. Q-13) et le rendu web (cljs, re-frame + reagent, alias
+// :cljs-deps). Deux conteneurs de développement : les démos et tests (hors jar), les devcards (build cassé, #18).
+// Un seul annuaire : ::sim/event-registry du modèle (map ::type → fonction d'exécution). Critères d'arrêt, ordres,
+// politiques de ressources et middlewares sont des FONCTIONS passées par le client (decisions.md Q-08, REQ-NFR-002).
+// Le modèle EST le snapshot (DD-13) : une seule map de fonctions et de données, rendue à jour par chaque appel.
+// Erreurs : jamais d'exception vers le client ; une anomalie est une donnée (::sim/errors) ou une cause d'arrêt
+// (::sim/stopping-criteria) — d'où l'absence de « throws » dans les contrats ci-dessous.
+// Conventions : textes en français, identifiants ASCII ; on dit « map » (jamais « carte »), « réplication » (jamais
+// « répétition »), « la LA » (jamais « recette ») ; les mots-clés Clojure sont notés string (typedef MotCle) faute de
+// type mot-clé dans Specy, les fonctions Clojure par la value FonctionClojure du domaine.
+// Styles d'opération : « safe » = lecture pure ; sans mot-clé = rend une nouvelle valeur transformée (modèle, état,
+// retour d'événement) — toujours sans effet de bord sauf les uuid temporels (REQ-NFR-007) ; « oneway » = événement
+// re-frame dispatché ; « streaming » = abonnement re-frame (valeur réactive).
+// Marquage : « (déduit) » = lu dans le code sans test ni docstring qui le confirme ; meta { aConstruire = true … } =
+// intention sans code, avec son issue hephaistox/auto-sim. On décrit sans corriger : écarts dans
+// auto_sim.arch.notes.md, auto_sim.domain.refactoring.report et auto_sim.sysreq-gaps.report.
+// Noms : composants = modules de auto_sim.domain (noms exacts) ; interfaces = api/spi du domaine quand elles existent.
+// La table de correspondance avec les clés de stack-binding.yaml est dans auto_sim.arch.notes.md.
 
 architecture AutoSimArchitecture :: "Moteur de simulation à événements discrets, portable JVM/JS, de la famille Automaton" {
+
+  domain-source       "auto_sim.domain"
   requirements-source "auto_sim.sysreq"
 
   // ===========================================================================
-  // Niveau 1 — contexte
+  // Niveau 1 — contexte : personnes et systèmes externes
   // ===========================================================================
-  person Developpeur :: "Développeur d'un projet Automaton ; modélise une simulation ou assemble un démonstrateur au REPL ou dans son code"
 
-  // source: deps.edn (com.github.hephaistox/auto-opti)
-  externalSystem AutoOpti :: "auto-opti : aléa et lois, variables temporelles (tb-var), moteur d'exécution et valeur aléatoire, atteints par un port" {
-    provides GenerationAleatoire
-    provides LoisDeProbabilite
-    provides VariablesTemporelles   // tb-var, consommées par les statistiques en ligne
-    provides MoteurDExecution       // exécution des réplications (REQ-EXE-002)
-    provides ValeurAleatoire        // valeur constante ou aléatoire (issue auto-opti#91)
-  }
-  // source: deps.edn (com.github.hephaistox/auto-core)
-  externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et structures de données" {
-    provides ValidationDesDonnees
-    provides StructuresDeDonnees
-  }
-  // Code d'assemblage du développeur : il fournit les exécutions d'événements et le modèle que le moteur appelle.
-  // source: src/cljc/auto_sim/simulation_engine/impl/event_registry.cljc (registres enrichis par l'utilisateur)
-  externalSystem CodeDAssemblage :: "Code qui assemble la simulation (projet consommateur, REPL, démos) ; enrichit les registres et fournit les exécutions d'événements" {
-    provides ExecutionsDEvenements
+  // source: README.org, test/demo/cljc/auto_sim/*.cljc (modèles assemblés à la main)
+  person Developpeur :: "Développeur d'un projet Automaton : modélise une simulation (événements, ressources, gammes) au REPL ou dans son code, et assemble une interface"
+  // source: auto_sim.sysreq REQ-UI-014, decisions.md D-34 (#47) — à construire
+  person Visiteur :: "Visiteur de la landing qui lancera le démonstrateur Monte-Carlo (estimation de pi) — à construire (#47)"
+
+  // Code d'assemblage du développeur : il fournit le modèle et les exécutions d'événements que le moteur appelle,
+  // et appelle les fonctions de la bibliothèque depuis ces exécutions.
+  // source: src/cljc/auto_sim/engine/discrete_event.cljc:run-snapshot (get event-registry event-type)
+  externalSystem CodeDAssemblage :: "Code qui assemble la simulation (projet consommateur, REPL, démos) : remplit ::sim/event-registry, choisit trieur et critères d'arrêt, appelle les briques depuis ses exécutions d'événements" {
+    provides ExecutionDUnEvenement
     consumes FaireTournerLaSimulation
-    consumes PiloterLaSimulation
-    consumes TransformationEtTrace
+    consumes OrdonnerLesEvenements
+    consumes DefinirLArret
+    consumes EnroberLesExecutions
+    consumes FaireVivreLesEntites
+    consumes PartagerLesRessources
+    consumes FaireSuivreUneGamme
+    consumes TirerLesGammes
+    consumes ComposantsDeSaisie
+    consumes MontrerLaSimulation
+    consumes CanevasDeRendu
+    consumes GraphiquesDeSimulation
   }
-  // source: hephaistox#35 — démonstrateurs publiés sur la landing
-  externalSystem Landing :: "landing : sert les démonstrateurs (bundle cljs copié dans sa target, asset statique)" {
-    consumes RenduDesDemonstrateurs
+
+  // source: deps.edn (:deps com.github.hephaistox/auto-core, git 4daad858)
+  externalSystem AutoCore :: "auto-core : identifiants uuid, structures de données (priority-map)" {
+    provides IdentifiantsUuid
+    provides FileDePriorite
+  }
+
+  // source: deps.edn (:deps com.github.hephaistox/auto-opti, git 778f7085)
+  externalSystem AutoOpti :: "auto-opti : lois et générateurs (proba-dist, prng), maths ; tb-var et port d'exécution des réplications (REQ-EXE-002) à brancher" {
+    provides AleaEtLois
+    provides MathsAutoOpti
+    provides VariablesTemporelles
+    provides MoteurDExecution
+    provides GrainesParAdresse
+  }
+
+  // source: deps.edn (alias :cljs-deps : com.github.hephaistox/auto-web-cljc et auto-web-cljs, git d7e1d8c2)
+  externalSystem AutoWeb :: "auto-web : socle web (construction de page, stockage local) ; apporte re-frame 1.4.7 et reagent" {
+    provides ConstructionDePage
+    provides StockageLocal
+  }
+
+  // source: env/devcards/resources/index.html (script https://cdn.jsdelivr.net/npm/chart.js), src/cljs/auto_sim/charts.cljs (js/Chart.)
+  externalSystem ChartJs :: "Chart.js chargé en global (js/Chart) depuis un CDN par la page hôte ; version non déclarée (DD-19)" {
+    provides GraphiquesChartJs
+  }
+
+  // source: auto_sim.sysreq REQ-UI-014, decisions.md D-28, D-34 (#47) — consommateur futur, aucun code dans ce dépôt
+  externalSystem Landing :: "landing (site public Hephaistox) : servira le bundle JavaScript des démonstrateurs, de la même origine — consommateur futur du rendu" {
+    consumes LancerLeDemonstrateur
   }
 
   // ===========================================================================
-  // Niveau 2/3 — le système, ses conteneurs, ses composants
+  // Niveau 2/3 — le système
   // ===========================================================================
-  system AutoSim :: "Bibliothèque cljc de simulation à événements discrets : modèle, événements, ordonnanceur, ressources, pilotage, réplications, transformation" {
-    requirements-source "auto_sim.sysreq"
 
-    // -------------------------------------------------------------------------
-    // Types de données (vocabulaire porté par les maps et les enregistrements)
-    // -------------------------------------------------------------------------
-    datatypes {
-      typedef ValeurEdn = string      // toute valeur Clojure, transmise telle quelle (fonction comprise)
-      typedef Nom = string            // mot-clé (Specy n'a pas de type mot-clé)
-      typedef Date = long             // temps interne de la simulation
-      typedef Etat = ValeurEdn        // la map d'état de la simulation
-      typedef Registre = ValeurEdn    // map : Nom → fonction de construction / fabrique
-      typedef Modele = ValeurEdn      // modèle construit par build-model
+  system AutoSim :: "Bibliothèque de simulation à événements discrets : noyau cljc portable JVM/JS agnostique du rendu, composants d'interface et rendu web cljs" satisfies [REQ-NFR-001, REQ-NFR-005, REQ-NFR-006] {
 
-      enum DefinitionDArret { iterationNth now bucket stateContains }
-      enum Middleware { validationDeRequete validationDeReponse renduDEtat tapping }
-      enum DocumentStandard { causaliteRompue executionIntrouvable echecDExecution plusDEvenementsFuturs }
-      enum ImplementationDeComputation { directe parBlocs }
+    // =========================================================================
+    // Contrats partagés — types nommés
+    // =========================================================================
 
-      struct Evenement :: "Fait indivisible et instantané [simulation-engine.event]" {
-        type : Nom required
-        date : Date required
-      }
-      struct Snapshot :: "Jeu de données cohérent de l'ordonnanceur [snapshot]" {
-        id : Nom required
-        date : Date required
-        etat : Etat required
-        evenementsPasses : ValeurEdn   // liste triée
-        evenementsFuturs : ValeurEdn   // liste triée
-        iteration : long required
-      }
-      struct Ressource :: "Capacité limitée d'items homogènes [rc]" {
-        capacite : long required
-        renouvelable : boolean required   // défaut vrai : rend ses items à la libération ; sinon consommée
-      }
-      struct EffetsDEvenement :: "Ce que rend l'exécution d'un événement, appliqué au snapshot par l'ordonnanceur [event execution result]" {
-        majEtat : Etat required
-        evenementsFuturs : ValeurEdn   // la liste des événements futurs (report = re-datation, annulation = retrait)
-      }
-    }
+    // source: src/cljc/auto_sim/engine/** (clés :auto-sim/*, noms d'événements, de ressources, d'entités)
+    typedef MotCle = string
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc (::sim/bucket, entier)
+    typedef Tranche = long
+    // source: src/cljc/auto_sim/engine/stopping_criteria.cljc:stop-state-contains (state-path)
+    typedef CheminDEtat = list<MotCle>
+    // source: src/cljc/auto_sim/ui/*.cljc, src/cljs/auto_sim/*.cljs (vecteurs hiccup rendus par reagent)
+    typedef Hiccup = string
 
-    // -------------------------------------------------------------------------
-    // Interfaces (ce que l'utilisateur appelle, et ce que le domaine attend)
-    // -------------------------------------------------------------------------
-    // source: src/cljc/auto_sim/simulation_engine.cljc, simulation_engine/impl/model.cljc
-    interface FaireTournerLaSimulation :: "auto-sim.simulation-engine : construire un modèle et le faire tourner" {
-      construireModele(donnees: ValeurEdn, registre: Registre) : Modele
-      validerModele(modele: Modele) : ValeurEdn
-      avancer(modele: Modele) : Snapshot
-      enregistrerEvenement(registre: Registre, type: Nom, execution: Fonction) : Registre
-    }
-    // source: src/cljc/auto_sim/control.cljc
-    interface PiloterLaSimulation :: "auto-sim.control : piloter l'avancement (pointeur d'itération) ; pas de next!" {
-      jouer(etat: ValeurEdn) : ValeurEdn               // play!
-      mettreEnPause(etat: ValeurEdn) : ValeurEdn       // pause!
-      deplacer(etat: ValeurEdn, n: long) : ValeurEdn   // move-x!
-      avancerRapide(etat: ValeurEdn) : ValeurEdn       // fast-forward! (jusqu'à l'arrêt)
-      rembobiner(etat: ValeurEdn) : ValeurEdn          // rewind! (retour au début)
-    }
-    // source: src/cljc/auto_sim/control/computation.cljc (defprotocol Computation)
-    spi interface Computation :: "Protocole d'exécution/stockage de l'ordonnanceur ; implémenté par directe et parBlocs" {
-      describes ComputationDirecte, ComputationParBlocs
-      reponseDOrdonnanceur(criteres: ValeurEdn, iteration: long) : ValeurEdn
-      criteresDArret() : ValeurEdn
-    }
-    // source: src/cljc/auto_sim/entity.cljc
-    interface GestionDesEntites :: "auto-sim.entity : créer et faire vivre des entités à cycle de vie (deux états : vivant/détruit)" {
-      creer(etat: Etat, date: Date, nom: Nom, donnees: ValeurEdn) : Etat
-      evoluer(etat: Etat, nom: Nom, f: Fonction) : Etat   // update
-      etatEntite(etat: Etat, nom: Nom) : ValeurEdn        // state
-      disposer(etat: Etat, nom: Nom) : Etat               // dispose : marque ::disposed
-      cycleDeVie(etat: Etat, nom: Nom) : Nom              // vivant ou détruit (is-living?/is-disposed?)
-      erreurs(etat: Etat) : ValeurEdn
-    }
-    // source: src/cljc/auto_sim/rc.cljc
-    interface GestionDesRessources :: "auto-sim.rc : saisir et libérer des ressources, avec file et politiques" {
-      saisir(etat: Etat, ressource: Nom) : Etat          // seize
-      liberer(etat: Etat, ressource: Nom) : Etat         // dispose
-      changerCapacite(etat: Etat, ressource: Nom, capacite: long) : Etat   // resource-update
-    }
-    // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc
-    interface TransformationEtTrace :: "auto-sim.transformation : rendu (état filtré) et trace (delta, snapshots distincts)" {
-      filtrerEtat(snapshot: Snapshot, predicat: Fonction) : ValeurEdn   // état FILTRÉ (données)
-      sousChemin(valeur: ValeurEdn, chemin: ValeurEdn) : ValeurEdn
-      delta(avantComplet: Etat, apresComplet: Etat) : ValeurEdn         // TRACE (états complets), pas rendu
-      snapshotsDistincts(trace: ValeurEdn, predicat: Fonction) : ValeurEdn   // filtre à la demande [keep-snapshots-state]
-    }
-    // source: src/cljc/auto_sim/predicates.cljc
-    interface Predicats :: "auto-sim.predicates : langage de requête [:mot-clé params…], rend vrai/faux/nil" {
-      predicatVersFonction(predicat: ValeurEdn) : Fonction        // predicate-lang->predicate-fn
-      appliquerRequete(predicat: ValeurEdn, cible: ValeurEdn) : ValeurEdn   // apply-query : vrai/faux/nil
-    }
-    // source: src/cljc/auto_opti/routings.cljc (à renommer)
-    interface ExecuterLesGammes :: "auto-sim.routings : exécuter une gamme ; aléa encapsulé et répétable à graine fixée" {
-      choisirGamme(modeleDeGammes: ValeurEdn) : ValeurEdn         // tirage pondéré
-      prochaineOperation(gamme: ValeurEdn, apres: ValeurEdn) : ValeurEdn
-      estDerniereOperation(gamme: ValeurEdn, operation: ValeurEdn) : boolean
-      dureeDe(operation: ValeurEdn) : long                        // tire la ValeurAleatoire (constante ou loi)
-    }
-    // source: port vers auto-opti
-    spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : tirer de l'aléa reproductible et des lois" {
-      describes AutoOpti
-      tirer(generateur: ValeurEdn) : decimal
-      tirerLoi(loi: ValeurEdn) : decimal
-    }
-    // source: port vers auto-opti (auto-opti.tb-var)
-    spi interface VariablesTemporelles :: "Ce que les statistiques en ligne attendent d'auto-opti : des tb-var (mesure par tranche, sémantiques additive/dernière)" {
-      describes AutoOpti
-    }
-    // source: port vers auto-opti (moteur d'exécution, REQ-EXE-002)
-    spi interface MoteurDExecution :: "Ce que les réplications confient à auto-opti : exécuter une simulation par graine, sans recoder d'exécuteur" {
-      describes AutoOpti
+    // Valeurs du domaine réutilisées telles quelles (auto_sim.domain)
+    // source: auto_sim.domain (module MoteurAEvenementsDiscrets)
+    import value type ModeleDeSimulation from domain
+    import value type Evenement from domain
+    import value type RetourDEvenement from domain
+    import value type EtatDeSimulation from domain
+    import value type CauseDArret from domain
+    import value type ErreurDeSimulation from domain
+    import value type FonctionClojure from domain
+    import value type MapLibre from domain
+    import value type LoiDeProbabilite from domain
+    // source: auto_sim.domain (modules OrdreDesEvenements, CriteresDArret, Middlewares)
+    import value type Comparateur from domain
+    import value type Trieur from domain
+    import value type DefinitionDArret from domain
+    import value type Middleware from domain
+    // source: auto_sim.domain (module RessourcesEtConsommateurs)
+    import value type PolitiqueDeDeblocage from domain
+    import value type PolitiqueDePreemption from domain
+    import value type ComparateurDePriorite from domain
+    // source: auto_sim.domain (modules Production, Gammes)
+    import value type OperationDeRoute from domain
+    import value type DonneesDeRoute from domain
+    import value type ModeleDeGammes from domain
+    // source: auto_sim.domain (module RenduWeb)
+    import value type SelecteurDeTemps from domain
+    import value type PointDeTrajectoire from domain
+    import value type ElementDeRendu from domain
+    // source: auto_sim.domain (module Replications, à construire)
+    import value type Replication from domain
+
+    // source: src/cljc/auto_sim/engine/rc/resource.cljc:defaulting-values (clés :auto-sim/* d'une ressource)
+    struct DefinitionDeRessource :: "Ressource passée à define-resource ; les clés absentes prennent leur valeur par défaut" {
+      1: optional long capacity = 1 :: "Nombre d'items [::sim/capacity]"
+      2: optional MapLibre consumption :: "Consommations en cours par uuid [::sim/consumption], défaut {}"
+      3: optional list<MapLibre> queue :: "File des événements en attente [::sim/queue], défaut []"
+      // NOTE: stocké, jamais lu ; docstring de rc.cljc inversée (#43, D-18, S-04)
+      4: optional boolean renewable = true :: "Renouvelable : rend ses items à la libération [::sim/renewable?]"
     }
 
-    typedef Fonction = ValeurEdn
+    // =========================================================================
+    // Interfaces — noyau portable
+    // =========================================================================
 
-    // -------------------------------------------------------------------------
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc (Public API)
+    interface FaireTournerLaSimulation :: "auto-sim.engine.discrete-event : préparer un modèle et le faire tourner jusqu'à une cause d'arrêt" satisfies [REQ-SIM-001, REQ-SIM-003, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-022] realizes interface FaireTournerLaSimulation {
+      initialSnapshot(1: required ModeleDeSimulation model, 2: required Tranche bucket, 3: required EtatDeSimulation state, 4: required list<Evenement> futureEvents)
+        returns ModeleDeSimulation :: "Pose tranche, état, événements futurs, itération 1 et aucun événement passé [initial-snapshot]"
+      continue(1: required ModeleDeSimulation model)
+        returns ModeleDeSimulation :: "Exécute jusqu'à une cause d'arrêt ; rend le dernier snapshot et ses ::sim/stopping-criteria [continue]"
+      run(1: required ModeleDeSimulation model)
+        returns ModeleDeSimulation :: "Complète les valeurs par défaut (tranche 0, itération 1, état {}), sinon continue [run]"
+      runTo(1: required ModeleDeSimulation model, 2: required Tranche bucket)
+        returns ModeleDeSimulation :: "Ajoute stop-bucket puis continue [run-to]"
+      runIteration(1: required ModeleDeSimulation model, 2: required long iteration)
+        returns ModeleDeSimulation :: "Ajoute stop-iteration puis continue [run-iteration]"
+      clearStoppingDefinition(1: required ModeleDeSimulation model)
+        returns ModeleDeSimulation :: "Retire ::sim/stopping-definition [clear-stopping-definition]"
+      clearStoppingCriteria(1: required ModeleDeSimulation model)
+        returns ModeleDeSimulation :: "Retire les causes d'arrêt accumulées [clear-stopping-criteria]"
+    }
+
+    // Le seul annuaire : ::sim/event-registry (map ::sim/type → fonction), rempli par le client.
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc:run-snapshot, docstring du namespace
+    interface ExecutionDUnEvenement :: "Contrat d'une fonction d'exécution rangée dans ::sim/event-registry sous son ::sim/type ; rend ::sim/state, ::sim/future-events et au besoin ::sim/errors ou ::sim/stopping-criteria" satisfies [REQ-SIM-004, REQ-SIM-011, REQ-SIM-012] {
+      execute(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket)
+        returns RetourDEvenement :: "Reçoit l'état et les événements futurs sans l'événement courant ; une exception est attrapée en cause ::sim/failed-event-execution"
+    }
+
+    // source: src/cljc/auto_sim/engine/event_ordering.cljc
+    interface OrdonnerLesEvenements :: "auto-sim.engine.event-ordering : comparateurs fournis et leur composition en trieur" satisfies [REQ-SIM-005, REQ-SIM-023, REQ-SIM-024, REQ-SIM-025] realizes interface OrdonnerLesEvenements {
+      safe fields(1: required MotCle field) returns Comparateur :: "Compare sur une clé, valeur absente en dernier [fields]"
+      safe types(1: required list<MotCle> evtTypePriorities) returns Comparateur :: "Compare par rang de type [types]"
+      safe hashes() returns Comparateur :: "Départage par hash, différent clj/cljs (Q-03) [hashes]"
+      safe sorter(1: required list<Comparateur> orderFns) returns Trieur :: "Compose les comparateurs, le suivant départageant le précédent [sorter]"
+    }
+
+    // source: src/cljc/auto_sim/engine/stopping_criteria.cljc (Public API)
+    interface DefinirLArret :: "auto-sim.engine.stopping-criteria : ajouter des fonctions à ::sim/stopping-definition, et les évaluer avant chaque événement" satisfies [REQ-SIM-007, REQ-SIM-018, REQ-SIM-019, REQ-SIM-020, REQ-SIM-021] realizes interface DefinirLArret {
+      stopNow(1: required ModeleDeSimulation model) returns ModeleDeSimulation :: "[stop-now]"
+      stopBucket(1: required ModeleDeSimulation model, 2: required Tranche stoppingBucket) returns ModeleDeSimulation :: "Évalué sur la tranche du dernier événement exécuté (S-05, contre D-13) [stop-bucket]"
+      stopIteration(1: required ModeleDeSimulation model, 2: required long iteration) returns ModeleDeSimulation :: "[stop-iteration]"
+      stopStateContains(1: required ModeleDeSimulation model, 2: required CheminDEtat statePath) returns ModeleDeSimulation :: "[stop-state-contains]"
+      addToStoppingDefinition(1: required ModeleDeSimulation model, 2: required DefinitionDArret f) returns ModeleDeSimulation :: "[add-to-stopping-definition]"
+      safe eval(1: required list<DefinitionDArret> stoppingFns, 2: required ModeleDeSimulation snapshot) returns list<CauseDArret> :: "Toutes les causes atteintes [eval]"
+    }
+
+    // source: src/cljc/auto_sim/engine/middleware.cljc
+    // UNCLEAR: le handler enrobé a la signature (current-event state future-events), pas celle de ExecutionDUnEvenement
+    // (event-return event bucket) ; aucun appel hors tests (S-07, DD-02).
+    interface EnroberLesExecutions :: "auto-sim.engine.middleware : composer des middlewares autour d'un handler" satisfies [REQ-SIM-008] realizes interface EnroberLesExecutions {
+      safe wrapTapRequest(1: required FonctionClojure handler) returns FonctionClojure :: "[wrap-tap-request]"
+      safe wrapTapResponse(1: required FonctionClojure handler) returns FonctionClojure :: "[wrap-tap-response]"
+      safe wrapRendering(1: required FonctionClojure renderingFn, 2: required FonctionClojure handler) returns FonctionClojure :: "Lit :state non qualifié (S-07) [wrap-rendering]"
+      safe wrap(1: required list<Middleware> middlewares, 2: required FonctionClojure handler) returns FonctionClojure :: "[wrap]"
+    }
+
+    // source: src/cljc/auto_sim/engine/entity.cljc
+    interface FaireVivreLesEntites :: "auto-sim.engine.entity : créer, faire évoluer, détruire des entités sous ::sim/entity et leur planifier des événements" satisfies [REQ-ENT-001, REQ-ENT-002, REQ-ENT-003, REQ-ENT-004, REQ-ENT-005, REQ-ENT-008, REQ-ENT-009, REQ-ENT-010, REQ-ENT-011, REQ-ENT-012, REQ-ENT-013, REQ-ENT-014] realizes interface FaireVivreLesEntites {
+      create(1: required EtatDeSimulation state, 2: required Tranche bucket, 3: required MotCle entityName, 4: required uuid entityId, 5: required MapLibre entityData)
+        returns EtatDeSimulation :: "[create]"
+      update(1: required EtatDeSimulation state, 2: required Evenement event, 3: required Tranche bucket, 4: required FonctionClojure f, 5: optional list<MapLibre> args)
+        returns EtatDeSimulation :: "Entité détruite ou inconnue : erreur enregistrée ET mise à jour appliquée (D-23b) [update]"
+      dispose(1: required EtatDeSimulation state, 2: required Evenement event, 3: required Tranche bucket) returns EtatDeSimulation :: "[dispose]"
+      disposeWithHistory(1: required EtatDeSimulation state, 2: required Evenement event, 3: required Tranche bucket) returns EtatDeSimulation :: "[dispose-with-history]"
+      safe state(1: required EtatDeSimulation state, 2: required Evenement event) returns MapLibre :: "[state]"
+      safe lifecycleStatus(1: required EtatDeSimulation state, 2: required Evenement event) returns MotCle :: "::sim/created, ::sim/living ou ::sim/disposed [lifecycle-status]"
+      safe isCreated(1: required EtatDeSimulation state, 2: required Evenement event) returns boolean :: "[is-created?]"
+      safe isLiving(1: required EtatDeSimulation state, 2: required Evenement event) returns boolean :: "[is-living?]"
+      safe isDisposed(1: required EtatDeSimulation state, 2: required Evenement event) returns boolean :: "[is-disposed?]"
+      safe errors(1: required EtatDeSimulation state) returns list<MapLibre> :: "Entités ayant au moins une erreur [errors]"
+      safe entityErrors(1: required EtatDeSimulation state, 2: required Evenement event) returns list<ErreurDeSimulation> :: "[entity-errors]"
+      safe assignEvent(1: required uuid entityId, 2: required Evenement event) returns Evenement :: "[assign-event]"
+      safe copyEntityId(1: required Evenement sourceEvent, 2: required Evenement event) returns Evenement :: "[copy-entity-id]"
+      safe createEntitiesEvt(1: required Tranche bucket, 2: required long n, 3: required long waitingTime, 4: required MotCle type) returns list<Evenement> :: "[create-entities-evt]"
+      schedule(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required Evenement newEvent, 5: required Tranche newBucket)
+        returns RetourDEvenement :: "[schedule]"
+      scheduleEvents(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required list<Evenement> newEvents, 5: required Tranche newBucket)
+        returns RetourDEvenement :: "[schedule-events]"
+      scheduleNewEntity(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required Evenement newEvent, 5: required Tranche newBucket)
+        returns RetourDEvenement :: "[schedule-new-entity]"
+      scheduleEntityEvery(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle entityName, 5: required MapLibre entityData)
+        returns RetourDEvenement :: "Source temporisée (D-16) [schedule-entity-every]"
+      evtSink(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: optional boolean dissocState = false)
+        returns RetourDEvenement :: "Puits ; garde l'état par défaut (DD-17) [evt-sink]"
+    }
+
+    // source: src/cljc/auto_sim/engine/rc.cljc (fonctions (model event bucket …)), rc/unqueueing_policy.cljc,
+    // rc/preemption_policy.cljc, rc/resource/consumption.cljc:compare-by-order
+    interface PartagerLesRessources :: "auto-sim.engine.rc : définir, saisir, libérer une ressource, changer sa capacité ; politiques fournies passées en argument" satisfies [REQ-RC-001, REQ-RC-002, REQ-RC-003, REQ-RC-004, REQ-RC-005, REQ-RC-007, REQ-RC-008, REQ-RC-009, REQ-RC-010, REQ-RC-011, REQ-RC-012, REQ-RC-013, REQ-RC-014] realizes interface PartagerLesRessources {
+      defineResource(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required DefinitionDeRessource resource)
+        returns RetourDEvenement :: "[define-resource]"
+      seize(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required long quantity, 6: required Evenement postponableEvent, 7: optional MotCle priority)
+        returns RetourDEvenement :: "Saisit, ou met l'événement en file faute d'items [seize]"
+      dispose(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required long quantity, 6: required PolitiqueDeDeblocage unqueueingPolicyFn, 7: required ComparateurDePriorite priorityComp)
+        returns RetourDEvenement :: "Libère par ordre de priorité, quelle que soit l'entité (S-03) [dispose]"
+      updateCapacity(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required long newCapacity, 6: required PolitiqueDePreemption preemptionPolicyFn, 7: required PolitiqueDeDeblocage unqueueingPolicyFn)
+        returns RetourDEvenement :: "Baisse perdue (S-01), hausse mal planifiée (S-02) [update-capacity]"
+      scheduleNow(1: required RetourDEvenement model, 2: required list<MapLibre> events, 3: required Tranche bucket)
+        returns RetourDEvenement :: "Planifie maintenant les entrées débloquées [schedule-now]"
+      safe nbConsumedResources(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName) returns long :: "[nb-consumed-resources]"
+      safe nbAvailableResources(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName) returns long :: "[nb-available-resources]"
+      safe fifo(1: required list<MapLibre> queue) returns list<MapLibre> :: "Politique de déblocage premier arrivé [unqueueing-policy/fifo]"
+      safe lifo(1: required list<MapLibre> queue) returns list<MapLibre> :: "Politique de déblocage dernier arrivé [unqueueing-policy/lifo]"
+      safe noPreemption(1: required MapLibre resource) returns MapLibre :: "Seule politique de préemption fournie (D-19) [preemption-policy/no-preemption]"
+      safe compareByOrder(1: required list<MotCle> priorities) returns ComparateurDePriorite :: "Rang dans une liste, priorité absente en dernier [consumption/compare-by-order]"
+    }
+
+    // source: src/cljc/auto_sim/production/route.cljc, production/machine.cljc
+    interface FaireSuivreUneGamme :: "auto-sim.production.{route, machine} : faire avancer une entité dans la gamme rangée dans ses données" satisfies [REQ-PROD-001, REQ-PROD-002, REQ-PROD-003, REQ-PROD-004, REQ-PROD-005, REQ-PROD-006, REQ-PROD-007] realizes interface FaireSuivreUneGamme {
+      safe entityData(1: required MapLibre routes, 2: required MotCle routeId) returns DonneesDeRoute :: "[route/entity-data]"
+      safe getRoute(1: required RetourDEvenement eventReturn, 2: required Evenement event) returns list<OperationDeRoute> :: "[route/get-route]"
+      nextOp(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required list<OperationDeRoute> route)
+        returns RetourDEvenement :: "[route/next-op]"
+      safe currentOperation(1: required RetourDEvenement eventReturn, 2: required Evenement event) returns OperationDeRoute :: "[route/current-operation]"
+      safe addCurrentOperation(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Evenement newEvent) returns Evenement :: "[route/add-current-operation]"
+      schedule(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required Evenement newEvent, 5: required Tranche newBucket)
+        returns RetourDEvenement :: "[route/schedule]"
+      safe machines(1: required MapLibre modelData) returns list<MotCle> :: "Machines non triées (S-12) [route/machines]"
+      infiniteCapacity(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required Evenement postponedEvent, 5: required MotCle kw)
+        returns RetourDEvenement :: "Machine à capacité infinie [machine/infinite-capacity]"
+    }
+
+    // source: auto_sim.domain (spi OperationsPossibles), decisions.md D-31 — aucun code
+    interface OperationsPossibles :: "Port « opérations possibles » : le noyau demandera à une gamme les opérations suivantes d'une entité — à construire (#16)" meta { aConstruire = true issue = "#16" } satisfies [REQ-PROD-008, REQ-GAM-003] realizes interface OperationsPossibles {
+      safe operationsPossibles(1: required MapLibre entite) returns list<OperationDeRoute>
+    }
+
+    // source: src/cljc/auto_opti/routings.cljc (namespace auto-opti.routings dans ce dépôt, #37)
+    interface TirerLesGammes :: "auto-opti.routings : lister les machines, démarrer un modèle de gammes (durées en lois), tirer une gamme" satisfies [REQ-GAM-001, REQ-GAM-002] realizes interface TirerLesGammes {
+      safe machines(1: required ModeleDeGammes model) returns list<MotCle> :: "Machines triées [machines]"
+      start(1: required ModeleDeGammes model, 2: required MapLibre prng) returns ModeleDeGammes :: "Transforme durées et probabilités en lois sur prng [start]"
+      pickRouteId(1: required ModeleDeGammes model) returns MotCle :: "Tire un identifiant de gamme (avance le générateur) [pick-route-id]"
+    }
+
+    // SPI du domaine (module MoteurAEvenementsDiscrets) : aujourd'hui fourni directement par auto-opti.proba-dist,
+    // sans façade ; la façade auto-sim.alea, seul point de require d'auto-opti, est à construire (#38, D-02).
+    // source: src/cljc/auto_opti/routings.cljc (opt-dstb/distribution, opt-dstb/resolve), test/demo/cljc/auto_sim/*.cljc (opt-dstb/draw, opt-prng/prng)
+    interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible" satisfies [REQ-GRA-002] realizes interface AleaEtLois {
+      distribution(1: required MapLibre parametres) returns LoiDeProbabilite :: "[auto-opti.proba-dist/distribution]"
+      draw(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/draw]"
+      resolve(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/resolve]"
+      prng(1: required MapLibre parametres) returns MapLibre :: "Générateur à graine [auto-opti.prng/prng], utilisé par les démos et tests"
+    }
+
+    // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths :refer [ceil])
+    interface MathsAutoOpti :: "auto-opti.maths : fonctions numériques portables" {
+      safe ceil(1: required double x) returns long :: "[auto-opti.maths/ceil]"
+    }
+
+    // source: src/cljc/auto_sim/engine/entity.cljc:create-id, rc/resource/consumption.cljc:start
+    interface IdentifiantsUuid :: "auto-core.uuid : identifiants d'entités et de consommations" {
+      // NOTE: uuid temporel, donc non reproductible d'une exécution à l'autre (écart à REQ-NFR-001, déduit)
+      timeBasedUuid() returns uuid :: "[auto-core.uuid/time-based-uuid]"
+    }
+
+    // source: stack-binding.yaml (libraries.autoCore : auto-core.data.priority-map disponible pour #8) — aucun appel
+    // UNCLEAR: contrat non lu dans auto-core ; aucun appel dans auto-sim (file des événements futurs, #8, D-14)
+    interface FileDePriorite :: "auto-core.data.priority-map : priority-map immuable, cible de la file des événements futurs (#8)" meta { aConstruire = true issue = "#8" } satisfies [REQ-SIM-026] {
+    }
+
+    // source: decisions.md D-22, auto_sim.sysreq REQ-STAT-001 — aucun appel
+    // UNCLEAR: contrat auto-opti.tb-var non recopié ici ; aucun appel dans auto-sim
+    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
+    }
+
+    // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004 (auto-opti REQ-EXE-002) — aucun appel
+    // UNCLEAR: le port d'exécution n'existe pas encore dans auto-opti
+    interface MoteurDExecution :: "Port d'exécution d'auto-opti (REQ-EXE-002) : exécuter une simulation par graine, sans recoder d'exécuteur" meta { aConstruire = true issue = "#39" } {
+    }
+
+    // source: auto_sim.sysreq REQ-GRA-001 (#40), coherence-auto-opti.md R-3 — aucun appel
+    // UNCLEAR: contrat des graines par adresse d'auto-opti non relu ici
+    interface GrainesParAdresse :: "Graines d'auto-opti par adresse (expérience, scénario, réplication)" meta { aConstruire = true issue = "#40" } {
+    }
+
+    // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004, REQ-CTL-005 — aucun code
+    interface LancerDesReplications :: "Définir une étude répliquée : une réplication par graine tant que la règle d'arrêt du client le demande ; agrégation — à construire" meta { aConstruire = true issue = "#39" } satisfies [REQ-CTL-004, REQ-CTL-005] {
+      streaming replicate(1: required Replication replication) returns MapLibre :: "Séquence paresseuse de résultats par graine (D-21)"
+    }
+
+    // source: decisions.md D-22, auto_sim.domain (enum IndicateurDeSimulation) — aucun code
+    // UNCLEAR: contrat non défini (branchement des événements sur les tb-var)
+    interface IndicateursEnLigne :: "Indicateurs au fil de la simulation (passages, file pondérée, occupation) — à construire" meta { aConstruire = true issue = "#14" } satisfies [REQ-STAT-001] {
+    }
+
+    // =========================================================================
+    // Interfaces — composants d'interface et rendu web
+    // =========================================================================
+
+    // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
+    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes ; composants hiccup sans DOM" satisfies [REQ-UI-003, REQ-UI-004] {
+      safe timePicker(1: required MapLibre opts, 2: required SelecteurDeTemps tpData, 3: required MapLibre tpVals, 4: required FonctionClojure changeValueFn, 5: optional FonctionClojure dynamicMaxFn) returns Hiccup :: "[ui.time-picker/time-picker]"
+      safe getTime(1: required SelecteurDeTemps tpData, 2: required MapLibre tpVals) returns double :: "Temps borné entre min et max [ui.time-picker/get-time]"
+      safe updateTime(1: required MapLibre tpVals, 2: required double newTime) returns MapLibre :: "[ui.time-picker/update-time]"
+      safe timeSpeed(1: optional MapLibre opts, 2: required list<double> vals, 3: required double val, 4: required FonctionClojure onChangeFn, 5: optional double defaultValue) returns Hiccup :: "[ui.speed/time-speed]"
+      safe links() returns list<MapLibre> :: "URL des icônes SVG de simulation [ui.links/links]"
+    }
+
+    // source: src/cljs/auto_sim/control_bar.cljs, modal.cljs, animation.cljs
+    interface MontrerLaSimulation :: "Événements re-frame et composants de pilotage : pointeur d'itération, panneau, animation ; ne lisent pas le moteur" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes interface MontrerLaSimulation {
+      oneway stopIteration() returns void :: "[::sim/stop-iteration]"
+      oneway nextIteration() returns void :: "[::sim/next-iteration]"
+      oneway previousIteration() returns void :: "[::sim/previous-iteration]"
+      oneway setIteration(1: required long iteration) returns void :: "[::sim/set-iteration]"
+      streaming controlIteration() returns long :: "Abonnement [::sim/control-iteration]"
+      safe simulationControlBar(1: optional MapLibre opts) returns Hiccup :: "Boutons pause, retour/avance rapide sans action (S-14) [control-bar/simulation-control-bar]"
+      safe iterationInput(1: optional MapLibre opts) returns Hiccup :: "[control-bar/iteration-input]"
+      oneway start(1: required MotCle k, 2: required long refreshInterval) returns void :: "Démarre une boucle d'animation, un uuid par démarrage [::sim/start]"
+      oneway stop(1: required MotCle k) returns void :: "[::sim/stop]"
+      safe trajectory(1: required double t, 2: required PointDeTrajectoire src, 3: required PointDeTrajectoire dst) returns PointDeTrajectoire :: "Interpolation linéaire [animation/trajectory]"
+      oneway toggleCloseModal() returns void :: "[::sim/toggle-close-modal]"
+      oneway select(1: required MotCle id) returns void :: "[::sim/select]"
+      oneway unselect() returns void :: "[::sim/unselect]"
+      safe simulationControlPanel(1: optional MapLibre opts) returns Hiccup :: "[modal/simulation-control-panel]"
+    }
+
+    // source: src/cljs/auto_sim/canvas.cljs, canvas2.cljs (événements sous leur propre namespace)
+    interface CanevasDeRendu :: "Canevas d'éléments de rendu : placer, sélectionner, déplacer, ajuster le repère, sauvegarder la disposition" satisfies [REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-010] {
+      oneway setRenderItems(1: required MotCle canvasId, 2: required list<ElementDeRendu> renderItems) returns void :: "[::canvas/set-render-items, ::canvas2/set-render-items]"
+      oneway autoFit(1: required MotCle canvasId) returns void :: "[::auto-fit]"
+      oneway toggleDragMode(1: required MotCle canvasId) returns void :: "[::toggle-drag-mode]"
+      oneway clearSelection(1: required MotCle canvasId) returns void :: "[::clear-selection]"
+      oneway loadFromLs() returns void :: "canvas2 seulement [::canvas2/load-from-ls]"
+      oneway saveToLs() returns void :: "canvas2 seulement [::canvas2/save-to-ls]"
+      streaming renderItems(1: required MotCle canvasId) returns list<ElementDeRendu> :: "Abonnement [::render-item-ids, ::render-items]"
+      safe layout(1: required MotCle canvasId, 2: optional MapLibre opts) returns Hiccup :: "[canvas/layout, canvas2/layout]"
+      safe renderEltTrajectory(1: required ElementDeRendu renderItem, 2: required double t) returns ElementDeRendu :: "Interpolation fausse (UI-006, Q-12) [canvas2/render-elt-trajectory]"
+    }
+
+    // source: src/cljs/auto_sim/charts.cljs
+    interface GraphiquesDeSimulation :: "Graphiques reagent posés sur Chart.js" satisfies [REQ-UI-011] {
+      safe barChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/bar-chart]"
+      safe bubbleChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/bubble-chart]"
+      safe doughnutChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/doughnut-chart]"
+      safe lineChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/line-chart]"
+      safe polarChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/polar-chart]"
+    }
+
+    // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, decisions.md D-34 — aucun code
+    // UNCLEAR: contrat du démonstrateur non défini (paramètres, commande de lancement)
+    interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer les réplications, afficher résultat et convergence — à construire (#47)" meta { aConstruire = true issue = "#47" } satisfies [REQ-UI-013, REQ-UI-014] {
+    }
+
+    // source: src/cljc/auto_sim/ui/speed.cljc, src/cljs/auto_sim/control_bar.cljs (require auto-web.page.builder :refer [merge-opts])
+    interface ConstructionDePage :: "auto-web.page.builder : fusion des options de composants" {
+      safe mergeOpts(1: required MapLibre defaults, 2: required MapLibre opts) returns MapLibre :: "[auto-web.page.builder/merge-opts]"
+    }
+
+    // source: src/cljs/auto_sim/canvas2.cljs (require auto-web.local-storage :as-alias ls :refer [get-ls set-ls!])
+    // UNCLEAR: :refer combiné à :as-alias — le namespace auto-web.local-storage est-il chargé ? (non vérifié, canvas2 n'est requis nulle part, Q-12)
+    interface StockageLocal :: "auto-web.local-storage : lire et écrire une valeur dans le stockage local du navigateur" {
+      safe getLs(1: required MotCle key) returns MapLibre :: "[auto-web.local-storage/get-ls]"
+      oneway setLs(1: required MotCle key, 2: required MapLibre value) returns void :: "[auto-web.local-storage/set-ls!]"
+    }
+
+    // source: src/cljs/auto_sim/charts.cljs (js/Chart. canvas (clj->js data))
+    interface GraphiquesChartJs :: "Constructeur global Chart.js" {
+      newChart(1: required MapLibre canvas, 2: required MapLibre config) returns MapLibre :: "[new Chart(canvas, config)]"
+    }
+
+    // =========================================================================
     // Conteneur 1 — le noyau portable (cljc)
-    // -------------------------------------------------------------------------
-    container NoyauPortable :: "src/cljc : moteur de simulation à événements discrets, portable JVM/JS (reader conditionals pour les différences de plateforme)" {
-      technology "Clojure/ClojureScript (.cljc)"
+    // =========================================================================
 
-      // source: src/cljc/auto_sim/simulation_engine/**
-      component MoteurDeSimulation :: "Modèle, événements, ordonnanceur, snapshots, orderings, middlewares, critères d'arrêt, standard documents [simulation-engine]" {
+    // source: deps.edn (:paths ["src/cljc" "resources"]), src/cljc/auto_sim/{engine,production}/**, src/cljc/auto_opti/routings.cljc
+    container NoyauPortable :: "Noyau portable : moteur à événements discrets, entités, ressources, production et gammes ; fonctions pures sur des maps :auto-sim/*, sans aucune dépendance de rendu (engine/ et production/ ne requièrent que auto-core.uuid)" technology "Clojure/ClojureScript (.cljc), bibliothèque deps.edn consommée par :git/sha" satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-003, REQ-NFR-007, REQ-RND-004, REQ-VV-001] {
+
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc
+      component MoteurAEvenementsDiscrets :: "Ordonnanceur : trie les événements futurs avec ::sim/sorter, évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events)" satisfies [REQ-SIM-001, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
         provides FaireTournerLaSimulation
-        consumes AleaEtLois
-        consumes ValidationDesDonnees
+        requires ExecutionDUnEvenement
+        requires DefinirLArret
       }
-      // source: src/cljc/auto_sim/entity.cljc
-      component Entites :: "Entités à cycle de vie dans l'état [entity]" {
-        provides GestionDesEntites
+
+      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      component OrdreDesEvenements :: "Comparateurs fournis (champ, type, hash) et leur composition en trieur ; le trieur est rangé par le client dans ::sim/sorter, le moteur ne requiert pas ce namespace" satisfies [REQ-SIM-005, REQ-SIM-023, REQ-SIM-024, REQ-SIM-025] realizes module OrdreDesEvenements {
+        provides OrdonnerLesEvenements
       }
-      // source: src/cljc/auto_sim/rc.cljc, rc/impl/**
-      component Ressources :: "Ressources (renouvelables ou non), files, politiques de déblocage (FIFO/LIFO) et de préemption (no-preemption, preemptive-repeat) par registres + fabriques [rc]" {
-        provides GestionDesRessources
+
+      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
+      component CriteresDArret :: "Critères d'arrêt fournis (maintenant, tranche, itération, état contient) ajoutés comme fonctions à ::sim/stopping-definition, et leur évaluation" satisfies [REQ-SIM-007, REQ-SIM-018, REQ-SIM-019, REQ-SIM-020, REQ-SIM-021] realizes module CriteresDArret {
+        provides DefinirLArret
       }
-      // source: src/cljc/auto_sim/control.cljc, control/computation.cljc, control/computation/impl/{direct,chunk}.cljc
-      component PilotageEtComputation :: "Pilotage (play/pause/move-x/fast-forward/rewind) et exécution/stockage (direct, par blocs) ; définit les réplications (graines paresseuses, arrêt libre) dont l'exécution est confiée à auto-opti [control, computation]" {
-        provides PiloterLaSimulation
-        provides Computation
-        consumes FaireTournerLaSimulation
-        consumes MoteurDExecution
+
+      // source: src/cljc/auto_sim/engine/middleware.cljc
+      component Middlewares :: "Middlewares fournis (observation de requête/réponse, rendu) et leur composition ; branchés nulle part (DD-02)" satisfies [REQ-SIM-008] realizes module Middlewares {
+        provides EnroberLesExecutions
       }
-      // source: src/cljc/auto_sim/transformation.cljc, transformation/delta.cljc, simulation_engine/snapshot.cljc
-      component TransformationEtRendu :: "État filtré pour le rendu, delta pour la TRACE (états complets), filtres à la demande ; principe bibliothèque : trace complète par défaut, jamais de filtrage implicite [transformation]" {
-        provides TransformationEtTrace
-        consumes Predicats
+
+      // source: src/cljc/auto_sim/engine/entity.cljc
+      component Entites :: "Entités à cycle de vie daté sous ::sim/entity, erreurs par entité sans arrêt, planification d'événements pour une entité, source temporisée et puits" satisfies [REQ-ENT-001, REQ-ENT-003, REQ-ENT-004, REQ-ENT-005, REQ-ENT-011, REQ-ENT-013, REQ-ENT-014] realizes module Entites {
+        provides FaireVivreLesEntites
+        requires IdentifiantsUuid
       }
-      // source: src/cljc/auto_sim/predicates.cljc, predicates/**
-      component LangageDeRequete :: "Langage de requête [:mot-clé params…] traduit par un registre extensible, rend vrai/faux/nil [predicates]" {
-        provides Predicats
+
+      // source: src/cljc/auto_sim/engine/rc.cljc, rc/resource.cljc, rc/resource/{queue,consumption}.cljc, rc/{preemption,unqueueing}_policy.cljc
+      component RessourcesEtConsommateurs :: "Ressources de capacité limitée sous ::sim/resource : saisie, file d'attente, libération, changement de capacité ; politiques FIFO/LIFO et sans préemption passées en fonctions ; consommations identifiées par uuid" satisfies [REQ-RC-001, REQ-RC-002, REQ-RC-007, REQ-RC-008, REQ-RC-011, REQ-RC-014] realizes module RessourcesEtConsommateurs {
+        provides PartagerLesRessources
+        requires FaireVivreLesEntites
+        requires IdentifiantsUuid
       }
-      // source: src/cljc/auto_sim/event_library/common.cljc
-      component BibliothequeDEvenements :: "Événements communs réutilisables [event-library]" {}
-      // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc (namespace à renommer)
-      component Gammes :: "Suites ordonnées d'opérations sur des machines + volet exécution (gamme/op/dernière/durée) ; rapatriées d'auto-opti, à réintégrer [routings]" {
-        provides ExecuterLesGammes
-        consumes AleaEtLois
+
+      // source: src/cljc/auto_sim/production/route.cljc, production/machine.cljc (hors de engine/, dépend de lui, #16)
+      component Production :: "Une entité suit la gamme rangée dans ses données (::sim/route), opération par opération ; machine à capacité infinie" satisfies [REQ-PROD-001, REQ-PROD-002, REQ-PROD-003, REQ-PROD-005, REQ-PROD-007] realizes module Production {
+        provides FaireSuivreUneGamme
+        requires FaireVivreLesEntites
       }
-      // source: à construire ; s'appuie sur les tb-var d'auto-opti
-      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation (passages, file pondérée, occupation) = tb-var d'auto-opti préconfigurées ; branchement DES, consommé par d'autres mécanismes [à construire]" {
-        consumes VariablesTemporelles
+
+      // source: src/cljc/auto_opti/routings.cljc (namespace auto-opti.* à renommer, #37, Q-02)
+      component Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées et choix transformés en lois d'auto-opti ; seconde représentation des gammes, sans passerelle avec Production (S-12)" satisfies [REQ-GAM-001, REQ-GAM-002] realizes module Gammes {
+        provides TirerLesGammes
+        requires AleaEtLois
+      }
+
+      // source: decisions.md D-02 (#38), auto_sim.sysreq REQ-GRA-002 — aucun code
+      component FacadeAlea :: "Façade auto-sim.alea : seul point de require d'auto-opti pour l'aléa et les lois — à construire (#38)" meta { aConstruire = true issue = "#38" } satisfies [REQ-GRA-002] realizes module MoteurAEvenementsDiscrets {
+        requires AleaEtLois
+      }
+
+      // source: decisions.md D-21 (#39, #40), auto_sim.sysreq REQ-CTL-004, REQ-CTL-005, REQ-GRA-001 — aucun code
+      component Replications :: "Réplications : une par graine (graines par adresse d'auto-opti), exécution confiée au port d'exécution d'auto-opti, arrêt libre, agrégation — à construire (#39, #40)" meta { aConstruire = true issue = "#39 #40" } satisfies [REQ-CTL-004, REQ-CTL-005, REQ-GRA-001] realizes module Replications {
+        provides LancerDesReplications
+        requires FaireTournerLaSimulation
+        requires MoteurDExecution
+        requires GrainesParAdresse
+      }
+
+      // source: decisions.md D-22 (#14), auto_sim.sysreq REQ-STAT-001 — aucun code
+      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation = tb-var d'auto-opti préconfigurées ; seul le branchement des événements est à écrire — à construire (#14)" meta { aConstruire = true issue = "#14" } satisfies [REQ-STAT-001] realizes module StatistiquesEnLigne {
+        provides IndicateursEnLigne
+        requires VariablesTemporelles
       }
     }
 
-    // -------------------------------------------------------------------------
-    // Conteneur 2 — le rendu web (cljs, à construire)
-    // -------------------------------------------------------------------------
-    // source: hephaistox#35 (à construire)
-    container RenduWeb :: "src/cljs (à construire) : dessine les simulations et les démonstrateurs, posé sur le socle web ; build release copié dans la target de la landing" {
-      technology "ClojureScript (.cljs), shadow-cljs, socle web"
-      component Demonstrateurs :: "Démonstrateur Monte-Carlo (phase 1) puis network design (phase 2) [hephaistox#35]" {
-        consumes TransformationEtTrace
-        consumes PiloterLaSimulation
-        provides RenduDesDemonstrateurs
+    // =========================================================================
+    // Conteneur 2 — composants d'interface cljc (dans le jar, dépendant d'auto-web)
+    // =========================================================================
+
+    // source: deps.edn (:paths ["src/cljc"] : ui/ est livré), src/cljc/auto_sim/ui/*.cljc
+    // NOTE: ui/speed.cljc requiert auto-web.page.builder, déclaré seulement dans l'alias :cljs-deps (Q-13, #17) ;
+    // ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
+    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-003, REQ-UI-004] {
+      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
+      component ComposantsHiccup :: "time-picker, time-speed, links" realizes module RenduWeb {
+        provides ComposantsDeSaisie
+        requires MathsAutoOpti
+        requires ConstructionDePage
       }
     }
 
-    // -------------------------------------------------------------------------
-    // Liens
-    // -------------------------------------------------------------------------
-    connect Developpeur -> FaireTournerLaSimulation :: "modélise et lance une simulation"
-    connect Developpeur -> PiloterLaSimulation :: "parcourt un déroulement"
-    connect MoteurDeSimulation -> AleaEtLois :: "tire aléa et lois (port vers auto-opti)"
-    connect PilotageEtComputation -> MoteurDeSimulation :: "exécute l'ordonnanceur"
-    connect PilotageEtComputation -> MoteurDExecution :: "confie l'exécution des réplications à auto-opti"
-    connect StatistiquesEnLigne -> VariablesTemporelles :: "accumule sur les tb-var d'auto-opti"
-    connect Gammes -> AleaEtLois :: "tire durées et choix de gamme (aléa encapsulé)"
-    connect RenduWeb -> TransformationEtRendu :: "consomme les projections d'état"
-    connect Landing -> RenduWeb :: "sert le bundle des démonstrateurs"
+    // =========================================================================
+    // Conteneur 3 — le rendu web (cljs)
+    // =========================================================================
 
-    // -------------------------------------------------------------------------
-    // Environnements d'exécution
-    // -------------------------------------------------------------------------
-    environments {
-      environment JVM :: "Clojure sur la JVM : traitements et tests (bb clj-test)"
-      environment JavaScript :: "ClojureScript dans le navigateur et sous Node.js (shadow-cljs ; bb cljs-node-test, cljs-browser-test)"
+    // source: deps.edn (alias :cljs-deps, :extra-paths "src/cljs"), shadow-cljs.edn (:deps {:aliases [:cljs-deps]}), package.json (react 19.3.1)
+    container RenduWeb :: "Rendu web : composants reagent et événements re-frame pour montrer une simulation ; aucun appel au noyau (il lit la base re-frame alimentée par l'application)" technology "ClojureScript (.cljs), re-frame 1.4.7 + reagent, React 19, shadow-cljs 3.2.1" satisfies [REQ-NFR-003] {
+
+      // source: src/cljs/auto_sim/control_bar.cljs, modal.cljs, animation.cljs
+      component PilotageEtAnimation :: "Barre de contrôle (pointeur d'itération ::sim/control-bar), panneau repliable, boucle d'animation (::sim/animation, temps sous ::sim/time-picker)" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes module RenduWeb {
+        provides MontrerLaSimulation
+        requires ConstructionDePage
+      }
+
+      // source: src/cljs/auto_sim/canvas.cljs, canvas2.cljs (deux canevas, Q-12)
+      component Canevas :: "Canevas d'éléments de rendu : disposition, sélection, glisser, repère, sauvegarde locale (canvas2, requis nulle part)" satisfies [REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-010] realizes module RenduWeb {
+        provides CanevasDeRendu
+        requires StockageLocal
+      }
+
+      // source: src/cljs/auto_sim/charts.cljs
+      component Graphiques :: "Graphiques barres, bulles, anneau, courbe, polaire sur Chart.js global" satisfies [REQ-UI-011] realizes module RenduWeb {
+        provides GraphiquesDeSimulation
+        requires GraphiquesChartJs
+      }
+
+      // source: decisions.md D-34, auto_sim.sysreq REQ-UI-014 (#47) — aucun code
+      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; résultat et convergence — à construire (#47)" meta { aConstruire = true issue = "#47" } satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
+        provides LancerLeDemonstrateur
+        requires LancerDesReplications
+        requires GraphiquesDeSimulation
+      }
     }
-  }
-}
+
+    // =========================================================================
+    // Conteneurs de développement (hors jar)
+    // =========================================================================
+
+    // source: deps.edn (alias :test-clj, :test-demo), shadow-cljs.edn (build :ltest, :browser-test), bb.edn (gha)
+    container DemosEtTests :: "Tests unitaires (test/unit/cljc) et démos-tests (test/demo/cljc), lancés en CI sur la JVM puis sous Node.js ; non livrés" technology "cognitect test-runner (JVM), shadow-cljs :node-test / :browser-test" satisfies [REQ-VV-001] {
+      // source: test/unit/cljc/auto_sim/engine/**, test/unit/cljc/auto_opti/routings_test.cljc
+      component TestsUnitaires :: "Tests des briques du noyau, une namespace -test par namespace testée"
+      // source: test/demo/cljc/auto_sim/{demo_entity_test,demo_machine_route,demo_resource,three_machines_infinite_stock}.cljc
+      // NOTE: demo_stock_dimensionning.cljc n'est que des données ; three_machines_infinite_stock tire par rand-nth, hors graine.
+      component Demos :: "Modèles complets assemblés comme le ferait un client ; appellent auto-opti.proba-dist et auto-opti.prng en direct (écart à D-02)" {
+        requires FaireTournerLaSimulation
+        requires OrdonnerLesEvenements
+        requires FaireVivreLesEntites
+        requires PartagerLesRessources
+        requires FaireSuivreUneGamme
+        requires AleaEtLois
+      }
+    }
+
+    // source: shadow-cljs.edn (build :devcards, dev-http 3002), env/devcards/src/auto_sim/**_cards.cljs
+    // NOTE: le build ne compile plus, la dépendance devcards est absente (#18).
+    container Devcards :: "Vitrine de développement du rendu : une carte par composant ; seul hôte actuel du rendu web" technology "shadow-cljs :browser-test (devcards), page env/devcards/resources/index.html"
+
+    // =========================================================================
+    // Connecteurs — appels de fonction dans le processus de l'appelant
+    // =========================================================================
+
+    // Le client assemble et appelle (REQ-NFR-005).
+    // source: test/demo/cljc/auto_sim/demo_resource.cljc (usage type d'un client)
+    connect Developpeur -> CodeDAssemblage over "Appel de fonction" sync :: "écrit le modèle et ses exécutions d'événements"
+    connect CodeDAssemblage -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync
+    connect CodeDAssemblage -> OrdreDesEvenements.OrdonnerLesEvenements over "Appel de fonction" sync :: "construit le trieur rangé dans ::sim/sorter"
+    connect CodeDAssemblage -> CriteresDArret.DefinirLArret over "Appel de fonction" sync
+    connect CodeDAssemblage -> Entites.FaireVivreLesEntites over "Appel de fonction" sync :: "depuis ses exécutions d'événements"
+    connect CodeDAssemblage -> RessourcesEtConsommateurs.PartagerLesRessources over "Appel de fonction" sync :: "depuis ses exécutions d'événements"
+    connect CodeDAssemblage -> Production.FaireSuivreUneGamme over "Appel de fonction" sync :: "depuis ses exécutions d'événements"
+    connect CodeDAssemblage -> Gammes.TirerLesGammes over "Appel de fonction" sync
+
+    // Le moteur rappelle le client par l'annuaire, et évalue l'arrêt.
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc:run-snapshot (get event-registry event-type)
+    connect MoteurAEvenementsDiscrets.ExecutionDUnEvenement -> CodeDAssemblage.ExecutionDUnEvenement over "Annuaire d'événements" sync
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc (require stopping-criteria : eval, stop-bucket, stop-iteration)
+    connect MoteurAEvenementsDiscrets.DefinirLArret -> CriteresDArret.DefinirLArret over "Appel de fonction" sync
+
+    // Dépendances internes du noyau.
+    // source: src/cljc/auto_sim/engine/rc.cljc, rc/resource.cljc (require auto-sim.engine.entity)
+    connect RessourcesEtConsommateurs.FaireVivreLesEntites -> Entites.FaireVivreLesEntites over "Appel de fonction" sync
+    // source: src/cljc/auto_sim/production/route.cljc (require auto-sim.engine.entity)
+    connect Production.FaireVivreLesEntites -> Entites.FaireVivreLesEntites over "Appel de fonction" sync
+
+    // Vers auto-core et auto-opti (requires directs, sans façade).
+    // source: src/cljc/auto_sim/engine/entity.cljc:create-id
+    connect Entites.IdentifiantsUuid -> AutoCore.IdentifiantsUuid over "Appel de fonction" sync
+    // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc:start
+    connect RessourcesEtConsommateurs.IdentifiantsUuid -> AutoCore.IdentifiantsUuid over "Appel de fonction" sync
+    // source: src/cljc/auto_opti/routings.cljc (require auto-opti.proba-dist)
+    connect Gammes.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "require direct d'auto-opti.proba-dist, sans façade (écart à D-02)"
+    // source: decisions.md D-02 (#38) — à construire
+    connect FacadeAlea.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "à construire (#38)"
+    // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004, REQ-GRA-001 — à construire
+    connect Replications.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "à construire (#39)"
+    connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti REQ-EXE-002)"
+    connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "à construire (#40)"
+    // source: decisions.md D-22 — à construire
+    connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync :: "à construire (#14)"
+
+    // Composants d'interface et rendu web.
+    // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths)
+    connect ComposantsHiccup.MathsAutoOpti -> AutoOpti.MathsAutoOpti over "Appel de fonction" sync
+    // source: src/cljc/auto_sim/ui/speed.cljc (require auto-web.page.builder)
+    connect ComposantsHiccup.ConstructionDePage -> AutoWeb.ConstructionDePage over "Appel de fonction" sync :: "auto-web absent de :deps (Q-13)"
+    // source: src/cljs/auto_sim/control_bar.cljs (require auto-web.page.builder)
+    connect PilotageEtAnimation.ConstructionDePage -> AutoWeb.ConstructionDePage over "Appel de fonction" sync
+    // source: src/cljs/auto_sim/canvas2.cljs (reg-cofx :local-storage, reg-fx :set-ls!)
+    connect Canevas.StockageLocal -> AutoWeb.StockageLocal over "Événements re-frame" async :: "effet et co-effet re-frame"
+    // source: src/cljs/auto_sim/charts.cljs (js/Chart.)
+    connect Graphiques.GraphiquesChartJs -> ChartJs.GraphiquesChartJs over "Global JavaScript (js/Chart)" sync
+    // source: decisions.md D-34 (#47) — à construire
+    connect DemonstrateurMonteCarlo.LancerDesReplications -> Replications.LancerDesReplications over "Appel de fonction" streaming :: "à construire (#47, #39)"
+    connect DemonstrateurMonteCarlo.GraphiquesDeSimulation -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync :: "à construire (#47)"
+    // source: auto_sim.sysreq REQ-UI-014, decisions.md D-28 — à construire
+    connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "à construire (#47)"
+    connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "à construire (#47)"
+    // source: src/cljs/auto_sim/control_bar.cljs, canvas.cljs (dispatch / subscribe depuis le code de l'application)
+    connect CodeDAssemblage -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
+    connect CodeDAssemblage -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async
+    connect CodeDAssemblage -> Canevas.CanevasDeRendu over "Événements re-frame" async
+    connect CodeDAssemblage -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync
+
+    // Démos et devcards.
+    // source: test/demo/cljc/auto_sim/demo_resource.cljc, demo_machine_route.cljc (requires)
+    connect Demos.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync
+    connect Demos.OrdonnerLesEvenements -> OrdreDesEvenements.OrdonnerLesEvenements over "Appel de fonction" sync
+    // source: test/demo/cljc/auto_sim/demo_resource.cljc (sim-entity), demo_machine_route.cljc
+    connect Demos.FaireVivreLesEntites -> Entites.FaireVivreLesEntites over "Appel de fonction" sync
+    // source: test/demo/cljc/auto_sim/demo_resource.cljc (sim-rc, fifo)
+    connect Demos.PartagerLesRessources -> RessourcesEtConsommateurs.PartagerLesRessources over "Appel de fonction" sync
+    // source: test/demo/cljc/auto_sim/demo_machine_route.cljc (sim-route, sim-machine)
+    connect Demos.FaireSuivreUneGamme -> Production.FaireSuivreUneGamme over "Appel de fonction" sync
+    // source: test/demo/cljc/auto_sim/demo_resource.cljc (require auto-opti.prng, auto-opti.proba-dist)
+    connect Demos.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "requires directs (écart à D-02)"
+    // source: test/unit/cljc/** (require des namespaces testées)
+    connect TestsUnitaires -> NoyauPortable over "Appel de fonction" sync
+    // source: env/devcards/src/auto_sim/*_cards.cljs (requires de control-bar, animation, modal, canvas, charts, ui.*)
+    connect Devcards -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async
+    connect Devcards -> Canevas.CanevasDeRendu over "Événements re-frame" async
+    connect Devcards -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync
+    connect Devcards -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
+
+    // =========================================================================
+    // Environnements d'exécution (pas d'IaC : aucun nœud ni ressource)
+    // =========================================================================
+
+    // source: deps.edn (alias :test-clj, :test-demo, :repl), bb.edn (clj-test), .github/workflows/commit_validation.yml (Java 21)
+    // NOTE: sans l'alias :cljs-deps, ui/speed.cljc ne se charge pas sur la JVM (auto-web absent) (déduit, Q-13)
+    environment jvm :: "Clojure sur la JVM : projets consommateurs, REPL, tests et démos (bb clj-test)" {
+      deploy NoyauPortable, ComposantsDInterface, DemosEtTests
+    }
+
+    // source: shadow-cljs.edn (build :ltest, :target :node-test), bb.edn (cljs-node-test)
+    environment nodeJs :: "ClojureScript sous Node.js : tests unitaires en CI (bb cljs-node-test)" {
+      deploy NoyauPortable, DemosEtTests
+    }
+
+    // source: shadow-cljs.edn (builds :browser-test dev-http 8290, :devcards dev-http 3002)
+    environment navigateur :: "ClojureScript dans le navigateur : tests navigateur, devcards, et demain la landing" {
+      deploy NoyauPortable, ComposantsDInterface, RenduWeb, Devcards, DemosEtTests
+    }
+
+  } // system AutoSim
+
+} // architecture AutoSimArchitecture

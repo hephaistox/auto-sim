@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "lastRun": "2026-12-16T00:00:00Z",
+  "gitSha": "6e4e6d9a098b7af5d33e016404250af7c364fada",
+  "note": "Extraction du nouveau moteur (branche nouveau-moteur) ; aucun satisfies tant que auto_sim.sysreq n'est pas réécrit.",
+  "filemap": {
+    "src/cljc/auto_sim/engine/discrete_event.cljc": ["module MoteurAEvenementsDiscrets", "api interface FaireTournerLaSimulation", "domain service Ordonnanceur", "enum CauseDArretDuMoteur", "value Evenement", "value RetourDEvenement", "value EtatDeSimulation", "value ModeleDeSimulation", "value CauseDArret", "value ExecutionDEvenement"],
+    "src/cljc/auto_sim/engine/event_ordering.cljc": ["module OrdreDesEvenements", "api interface OrdonnerLesEvenements", "domain service FabriqueDOrdres", "value Comparateur", "value Trieur", "enum OrdreFourni"],
+    "src/cljc/auto_sim/engine/stopping_criteria.cljc": ["module CriteresDArret", "api interface DefinirLArret", "domain service FabriqueDeCriteresDArret", "value DefinitionDArret", "enum CritereDArretFourni"],
+    "src/cljc/auto_sim/engine/middleware.cljc": ["module Middlewares", "api interface EnroberLesExecutions", "domain service FabriqueDeMiddlewares", "value Middleware"],
+    "src/cljc/auto_sim/engine/entity.cljc": ["module Entites", "api interface FaireVivreLesEntites", "entity Entite", "domain service PlanificateurDEntites", "value ErreurDeSimulation", "enum CodeDErreur"],
+    "src/cljc/auto_sim/engine/rc.cljc": ["module RessourcesEtConsommateurs", "api interface PartagerLesRessources", "aggregate Ressource"],
+    "src/cljc/auto_sim/engine/rc/resource.cljc": ["aggregate Ressource"],
+    "src/cljc/auto_sim/engine/rc/resource/queue.cljc": ["value EntreeDeFile", "aggregate Ressource"],
+    "src/cljc/auto_sim/engine/rc/resource/consumption.cljc": ["entity Consommation", "value ComparateurDePriorite", "domain service FabriqueDePolitiques"],
+    "src/cljc/auto_sim/engine/rc/preemption_policy.cljc": ["value PolitiqueDePreemption", "enum PolitiqueFournie", "domain service FabriqueDePolitiques"],
+    "src/cljc/auto_sim/engine/rc/unqueueing_policy.cljc": ["value PolitiqueDeDeblocage", "enum PolitiqueFournie", "domain service FabriqueDePolitiques"],
+    "src/cljc/auto_sim/production/route.cljc": ["module Production", "api interface FaireSuivreUneGamme", "domain service Route", "value OperationDeRoute", "value DonneesDeRoute"],
+    "src/cljc/auto_sim/production/machine.cljc": ["domain service Machine"],
+    "src/cljc/auto_opti/routings.cljc": ["module Gammes", "api interface TirerLesGammes", "domain service FabriqueDeGammes", "value ModeleDeGammes", "value Gamme", "value OperationDeGamme", "spi interface AleaEtLois", "infrastructure service ProbaDistAutoOpti"],
+    "src/cljc/auto_sim/ui/time_picker.cljc": ["value SelecteurDeTemps"],
+    "src/cljc/auto_sim/ui/links.cljc": ["enum IconeDeSimulation"],
+    "src/cljc/auto_sim/ui/speed.cljc": ["module RenduWeb (NOTE infrastructure)"],
+    "src/cljs/auto_sim/control_bar.cljs": ["module RenduWeb", "api interface MontrerLaSimulation", "application service BarreDeControle"],
+    "src/cljs/auto_sim/animation.cljs": ["application service Animation", "value PointDeTrajectoire"],
+    "src/cljs/auto_sim/canvas.cljs": ["value ElementDeRendu"],
+    "src/cljs/auto_sim/canvas2.cljs": ["value ElementDeRendu"],
+    "src/cljs/auto_sim/charts.cljs": ["module RenduWeb (NOTE infrastructure)"],
+    "src/cljs/auto_sim/modal.cljs": ["module RenduWeb (NOTE infrastructure)"],
+    "test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc": ["value Stock (à construire)"],
+    "specs/decisions.md": ["spi interface OperationsPossibles (à construire)", "infrastructure service SequenceFixeDOperations (à construire)", "module Replications (à construire)", "module StatistiquesEnLigne (à construire)", "value SaisieMultiple (à construire)"]
+  }
+}

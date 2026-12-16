@@ -1,5 +1,7 @@
 # Gammes — extrait d'auto-opti (à reprendre côté simulation)
 
+> **Note du 2026-12-16** : dans le nouveau moteur, le test est sous `test/unit/cljc/auto_opti/routings_test.cljc`. Les gammes y coexistent avec `auto-sim.production.route` : voir `decisions.md` (Q-02) et `audit-code.md` (N-17, N-20, N-21).
+
 Les gammes (concept industriel : suites ordonnées d'opérations sur des machines, avec durées
 constantes ou aléatoires) ont été **sorties d'auto-opti** le 2026-12-11 : elles relèvent du même
 niveau que les factories de scénarios, hors du périmètre générique d'auto-opti. Elles sont déposées

@@ -1,434 +1,1003 @@
-// Modèle de domaine d'auto-sim, extrait du code existant (src/cljc/auto_sim/**), première version.
-// Spécif rétro-écrit : la conformité spec↔code reste à auditer au fil de l'usage (hephaistox#35).
-// auto-sim est une bibliothèque, pas un service : ses briques sont des fonctions et des enregistrements Clojure
-// (cljc), appelés dans le processus de l'utilisateur, sur la JVM comme en JavaScript. Pas de commande, ni dépôt :
-// le comportement est porté par des valeurs, quelques entités à cycle de vie et des services du domaine.
-// Langage ubiquitaire : celui du document de conception d'Automaton (wiki hephaistox). Le nom du code est rappelé
-// dans chaque description, entre crochets : [auto-sim.simulation-engine]. Identifiants Specy en ASCII, textes en français.
-// On dit « map » (jamais « carte »), et l'environnement de test est « la LA » (jamais « recette »).
-// Motif récurrent : un annuaire (registre : mot-clé → constructeur/fabrique) et un constructeur qui lit une map de
-// paramètres ; un nom absent de l'annuaire ne lève pas d'erreur, le constructeur renvoie nil (convention Automaton).
-// Hors périmètre : l'optimisation (critères, comparateurs, optimiseurs, chaîne) relève d'auto-opti ; l'aléa et les
-// lois viennent d'auto-opti par un port ; le rendu lui-même vit dans la couche Rendu web (cljs), pas dans ce noyau.
+// Modèle de domaine d'auto-sim — NOUVEAU MOTEUR (branche nouveau-moteur), extrait du code par
+// specy:domain-extract-from-code le 2026-12-16. Remplace le modèle de l'ancien moteur (simulation_engine/**,
+// annuaires, transformation/delta, control/play!, prédicats, computation), qui n'existe plus dans le code.
+// Périmètre lu : src/cljc/auto_sim/engine/**, src/cljc/auto_sim/production/**, src/cljc/auto_sim/ui/**,
+// src/cljc/auto_opti/routings.cljc, src/cljs/auto_sim/**, test/unit/**, test/demo/**.
+// auto-sim est une bibliothèque, pas un service : ses briques sont des fonctions Clojure pures (cljc) qui prennent
+// et rendent des maps à clés qualifiées :auto-sim/* (::sim/...). Pas de commande, de dépôt ni d'événement Specy :
+// les « événements » de simulation sont des DONNÉES (value Evenement), pas des événements de domaine Specy.
+// Langage ubiquitaire : celui de l'ancien spécif quand il colle au code ; le nom du code est rappelé dans chaque
+// description, entre crochets : [auto-sim.engine.discrete-event/continue]. Identifiants Specy en ASCII, textes en
+// français. On dit « map » (jamais « carte ») et « réplication » (jamais « répétition »).
+// Plus d'annuaire (registre mot-clé → fabrique) : critères d'arrêt, ordres, politiques de préemption et de
+// déblocage, middlewares sont des FONCTIONS passées par le client. Seul event-registry (type → fonction) est un annuaire.
+// Erreurs : jamais d'exception vers le client ; une anomalie est une donnée (::sim/errors d'un retour, d'une entité)
+// ou une cause d'arrêt documentée (::sim/stopping-criteria).
+// Marquage : « (déduit) » = lu dans le code sans test ni docstring qui le confirme ; meta { aConstruire = true } =
+// intention des anciennes specs sans code, avec son issue. On décrit sans corriger : les écarts sont dans
+// auto_sim.domain.refactoring.report.
+// Traçabilité : pas de satisfies — auto_sim.sysreq est réécrit en parallèle ; les liens REQ restent à poser.
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
-  // Le cœur : un moteur de simulation à événements discrets, portable JVM/JS.
-  subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements indivisibles et instantanés : construire un modèle, l'ordonnancer, exécuter les événements, produire des snapshots cohérents, et s'arrêter sur des critères"
-  // Ressources partagées et contention (files, préemption, déblocage).
-  subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de préemption et de déblocage, ressources renouvelables ou non renouvelables"
-  // Pilotage de l'exécution et génération des réplications.
-  subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, mettre en pause, déplacer, avancer au bout, revenir au début) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et définir les réplications d'une simulation pour l'étude statistique — leur exécution étant confiée au moteur d'auto-opti"
-  // Entités vivant dans l'état, avec cycle de vie.
-  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré à deux états (vivant, détruit — créé = vivant, pas d'état distinct) : naissance à une date, évolution, destruction (dispose), erreurs par entité"
-  // Préparer l'état pour le rendu et la trace de vérification humaine.
-  subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin ; filtrage par prédicat de l'état, des événements, des ressources, des entités et des causes d'arrêt ; sélection des snapshots distincts (qui diffèrent sur l'état filtré) ; deltas entre états (via editscript) ; le noyau reste indépendant du rendu"
-  // Prédicats composables, servant aux conditions et aux critères d'arrêt.
-  subdomain PredicatsDuModele generic :: "Un langage de requête : un prédicat s'écrit comme un vecteur [:mot-clé params…], traduit en fonction par un registre extensible, et rend vrai, faux ou nil ; sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle"
-  // Gammes industrielles, rapatriées d'auto-opti.
-  subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires) et les exécuter via une interface qui répond : quelle gamme, quelle prochaine opération, quelle durée (en tirant la variable aléatoire au besoin, aléa encapsulé) ; rapatriées d'auto-opti, à réintégrer"
+  // NOTE: classification reprise de l'ancien spécif, à reconfirmer pour le nouveau moteur — evidence: src/cljc/auto_sim/engine/{discrete_event,event_ordering,stopping_criteria,middleware}.cljc
+  subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements instantanés, datés par tranche entière : ordonner, exécuter, documenter les cas limites, s'arrêter sur des critères"
+  // NOTE: classification reprise de l'ancien spécif, à reconfirmer — evidence: src/cljc/auto_sim/engine/rc/**
+  subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de déblocage et de préemption"
+  // NOTE: classification reprise de l'ancien spécif, à reconfirmer — evidence: src/cljc/auto_sim/engine/entity.cljc
+  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie daté (créée, vivante, détruite) et des erreurs par entité"
+  // NOTE: classification to confirm — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_opti/routings.cljc (deux représentations des gammes)
+  subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires), les faire suivre par les entités et les exécuter sur des machines"
+  // NOTE: classification to confirm — evidence: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/**
+  subdomain RenduEtAnimation supporting :: "Montrer une simulation dans le navigateur : barre de contrôle d'itération, sélecteur de temps, vitesse, animation des trajectoires, canevas d'éléments de rendu, graphiques"
+  // NOTE: classification reprise de l'ancien spécif ; aucun code dans le nouveau moteur (à construire, #39/#40)
+  subdomain Replications supporting :: "Définir les réplications d'une simulation (graines paresseuses, arrêt libre) pour l'étude statistique ; exécution confiée au moteur d'auto-opti — à construire"
+  // NOTE: classification reprise de l'ancien spécif ; aucun code (à construire, tb-var d'auto-opti)
+  subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation (passages, longueur de file pondérée, occupation) sur les tb-var d'auto-opti — à construire"
+  // NOTE: classification reprise de l'ancien spécif ; préoccupation TRANSVERSE, sans module : déterminisme à graine fixée, causes d'arrêt documentées, erreurs par entité, démos-tests
+  subdomain VerificationEtValidation supporting :: "Éprouver un modèle : sorties connues pour entrées connues, propriétés et bornes ; le client assemble la démarche à partir des briques existantes"
 
-  // Statistiques en ligne : accumulateurs temporels consommés par d'autres mécanismes.
-  subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation sans rejouer l'historique : compteurs de passages, longueur de file pondérée par le temps, taux d'occupation. Calculés à la volée et consommés par d'autres mécanismes (ressources notamment), pas directement par l'utilisateur final ; à construire, à rapprocher des variables temporelles (tb-var) d'auto-opti"
-
-  // Vérification et validation du modèle : préoccupation TRANSVERSE, sans module dédié.
-  // Ce qu'on vérifie/valide dépend trop du modèle pour une interface générique « vérifier »/« valider ».
-  // Auto-sim, bibliothèque, ne fournit pas de démarche : il fournit les BRIQUES qui la rendent possible.
-  subdomain VerificationEtValidation supporting :: "Éprouver un modèle : vérifier que sa mécanique produit les sorties connues pour des entrées connues (le comment), et valider qu'il sert l'intention en observant des propriétés et des bornes sous transformation des entrées, réplications et visualisation. Préoccupation TRANSVERSE, sans module ni interface dédiés : la démarche est au client, qui l'assemble à partir des briques existantes — exécution déterministe à graine fixée et rejeu (Pilotage), réplications et leur agrégation (Pilotage), prédicats pour exprimer bornes et propriétés (Predicats), trace filtrable (RepresentationEtTrace)"
-
-  context AutoSim (sim) :: "La bibliothèque auto-sim : un artefact deps.edn, cljc, exécutée dans le processus de l'utilisateur sur la JVM comme en JavaScript. Les clés sont qualifiées par sous-contexte (auto-sim.simulation-engine, auto-sim.rc, …) ; l'aléa et les lois sont injectés depuis auto-opti par un port" {
-    models SimulationAEvenementsDiscrets, RessourcesEtConsommateurs, PilotageEtExecution, EntitesDuModele, RepresentationEtTrace, PredicatsDuModele, Gammes, StatistiquesEnLigne, VerificationEtValidation
+  context AutoSim (sim) :: "La bibliothèque auto-sim : un artefact deps.edn, cljc + cljs, exécuté dans le processus de l'utilisateur sur la JVM comme en JavaScript. Clés de données qualifiées :auto-sim/* ; l'aléa et les lois viennent d'auto-opti (auto-opti.proba-dist, auto-opti.prng), appelé directement" {
+    requirements-source "auto_sim.sysreq"
+    models SimulationAEvenementsDiscrets, RessourcesEtConsommateurs, EntitesDuModele, Gammes, RenduEtAnimation, Replications, StatistiquesEnLigne, VerificationEtValidation
 
     // #########################################################################
-    // Moteur de simulation à événements discrets
+    // Moteur à événements discrets [auto-sim.engine.discrete-event]
     // #########################################################################
-    module Simulation :: "Moteur de simulation à événements discrets : modèle, événements, ordonnanceur, snapshots, arrêt [auto-sim.simulation-engine]" {
+    module MoteurAEvenementsDiscrets :: "Ordonnanceur : exécute les événements futurs d'un modèle, dans l'ordre du trieur, jusqu'à une cause d'arrêt [auto-sim.engine.discrete-event]" {
       exposes { FaireTournerLaSimulation }
-      requires { AleaEtLois }
+      // Le trieur arrive par ::sim/sorter, fourni par le client : pas de require d'event-ordering (discrete_event.cljc:ns).
+      depends on { CriteresDArret }
 
-      // source: src/cljc/auto_sim/simulation_engine.cljc, simulation_engine/impl/model.cljc
-      api interface FaireTournerLaSimulation :: "Ce que l'utilisateur appelle pour construire un modèle et le faire tourner" {
-        exposes ModeleDeSimulation.construire
-        exposes ModeleDeSimulation.valider
-        exposes Ordonnanceur.avancer
-        exposes AnnuaireDesEvenements.enregistrer
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (fonctions publiques)
+      api interface FaireTournerLaSimulation :: "Ce que le client appelle pour préparer un modèle et le faire tourner" {
+        exposes Ordonnanceur.instantaneInitial
+        exposes Ordonnanceur.continuer
+        exposes Ordonnanceur.executer
+        exposes Ordonnanceur.executerJusquALaTranche
+        exposes Ordonnanceur.executerJusquALIteration
+        exposes Ordonnanceur.effacerDefinitionDArret
+        exposes Ordonnanceur.effacerCausesDArret
       }
 
-      // source: src/cljc/auto_opti (port) — l'aléa et les lois viennent d'auto-opti
-      spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : tirer de l'aléa reproductible et des lois, injecté par un port" {
-        describes AutoOpti
-        tirer(generateur: Generateur) : decimal
-        tirerLoi(loi: LoiDeProbabilite) : decimal
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot, continue*)
+      enum CauseDArretDuMoteur :: "Cas limites documentés par l'ordonnanceur comme causes d'arrêt, jamais comme exceptions [::sim/id d'une cause]" {
+        noFutureEvents :: "Plus d'événement futur à exécuter ; le snapshot n'est pas modifié [::sim/no-future-events]"
+        causalityBroken :: "L'événement suivant est daté avant la tranche courante ; il passe dans les événements passés sans être exécuté [::sim/causality-broken]"
+        executionNotFound :: "Aucune exécution dans l'annuaire pour le type de l'événement ; il passe dans les événements passés sans être exécuté [::sim/execution-not-found]"
+        failedEventExecution :: "L'exécution de l'événement a levé une exception, rattrapée [::sim/failed-event-execution]"
+        errorHappens :: "L'exécution de l'événement a rendu des ::sim/errors ; leur documentation revient au concepteur de l'événement [::sim/error-happens]"
+        missingSorter :: "Le modèle n'a pas de trieur (fonction) ; rien n'est exécuté [::sim/missing-sorter]"
       }
 
-      // source: src/cljc/auto_sim/simulation_engine/impl/stopping_definition/registry.cljc
-      enum DefinitionDArret :: "Définitions d'arrêt de l'annuaire par défaut [stopping-definition]" {
-        iterationNth :: "S'arrêter à la n-ième itération [iteration-nth]"
-        now :: "S'arrêter à la date courante [now]"
-        bucket :: "S'arrêter sur une tranche de temps [bucket]"
-        stateContains :: "S'arrêter quand l'état contient un motif donné [state-contains]"
-      }
-
-      // source: src/cljc/auto_sim/simulation_engine/impl/middleware/registry.cljc
-      enum Middleware :: "Middlewares de l'annuaire par défaut, branchés autour de l'exécution [middleware]" {
-        validationDeRequete :: "Valide la requête avant exécution [request-validation]"
-        validationDeReponse :: "Valide la réponse après exécution [response-validation]"
-        renduDEtat :: "Rend/projette l'état [state-rendering]"
-        tapping :: "Observe sans modifier (tap) [tapping]"
-      }
-
-      // source: src/cljc/auto_sim/simulation_engine/impl/built_in_sd/registry.cljc
-      enum DocumentStandard :: "Cas limites documentés par l'ordonnanceur [built-in standard documents]" {
-        causaliteRompue :: "Un événement voudrait se placer dans le passé [causality-broken]"
-        executionIntrouvable :: "Aucune exécution pour le type d'événement [execution-not-found]"
-        echecDExecution :: "L'exécution d'un événement a échoué [failed-event-execution]"
-        plusDEvenementsFuturs :: "Il n'y a plus d'événement futur à exécuter [no-future-events]"
-      }
-
-      // source: src/cljc/auto_sim/simulation_engine/impl/model.cljc
-      value ModeleDeSimulation :: "Tout ce qu'il faut pour faire tourner une simulation [model]" {
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc, entity.cljc (::sim/type, ::sim/bucket, ::sim/entity-id)
+      value Evenement :: "Un fait instantané à une tranche de temps, dont l'exécution dépend de son type. C'est une DONNÉE : map ouverte, le modèle y ajoute ses propres clés (opération courante, gamme…) [event]" {
         fields {
-          instantaneInitial : Snapshot required :: "Snapshot de départ [initial-snapshot]"
-          middlewares : list<Middleware> ordered :: "Middlewares à exécuter avec le modèle"
-          donneesDuModele : map required :: "Version données du modèle [model-data]"
-          ordre : Ordering required :: "Ordre des événements à date égale [ordering]"
-          annuaire : map required :: "Annuaire des exécutions d'événements [registry]"
-          criteresDArret : list<CritereDArret> :: "Définissent la fin du modèle [stopping-criterias]"
+          type : string required :: "Type de l'événement, clé de l'annuaire des exécutions [::sim/type]"
+          tranche : long required :: "Date de l'événement, une tranche de temps entière [::sim/bucket]"
+          entiteId : uuid optional :: "L'entité qui agit pendant l'événement [::sim/entity-id]"
         }
       }
 
-      // source: src/cljc/auto_sim/simulation_engine/event.cljc
-      value Evenement :: "Un fait indivisible et instantané, à une date, dont l'exécution dépend de son type [event]" {
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns « Events are functions »)
+      value RetourDEvenement :: "Ce que rend l'exécution d'un événement, et ce qu'elle reçoit en entrée : l'état et les événements futurs (sans l'événement courant). Report = re-dater un événement de la liste, annulation = l'en retirer [event-return]" {
         fields {
-          type : string required :: "Type d'événement, trouvé dans l'annuaire par priorité [:type]"
-          date : instant required :: "Date de l'événement [:date]"
+          etat : EtatDeSimulation required :: "L'état mis à jour [::sim/state]"
+          evenementsFuturs : list<Evenement> required :: "Les événements futurs mis à jour [::sim/future-events]"
+          erreurs : list<ErreurDeSimulation> optional :: "Erreurs documentées par l'événement ; déclenchent la cause error-happens [::sim/errors]"
+          causesDArret : list<CauseDArret> optional :: "Critère d'arrêt atteint, rendu par l'événement lui-même [::sim/stopping-criteria]"
+          entiteCreeeId : uuid optional :: "Entité créée pendant l'événement, pour lui planifier un événement [::sim/entity-id, posé par schedule-entity-every]"
         }
       }
 
-      // La mise à jour d'état faite par un événement est le cœur de la simulation :
-      // modélisée explicitement, pas laissée en commentaire.
-      value EffetsDEvenement :: "Ce que produit l'exécution d'un événement : la mise à jour de l'état et la liste des événements futurs [event execution result]" {
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (initial-snapshot), entity.cljc, rc.cljc
+      value EtatDeSimulation :: "L'état de la simulation : map libre du modèle, où le moteur range les entités et les ressources sous des clés réservées [::sim/state]" {
         fields {
-          majEtat : map required :: "La mise à jour de l'état produite par l'événement [state update]"
-          evenementsFuturs : list<Evenement> ordered :: "La liste des événements futurs après exécution"
-        }
-        // Report et annulation ne sont PAS des effets séparés : reporter = réinsérer l'événement à une
-        // autre date dans la liste ; annuler = le retirer / ne pas le réinsérer. Tout passe par cette liste.
-      }
-
-      // source: src/cljc/auto_sim/simulation_engine/snapshot.cljc
-      value Snapshot :: "Jeu de données cohérent de l'ordonnanceur à une date [snapshot]" {
-        fields {
-          identifiant : string required :: "Identifie le snapshot [id]"
-          date : instant required :: "La date du snapshot"
-          etat : map required :: "L'état de la simulation [state]"
-          evenementsPasses : list<Evenement> ordered :: "Événements passés, triés [past-events]"
-          evenementsFuturs : list<Evenement> ordered :: "Événements futurs, triés [future-events]"
-          iteration : int required :: "Numéro d'itération [iteration]"
+          entites : map<uuid, Entite> optional :: "Les entités par identifiant [::sim/entity]"
+          ressources : map<string, Ressource> optional :: "Les ressources par nom [::sim/resource]"
+          donneesDuModele : MapLibre optional :: "Toute autre clé posée par les exécutions d'événements"
         }
       }
 
-      // Contrat d'exécution d'un type d'événement (handler enregistré par le client dans
-      // l'annuaire) : handler(RequeteDOrdonnanceur) -> EffetsDEvenement. L'ordonnanceur
-      // applique ensuite ces effets au snapshot et produit la ReponseDOrdonnanceur.
-      // source: src/cljc/auto_sim/simulation_engine/request.cljc, response.cljc
-      value RequeteDOrdonnanceur :: "Entrée du handler d'un type d'événement : l'événement courant et le snapshot sur lequel il s'exécute [request]" {
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (on-previous-model, initial-snapshot, continue)
+      // Le code ne distingue pas modèle et snapshot : la même map porte la définition (trieur, annuaire,
+      // définition d'arrêt, données du modèle) et l'avancement (tranche, itération, état, événements).
+      value ModeleDeSimulation :: "Le modèle ET son snapshot courant : une seule map, immuable, rendue à jour par chaque exécution [model / snapshot]" {
         fields {
-          evenementCourant : Evenement required
-          snapshot : Snapshot required
+          tranche : long required :: "Tranche courante, celle du dernier événement exécuté [::sim/bucket]"
+          iteration : int required :: "Numéro d'itération : 1 à l'instant initial, +1 par événement exécuté [::sim/iteration]"
+          etat : EtatDeSimulation required :: "[::sim/state]"
+          evenementsFuturs : list<Evenement> ordered :: "Événements à exécuter, triés par le trieur à chaque itération [::sim/future-events]"
+          evenementsPasses : list<Evenement> ordered :: "Événements consommés, exécutés ou écartés [::sim/past-events]"
+          trieur : Trieur required :: "Ordre total des événements futurs [::sim/sorter]"
+          annuaireDesEvenements : map<string, ExecutionDEvenement> required :: "Seul annuaire du moteur : type d'événement → exécution [::sim/event-registry]"
+          definitionDArret : list<DefinitionDArret> optional :: "Fonctions évaluées avant chaque événement [::sim/stopping-definition]"
+          causesDArret : list<CauseDArret> optional :: "Causes d'arrêt accumulées ; conservées d'un appel à l'autre [::sim/stopping-criteria]"
+          donneesDuModele : MapLibre optional :: "Données propres au modèle (gammes, graine, nombre d'entités…) rangées dans la même map"
         }
       }
-      value ReponseDOrdonnanceur :: "Sortie de l'ordonnanceur : causes d'arrêt et snapshot [response]" {
+
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (maps #::sim{:id :doc …})
+      value CauseDArret :: "Pourquoi la simulation s'est arrêtée : un identifiant et une documentation format + arguments [stopping-criteria]" {
         fields {
-          causesDArret : list<CritereDArret> :: "[stopping-causes]"
-          snapshot : Snapshot required
+          id : string required :: "Une CauseDArretDuMoteur, un CritereDArretFourni ou un id du client [::sim/id]"
+          doc : list<string> required :: "Format puis arguments [::sim/doc]"
+          contexte : MapLibre optional :: "Données utiles : événement, tranches, exception, erreurs… [::sim/context, ::sim/event, ::sim/errors…]"
         }
       }
 
-      value CritereDArret :: "Ce qui termine une simulation : une cause, un critère, une définition [stopping cause/criteria/definition]" {
-        fields { definition : DefinitionDArret required }
-      }
-
-      // source: src/cljc/auto_sim/simulation_engine/ordering.cljc, orderings.cljc
-      value Ordering :: "Ordre d'exécution des événements à égalité de date, choisi dans un annuaire [ordering]" {}
-
-      // Une exécution de simulation a une identité et un cycle de vie, distincte du
-      // modèle (value immuable) : initialisée, avancée pas à pas, puis terminée.
-      entity SimulationEnCours :: "Un déroulé de simulation en cours : son identité, son état de cycle de vie et où elle en est (itération et snapshot courants). Le modèle en est la définition immuable ; cette entité en est l'exécution vivante" {
+      // source: src/cljc/auto_sim/engine/{entity,rc,rc/resource/*,production/machine}.cljc (maps #::sim{:why …})
+      value ErreurDeSimulation :: "Une anomalie documentée comme donnée, sans exception : pourquoi, et le contexte [::sim/errors]" {
         fields {
-          modele : ModeleDeSimulation required :: "La définition qui fait tourner cette simulation"
-          snapshotCourant : Snapshot required :: "Le snapshot atteint à cet instant du déroulé"
-          iterationCourante : int required :: "Où en est le déroulé [iteration]"
-          cycleDeVie : CycleDeVieDeSimulation required :: "Initialisée, en cours, ou terminée"
+          pourquoi : string required :: "Un CodeDErreur [::sim/why]"
+          contexte : MapLibre optional :: "Entité, tranche, ressource, quantité… selon le cas"
         }
       }
-      enum CycleDeVieDeSimulation :: "États du déroulé d'une simulation" {
-        initialisee :: "Construite depuis le snapshot initial, pas encore avancée"
-        enCours :: "Avancée d'au moins une itération, pas encore arrêtée"
-        terminee :: "Arrêtée sur un critère d'arrêt"
-      }
-    }
 
-    // #########################################################################
-    // Entités du modèle
-    // #########################################################################
-    module Entites :: "Entités vivant dans l'état, à cycle de vie géré [auto-sim.entity]" {
-      // source: src/cljc/auto_sim/entity.cljc
-      entity Entite :: "Une partie du modèle qui vit dans l'état, dont le cycle de vie est géré [entity]" {
+      // source: src/cljc/auto_sim/engine/{entity,rc,rc/resource/*}.cljc, production/machine.cljc
+      enum CodeDErreur :: "Les valeurs de ::sim/why produites par le code [::sim/why]" {
+        alreadyCreated :: "Entité créée deux fois [::sim/already-created]"
+        updatingADisposedEntity :: "Mise à jour d'une entité détruite [::sim/updating-a-disposed-entity]"
+        updatingANotCreatedEntity :: "Mise à jour d'une entité jamais créée [::sim/updating-a-not-created-entity]"
+        exceptionDuringUpdate :: "La fonction de mise à jour a levé une exception [::sim/exception-during-update]"
+        disposingANotCreatedEntity :: "Destruction d'une entité jamais créée [::sim/disposing-a-not-created-entity]"
+        alreadyDisposed :: "Entité détruite deux fois [::sim/already-disposed]"
+        newBucketMissing :: "Planification sans tranche [:new-bucket-missing]"
+        noEntityIdToPick :: "Planification sans entité [:no-entity-id-to-pick]"
+        resourceNotFound :: "Ressource inconnue [:resource-not-found]"
+        resourceDontHaveCapacity :: "Libération sur une ressource sans capacité entière positive [:resource-dont-have-capacity]"
+        cantDisposeQuantity :: "Libération de plus que ce qui est consommé [:cant-dispose-quantity]"
+        consumptionMalformed :: "Consommation sans quantité entière positive [:consumption-malformed]"
+        consumptionUuidDoesNotExist :: "Fin d'une consommation inconnue [:consumption-uuid-does-not-exist]"
+        eventMissEntityId :: "Consommation pour un événement sans entité [:event-miss-entity-id]"
+        consumptionQuantityWrong :: "Quantité non entière positive [:consumption-quantity-wrong]"
+        queuingAnEmptyEvent :: "Mise en file d'un événement vide [:queuing-an-empty-event]"
+        currentOperationIsNil :: "Machine sans opération courante [:current-operation-is-nil]"
+        bucketsCantBeCalculated :: "Durée opératoire non numérique ou non positive [:buckets-cant-be-calculated]"
+      }
+
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot)
+      value ExecutionDEvenement :: "Contrat d'exécution d'un type d'événement, fourni par le client dans l'annuaire : (f retour-d-evenement evenement tranche) → RetourDEvenement [event execution]" {
         fields {
-          nom : string required :: "Nom de l'entité [:entity-name]"
-          donnees : map :: "Données de l'entité [entity-data]"
-          creeeLe : instant :: "Date de naissance [::created]"
-          detruiteLe : instant :: "Date de destruction, posée par dispose [::disposed]"
-          cycleDeVie : CycleDeVieDEntite required :: "Vivante ou détruite"
         }
-        // La création d'une entité déjà créée, ou l'évolution d'une entité détruite (cycle de vie
-        // corrompu), documente une erreur ; les erreurs sont retournées par entité, pas comme un état.
-      }
-      enum CycleDeVieDEntite :: "États de vie d'une entité (créée = vivante : pas d'état distinct avant la vie active)" {
-        vivant :: "Vit dans l'état, peut évoluer"
-        detruit :: "Détruite par dispose, ne doit plus évoluer"
-      }
-    }
-
-    // #########################################################################
-    // Ressources et consommateurs
-    // #########################################################################
-    module Ressources :: "Consommateurs saisissant des ressources de capacité limitée, avec files et politiques [auto-sim.rc]" {
-      // source: src/cljc/auto_sim/rc/impl/preemption_policy/registry.cljc
-      enum PolitiqueDePreemption :: "Qui interrompt qui, choisie par annuaire + fabrique [preemption-policy]" {
-        nonPreemptive :: "Défaut : aucune préemption, le job en cours finit avant que le suivant soit servi [no-preemption]"
-        preemptionRedemarrage :: "Interrompt le job en cours et le relance de zéro plus tard (préemption-répétition) [preemptive-repeat]"
-      }
-      // Autre variante classique non implémentée : preemptive-resume (reprise là où le job s'était arrêté).
-      // source: src/cljc/auto_sim/rc/impl/unblocking_policy/registry.cljc
-      enum PolitiqueDeDeblocage :: "Comment la file se débloque, choisie par annuaire + fabrique [unblocking-policy]" {
-        fifo :: "Premier arrivé, premier servi [:FIFO]"
-        lifo :: "Dernier arrivé, premier servi [:LIFO]"
-      }
-
-      // source: src/cljc/auto_sim/rc.cljc, rc/impl/resource.cljc
-      value Ressource :: "Quantité limitée d'items homogènes et indistincts, saisis puis libérés par des entités [resource]" {
-        fields {
-          capacite : int required :: "Quantité totale d'items disponibles [capacity]"
-          renouvelable? : boolean required :: "Renouvelable : rend ses items à la libération ; non renouvelable : se consomme et ne les rend pas"
-          politiqueDePreemption : PolitiqueDePreemption :: "Défaut nonPreemptive"
-          politiqueDeDeblocage : PolitiqueDeDeblocage
+        operations {
+          executer(retour: RetourDEvenement, evenement: Evenement, tranche: long) : RetourDEvenement :: "Reçoit l'état et les événements futurs sans l'événement courant ; rend l'état, les futurs, éventuellement erreurs et causes d'arrêt"
         }
       }
-      // source: src/cljc/auto_sim/rc/impl/resource/queue.cljc
-      value FileDAttente :: "Où patiente un consommateur quand aucun item n'est disponible [queue]" {}
-      // source: src/cljc/auto_sim/rc/impl/resource/consumption.cljc
-      value Consommation :: "La saisie d'items d'une ressource par un consommateur [consumption]" {
+
+      // source: code Clojure (fonctions passées en paramètre)
+      value FonctionClojure :: "Une fonction Clojure fournie par le client, quand le code n'en contraint pas la signature" {
         fields {
-          ressource : Ressource required :: "La ressource dont des items sont saisis"
-          quantite : int required :: "Nombre d'items saisis"
         }
       }
-    }
 
-    // #########################################################################
-    // Pilotage et exécution (réplications)
-    // #########################################################################
-    module Pilotage :: "Piloter la simulation et calculer/stocker ses réponses ; générer les réplications [auto-sim.control, auto-sim.control.computation]" {
-      exposes { PiloterLaSimulation }
-
-      // source: src/cljc/auto_sim/control.cljc
-      api interface PiloterLaSimulation :: "API de plus haut niveau : un pointeur sur une itération qu'on déplace" {
-        exposes EtatDeControle.jouer          // play!
-        exposes EtatDeControle.mettreEnPause  // pause!
-        exposes EtatDeControle.deplacer       // move-x! (va à l'itération x)
-        exposes EtatDeControle.avancerRapide  // fast-forward! (jusqu'à l'arrêt)
-        exposes EtatDeControle.rembobiner     // rewind! (retour au début)
-        // Pas de next! : on déplace un pointeur, on n'itère pas pas-à-pas en aveugle.
-      }
-
-      // source: src/cljc/auto_sim/control/computation.cljc (defprotocol Computation)
-      spi interface Computation :: "Exécution/stockage de l'ordonnanceur, pour répondre aux questions utiles au rendu" {
-        describes ComputationDirecte, ComputationParBlocs
-        reponseDOrdonnanceur(criteresDArret: list<CritereDArret>, iteration: int) : ReponseDOrdonnanceur
-        criteresDArret() : list<CritereDArret>
-      }
-
-      // source: src/cljc/auto_sim/control/computation/impl/{direct,chunk}.cljc
-      enum ImplementationDeComputation :: "Comment l'exécution est calculée et stockée [computation registry]" {
-        directe :: "Implémentation naïve [direct]"
-        parBlocs :: "Charge un bloc de réponses à l'avance [chunk]"
-      }
-
-      // source: src/cljc/auto_sim/control.cljc
-      value EtatDeControle :: "Un atome qui pointe une itération et porte l'information de rendu ; jouer/pause/déplacer/avance-rapide/rembobiner [control state]" {}
-
-      // Mécanisme de réplications : rejouer la simulation (variation de graine, le cas échéant des données),
-      // au-dessus des briques de computation. À positionner précisément dans le démonstrateur Monte-Carlo (hephaistox#35).
-      value Replication :: "Une étude répliquée d'une même simulation (même modèle, graine changée par réplication), pour l'étude statistique — s'appuie sur computation ; exécution déléguée à auto-opti" {
+      // NOTE: map Clojure quelconque, non contrainte par le moteur
+      value MapLibre :: "Map Clojure ouverte, que le moteur transporte sans l'interpréter" {
         fields {
-          modele : ModeleDeSimulation required :: "Le modèle rejoué à chaque réplication"
-          graines : list required :: "Séquence PARESSEUSE de graines, une par réplication, consommée au besoin ; graines fournies par auto-opti (seeds-by-address, REQ-GRA). Pas de nombre de réplications figé d'avance"
-          conditionDArret : fn required :: "Règle LIBRE fournie par le client, évaluée sur les résultats déjà obtenus, qui décide s'il faut tirer une graine de plus"
-        }
-        // L'arrêt des réplications est libre : un nombre fixe, la variance d'un indicateur sous un seuil,
-        // ou toute autre règle du client. Rien n'est écrit en dur ; la consommation paresseuse des graines
-        // doit permettre de n'en tirer que le nombre nécessaire. Exécution confiée au moteur d'auto-opti
-        // (REQ-EXE-002) ; la vue par réplication est laissée à la charge du client (bibliothèque, pas framework).
-      }
-    }
-
-    // #########################################################################
-    // Représentation et trace (pour le rendu, hors du rendu lui-même)
-    // #########################################################################
-    module RepresentationEtTrace :: "Réduire l'état/snapshot à ce qu'on veut montrer ou tracer [auto-sim.transformation, transformation.delta, simulation-engine.snapshot]" {
-      exposes { FiltrerLEtat, TracerLesChangements, FiltrerLaTrace }
-
-      // Principe BIBLIOTHÈQUE : la trace complète est le défaut ; auto-sim ne filtre JAMAIS de
-      // lui-même. Il fournit des filtres que l'utilisateur applique explicitement s'il le veut.
-      api interface FiltrerLaTrace :: "Filtres de trace appliqués à la demande de l'utilisateur ; la trace complète reste le défaut" {
-        snapshotsDistincts(trace: list<Snapshot>, predicat: Predicat) : list<Snapshot> // ne garde que les snapshots qui diffèrent sur l'état (éventuellement filtré par le prédicat) [keep-snapshots-state]
-      }
-
-      // L'état et le snapshot COMPLETS restent dans le module Simulation. Ici on produit l'état
-      // FILTRÉ, qui relève de la représentation (UI, graphique ou textuelle). Le filtrage est
-      // une opération de l'API ; la value ne porte que des données (même découpage valeur/API
-      // que le reste du domain).
-      api interface FiltrerLEtat :: "Produire un état filtré (VueDEtat) à partir d'un snapshot complet, par prédicat ou sous chemin" {
-        filtrer(snapshot: Snapshot, predicat: Predicat) : VueDEtat
-        projeter(snapshot: Snapshot, chemin: path) : VueDEtat
-      }
-
-      // source: src/cljc/auto_sim/transformation.cljc
-      value VueDEtat :: "L'état FILTRÉ (distinct de l'état complet) : ce qu'on veut montrer ou tracer, côté représentation. Données seulement [transformation]" {
-        fields {
-          etatFiltre : map required :: "L'état réduit à ce qu'on montre"
-          evenementsFiltres : list<Evenement> ordered :: "Les événements retenus"
-          date : instant required :: "Date du snapshot d'origine"
-          iteration : int required :: "Itération du snapshot d'origine"
         }
       }
-      // Le delta n'est PAS un mécanisme de rendu : une UI (React) recalcule le rendu depuis l'état
-      // complet de façon idempotente et gère elle-même sa mise à jour minimale. Le delta sert à la
-      // TRACE : voir ce qui a changé d'un snapshot au suivant sans relire tout l'état.
-      api interface TracerLesChangements :: "Calculer, pour la trace, la différence entre les états complets de deux snapshots" {
-        delta(snapshotAvant: Snapshot, snapshotApres: Snapshot) : DeltaDEtat
+
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc
+      domain service Ordonnanceur :: "Fait avancer un ModeleDeSimulation événement par événement [auto-sim.engine.discrete-event]" {
+        operations {
+          instantaneInitial(modele: ModeleDeSimulation, tranche: long, etat: EtatDeSimulation, evenementsFuturs: list<Evenement>) : ModeleDeSimulation :: "Pose le point de départ : tranche donnée, itération 1, état (vide → {}), événements futurs en vecteur, aucun événement passé [initial-snapshot]" {
+            safe
+            // NOTE: la docstring annonce aussi un id 1, que le code ne pose pas (déduit).
+          }
+          continuer(modele: ModeleDeSimulation) : ModeleDeSimulation :: "Exécute jusqu'à une cause d'arrêt et rend le dernier snapshot avec ses causes d'arrêt [continue]" {
+            safe
+            // source: discrete_event.cljc continue* — itération 0 par défaut ; sans trieur (fonction) : cause missing-sorter, rien n'est exécuté.
+            // Les causes d'arrêt s'ACCUMULENT et la définition d'arrêt reste dans le modèle : continuer un modèle
+            // arrêté s'arrête de nouveau aussitôt, d'où effacerDefinitionDArret / effacerCausesDArret.
+          }
+          executer(modele: ModeleDeSimulation) : ModeleDeSimulation :: "Démarre un modèle : complète tranche 0, événements futurs, itération 1, état {} et événements passés absents, puis continue [run]" {
+            safe
+          }
+          executerJusquALaTranche(modele: ModeleDeSimulation, tranche: long) : ModeleDeSimulation :: "Ajoute le critère d'arrêt à la tranche puis continue [run-to]" {
+            safe
+            // source: test/unit/cljc/auto_sim/engine/discrete_event_test.cljc run-to-test — le critère est évalué sur
+            // la tranche du DERNIER événement exécuté : l'arrêt a lieu APRÈS le premier événement dont la tranche
+            // atteint ou dépasse la tranche demandée (run-to 25 s'arrête à la tranche 30).
+          }
+          executerJusquALIteration(modele: ModeleDeSimulation, iteration: int) : ModeleDeSimulation :: "Ajoute le critère d'arrêt à l'itération puis continue [run-iteration]" {
+            safe
+          }
+          effacerDefinitionDArret(modele: ModeleDeSimulation) : ModeleDeSimulation :: "Retire toutes les fonctions d'arrêt du modèle [clear-stopping-definition]" {
+            safe
+          }
+          effacerCausesDArret(modele: ModeleDeSimulation) : ModeleDeSimulation :: "Retire les causes d'arrêt accumulées [clear-stopping-criteria]" {
+            safe
+          }
+          derouler(modele: ModeleDeSimulation, trieur: Trieur, definitionDArret: list<DefinitionDArret>, annuaire: map<string, ExecutionDEvenement>) : ModeleDeSimulation :: "La boucle de l'ordonnanceur [run-snapshot]" {
+            safe
+            // source: discrete_event.cljc run-snapshot — à chaque tour, les événements futurs sont triés, puis dans l'ordre :
+            //  1. plus d'événement futur → cause noFutureEvents, snapshot inchangé ;
+            //  2. la définition d'arrêt, évaluée sur le snapshot courant, rend des causes → arrêt avant l'événement ;
+            //  3. pas d'exécution (fonction) pour le type → cause executionNotFound, l'événement passe en passé ;
+            //  4. tranche de l'événement < tranche courante → cause causalityBroken, l'événement passe en passé ;
+            //  5. sinon l'exécution est appelée avec {état, futurs sans l'événement}, l'événement et sa tranche ;
+            //     exception → cause failedEventExecution ; causes d'arrêt rendues → arrêt ; erreurs rendues → cause
+            //     errorHappens ; sinon la tranche devient celle de l'événement, l'itération +1, et on boucle.
+            // UNCLEAR: quand un événement rend à la fois des causes d'arrêt et des erreurs, les erreurs ne sont pas
+            // reportées dans les causes (new-model-fn nil) — perte silencieuse ou choix ? (déduit, aucun test)
+          }
+        }
       }
-      // source: src/cljc/auto_sim/transformation/delta.cljc
-      value DeltaDEtat :: "Différence entre les états complets de deux snapshots, pour la trace/vérification — pas pour le rendu. Données seulement [delta]" {
+
+      // source: src/cljc/auto_sim/engine/discrete_event.cljc (aucun port : appel direct d'auto-opti par les démos et routings)
+      spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible. Aujourd'hui appelé en direct (auto-opti.proba-dist, auto-opti.prng) ; la façade auto-sim.alea est à construire (#38)" meta { aConstruire = true issue = "#38" } {
+        describes ProbaDistAutoOpti
+        distribution(parametres: MapLibre) : LoiDeProbabilite :: "Construit une loi (:dstb-name, :prng ou :seed, paramètres) [auto-opti.proba-dist/distribution]"
+        tirer(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/draw]"
+        resoudre(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/resolve]"
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc, test/demo/cljc/auto_sim/*.cljc (require auto-opti.proba-dist, auto-opti.prng)
+      infrastructure service ProbaDistAutoOpti :: "Les lois et générateurs d'auto-opti, consommés tels quels" {
+        described-by AleaEtLois
+        operations {
+          distribution(parametres: MapLibre) : LoiDeProbabilite
+          tirer(loi: LoiDeProbabilite) : decimal
+          resoudre(loi: LoiDeProbabilite) : decimal
+        }
+      }
+
+      // source: auto-opti (type externe)
+      value LoiDeProbabilite :: "Une loi d'auto-opti (constante, catégorielle, uniforme, normale…), opaque pour auto-sim" {
         fields {
-          iterationAvant : int required :: "Itération du snapshot d'avant"
-          iterationApres : int required :: "Itération du snapshot d'après"
-          operations : editscript required :: "Opérations de différence entre les deux états complets (via editscript)"
         }
       }
     }
 
     // #########################################################################
-    // Prédicats
+    // Ordre des événements [auto-sim.engine.event-ordering]
     // #########################################################################
-    module Predicats :: "Langage de requête : un prédicat s'écrit [:mot-clé params…], traduit en fonction par un registre extensible ; sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle [auto-sim.predicates]" {
-      exposes { TraduireLaRequete }
+    module OrdreDesEvenements :: "Ordre total et répétable des événements futurs, départageant les simultanés : des comparateurs composés en un trieur [auto-sim.engine.event-ordering]" {
+      exposes { OrdonnerLesEvenements }
 
-      // source: src/cljc/auto_sim/predicates.cljc
-      api interface TraduireLaRequete :: "Traduire une requête en fonction, et l'appliquer à une donnée" {
-        predicatVersFonction(predicat: Predicat) : fn        // predicate-lang->predicate-fn
-        appliquerRequete(predicat: Predicat, cible: map) : bool // apply-query ; rend vrai, faux ou nil (nil = comparaison impossible)
+      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      api interface OrdonnerLesEvenements :: "Construire le trieur du modèle" {
+        exposes FabriqueDOrdres.parChamp
+        exposes FabriqueDOrdres.parTypes
+        exposes FabriqueDOrdres.parHash
+        exposes FabriqueDOrdres.trieur
       }
 
-      // source: src/cljc/auto_sim/predicates.cljc, predicates/{equality,composed}_predicates.cljc
-      value Predicat :: "Une expression de requête : un vecteur [:mot-clé params…], traduit par le registre ; rend vrai, faux ou nil [predicate]" {
+      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      value Comparateur :: "Fonction (e1, e2) → entier négatif, nul ou positif [order-fn]" {
         fields {
-          motCle : keyword required :: "Mot-clé de tête, cherché dans le registre"
-          params : list :: "Paramètres qui suivent ; peuvent contenir d'autres Predicat (requêtes composées comme [:and […] […]])"
+        }
+        operations {
+          comparer(e1: Evenement, e2: Evenement) : int
         }
       }
 
-      // Chaque mot-clé du registre pointe une entrée ; le client enrichit le registre.
-      value EntreeDeRegistre :: "Ce qu'un mot-clé associe dans le registre des requêtes [registry-value]" {
+      // source: src/cljc/auto_sim/engine/event_ordering.cljc (sorter)
+      value Trieur :: "Fonction qui trie une liste d'événements selon des comparateurs appliqués dans l'ordre, le suivant départageant les égalités du précédent [sorter]" {
         fields {
-          predFn : fn required :: "Fonction-prédicat : la cible satisfait-elle la requête [:pred-fn]"
-          validationFn : fn :: "Valide la requête elle-même (optionnel) [:validation-fn]"
-          doc : string :: "Documentation du mot-clé (optionnel) [:doc]"
+          comparateurs : list<Comparateur> ordered required :: "[order-fns]"
+        }
+        operations {
+          trier(evenements: list<Evenement>) : list<Evenement>
         }
       }
 
-      // source: src/cljc/auto_sim/predicates/equality_predicates.cljc
-      enum MotCleDEgalite :: "Mots-clés d'égalité du registre par défaut" {
-        is :: "[is?]"
-        oneOf :: "[one-of?]"
-        isEmpty :: "[is-empty?]"
-        contient :: "[contains?]"
-        startsWith :: "[starts-with?]"
-        endsWith :: "[ends-with?]"
-        estVrai :: "[true?]"
-        estFaux :: "[false?]"
-        sup :: "[>]"
-        inf :: "[<]"
-        supEgal :: "[>=]"
-        infEgal :: "[<=]"
+      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      enum OrdreFourni :: "Comparateurs fournis par la bibliothèque" {
+        fields :: "Par valeur d'un champ (typiquement ::sim/bucket) ; une valeur absente passe après tout [fields]"
+        types :: "Par position du type dans une liste de priorités ; type absent de la liste : indexOf -1, donc AVANT les types connus [types]"
+        hashes :: "Par hash de l'événement — dépend de la plateforme (clj/cljs) [hashes]"
       }
-      // source: src/cljc/auto_sim/predicates/composed_predicates.cljc
-      enum MotCleCompose :: "Mots-clés de composition — leurs params sont d'autres Predicat" {
-        non :: "[not]"
-        et :: "[and]"
-        ou :: "[or]"
+
+      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      domain service FabriqueDOrdres :: "Fabrique les comparateurs et le trieur" {
+        operations {
+          parChamp(champ: string) : Comparateur :: "[fields]" {
+            safe
+          }
+          parTypes(prioritesDeTypes: list<string>) : Comparateur :: "Priorité la plus haute en tête de liste [types]" {
+            safe
+          }
+          parHash() : Comparateur :: "[hashes]" {
+            safe
+          }
+          trieur(comparateurs: list<Comparateur>) : Trieur :: "[sorter]" {
+            safe
+          }
+        }
       }
     }
 
     // #########################################################################
-    // Gammes (rapatriées d'auto-opti — à réintégrer)
+    // Critères d'arrêt [auto-sim.engine.stopping-criteria]
     // #########################################################################
-    module Gammes :: "Suites ordonnées d'opérations sur des machines [auto-sim.routings — namespace auto-opti.routings à renommer]" {
-      depends on { Alea }
-      exposes { ExecuterLesGammes }
+    module CriteresDArret :: "Quand la simulation doit s'arrêter : des fonctions ajoutées à la définition d'arrêt du modèle, évaluées avant chaque événement [auto-sim.engine.stopping-criteria]" {
+      exposes { DefinirLArret }
 
-      // ValeurAleatoire (entier constant ou paramètres d'une loi) n'est PAS définie ici : c'est une
-      // notion d'auto-opti, importée via le port Alea. À poser dans le spécif d'auto-opti.
-      // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc
-      value OperationDeGamme :: "Une étape d'une gamme : une machine et une durée opératoire [:m, :pt]" {
-        fields {
-          machine : string required
-          dureeOperatoire : ValeurAleatoire required :: "Entier constant ou paramètres d'une loi (type d'auto-opti)"
-        }
+      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc (Public API)
+      api interface DefinirLArret :: "Ajouter des critères d'arrêt à un modèle, et les évaluer" {
+        exposes FabriqueDeCriteresDArret.arreterMaintenant
+        exposes FabriqueDeCriteresDArret.arreterALaTranche
+        exposes FabriqueDeCriteresDArret.arreterALIteration
+        exposes FabriqueDeCriteresDArret.arreterSiLEtatContient
+        exposes FabriqueDeCriteresDArret.evaluer
       }
-      value Gamme :: "Suite ordonnée d'opérations, tirée avec une probabilité [route]" {
+
+      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc (stop-*-sd)
+      value DefinitionDArret :: "Fonction snapshot → CauseDArret, ou nil pour continuer [stopping definition]" {
         fields {
-          identifiant : string required
-          probabilite : decimal default("1") :: "Poids de la gamme dans le tirage"
-          operations : list<OperationDeGamme> required ordered
         }
-      }
-      value ModeleDeGammes :: "Les gammes d'un modèle, par identifiant [::opti/routes]" {
-        fields {
-          gammes : map required :: "Les gammes par identifiant"
-          machines : list<string> :: "Les machines citées par les gammes"
+        operations {
+          evaluer(snapshot: ModeleDeSimulation) : CauseDArret
         }
       }
 
-      // Volet exécution : l'aléa (choix de gamme, durées) est encapsulé — tiré via le port Alea —
-      // et répétable à graine fixée.
-      api interface ExecuterLesGammes :: "Répond aux questions d'exécution d'une gamme ; aléa encapsulé et répétable à graine fixée" {
-        choisirGamme(modele: ModeleDeGammes) : Gamme                         // pick-route-id : tirage pondéré par probabilite
-        prochaineOperation(gamme: Gamme, apres: OperationDeGamme) : OperationDeGamme
-        estDerniereOperation?(gamme: Gamme, operation: OperationDeGamme) : boolean
-        dureeDe(operation: OperationDeGamme) : int                            // tire la ValeurAleatoire (constante ou loi)
+      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
+      enum CritereDArretFourni :: "Critères fournis par la bibliothèque, avec l'id de la cause qu'ils rendent" {
+        bucketStopping :: "Tranche du snapshot ≥ tranche demandée, ou l'une des deux absente [::sim/bucket-stopping]"
+        iterationStopping :: "Itération du snapshot ≥ itération demandée, ou l'une des deux absente [::sim/iteration-stopping]"
+        stopNow :: "Toujours [::sim/stop-now]"
+        stateContains :: "L'état a une valeur sous le chemin donné — id qualifié par le namespace stopping-criteria, pas par :auto-sim [::state-contains]"
+      }
+
+      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
+      domain service FabriqueDeCriteresDArret :: "Ajoute une fonction à ::sim/stopping-definition, ou évalue la définition" {
+        operations {
+          arreterMaintenant(modele: ModeleDeSimulation) : ModeleDeSimulation :: "[stop-now]" {
+            safe
+          }
+          arreterALaTranche(modele: ModeleDeSimulation, tranche: long) : ModeleDeSimulation :: "À la tranche demandée ou après [stop-bucket]" {
+            safe
+          }
+          arreterALIteration(modele: ModeleDeSimulation, iteration: int) : ModeleDeSimulation :: "[stop-iteration]" {
+            safe
+          }
+          arreterSiLEtatContient(modele: ModeleDeSimulation, chemin: list<string>) : ModeleDeSimulation :: "[stop-state-contains]" {
+            safe
+          }
+          evaluer(definition: list<DefinitionDArret>, snapshot: ModeleDeSimulation) : list<CauseDArret> :: "Applique chaque fonction et garde les causes non nil [eval]" {
+            safe
+          }
+        }
       }
     }
 
     // #########################################################################
-    // Statistiques en ligne (s'appuie sur les tb-var d'auto-opti — pas de duplication)
+    // Middlewares [auto-sim.engine.middleware]
     // #########################################################################
-    module StatistiquesEnLigne :: "Indicateurs calculés au fil de la simulation en s'appuyant sur les variables temporelles (tb-var) d'auto-opti — PAS de duplication ; n'ajoute que le branchement sur les événements de simulation et les indicateurs propres à la simulation. Consommés par d'autres mécanismes (ressources), pas par l'utilisateur final [auto-sim — à construire]" {
-      depends on { VariablesTemporelles }   // les tb-var d'auto-opti ; les dates de simulation SONT des tranches entières, correspondance directe
-      exposes { SuivreUnIndicateur }
+    module Middlewares :: "Enrober une exécution d'événement d'un comportement transverse (observation, rendu) [auto-sim.engine.middleware]" {
+      exposes { EnroberLesExecutions }
 
-      api interface SuivreUnIndicateur :: "Brancher un indicateur de simulation sur une tb-var et le mettre à jour au fil des événements" {
-        brancher(indicateur: IndicateurDeSimulation) : VariableTemporelle
-        observer(variable: VariableTemporelle, snapshot: Snapshot) : VariableTemporelle // mesure à la tranche courante (= la date du snapshot)
+      // source: src/cljc/auto_sim/engine/middleware.cljc
+      api interface EnroberLesExecutions :: "Composer des middlewares autour d'un handler" {
+        exposes FabriqueDeMiddlewares.observerLaRequete
+        exposes FabriqueDeMiddlewares.observerLaReponse
+        exposes FabriqueDeMiddlewares.rendre
+        exposes FabriqueDeMiddlewares.enrober
       }
 
-      // Les indicateurs propres à la simulation = des tb-var préconfigurées (sémantique + source).
-      enum IndicateurDeSimulation :: "Indicateurs de simulation, exprimés comme des tb-var préconfigurées" {
-        nbPassages           :: "Nombre de passages — tb-var additive"
-        longueurFilePonderee :: "Longueur de file pondérée par le temps — tb-var à sémantique 'derniere'"
-        tauxOccupation       :: "Taux d'occupation d'une ressource — tb-var à sémantique 'derniere'"
+      // source: src/cljc/auto_sim/engine/middleware.cljc
+      // UNCLEAR: le handler enrobé a la signature (current-event state future-events), pas celle de l'annuaire
+      // (event-return event bucket) ; rien ne branche les middlewares sur le moteur (déduit, aucun appel hors tests).
+      value Middleware :: "Fonction handler → handler [middleware]" {
+        fields {
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/middleware.cljc
+      domain service FabriqueDeMiddlewares :: "Middlewares fournis et leur composition" {
+        operations {
+          observerLaRequete(handler: ExecutionDEvenement) : ExecutionDEvenement :: "tap> de l'événement, de l'état et des futurs avant l'appel [wrap-tap-request]" {
+            safe
+          }
+          observerLaReponse(handler: ExecutionDEvenement) : ExecutionDEvenement :: "tap> de la réponse après l'appel [wrap-tap-response]" {
+            safe
+          }
+          rendre(fonctionDeRendu: FonctionClojure, handler: ExecutionDEvenement) : ExecutionDEvenement :: "Appelle la fonction de rendu sur (:state réponse) — clé non qualifiée [wrap-rendering]" {
+            safe
+          }
+          enrober(middlewares: list<Middleware>, handler: ExecutionDEvenement) : ExecutionDEvenement :: "Le dernier middleware de la liste est le plus extérieur [wrap]" {
+            safe
+          }
+        }
+      }
+    }
+
+    // #########################################################################
+    // Entités [auto-sim.engine.entity]
+    // #########################################################################
+    module Entites :: "Entités vivant dans l'état sous ::sim/entity, à cycle de vie daté, et planification d'événements pour elles [auto-sim.engine.entity]" {
+      exposes { FaireVivreLesEntites }
+      depends on { MoteurAEvenementsDiscrets }
+
+      // source: src/cljc/auto_sim/engine/entity.cljc
+      api interface FaireVivreLesEntites :: "Créer, faire évoluer, détruire des entités et leur planifier des événements" {
+        exposes Entite.creer
+        exposes Entite.mettreAJour
+        exposes Entite.detruire
+        exposes Entite.detruireEnGardantLHistorique
+        exposes Entite.etatDeLEntite
+        exposes Entite.statutDeCycleDeVie
+        exposes Entite.estCreee
+        exposes Entite.estVivante
+        exposes Entite.estDetruite
+        exposes Entite.erreursDeLEntite
+        exposes PlanificateurDEntites.creerUneEntiteToutesLes
+        exposes PlanificateurDEntites.planifierPourLaNouvelleEntite
+        exposes PlanificateurDEntites.planifier
+        exposes PlanificateurDEntites.planifierDesEvenements
+        exposes PlanificateurDEntites.puits
+        exposes PlanificateurDEntites.evenementDeCreation
+        exposes PlanificateurDEntites.affecterALEvenement
+        exposes PlanificateurDEntites.copierLEntite
+        exposes PlanificateurDEntites.entitesEnErreur
+      }
+
+      // source: src/cljc/auto_sim/engine/entity.cljc
+      // Une anomalie de cycle de vie n'arrête jamais la simulation : elle est enregistrée dans ::sim/errors de
+      // l'entité (et ne remonte pas en ::sim/errors du retour, donc pas de cause error-happens).
+      entity Entite :: "Une partie du modèle qui vit dans l'état, identifiée par un uuid, dont le cycle de vie est daté [entity]" {
+        identity entiteId : uuid
+        fields {
+          creeeA : long optional :: "Tranche de création [::sim/created]"
+          vivanteA : long optional :: "Tranche de la dernière création ou mise à jour [::sim/living]"
+          detruiteA : long optional :: "Tranche de destruction [::sim/disposed]"
+          etatDeLEntite : MapLibre optional :: "Données de l'entité ; retirées à la destruction sauf avec historique [::sim/entity-state]"
+          erreurs : list<ErreurDeSimulation> optional :: "Anomalies de cycle de vie [::sim/errors]"
+        }
+        operations {
+          creer(tranche: long, nomDEntite: string, donnees: MapLibre) : EtatDeSimulation :: "Pose created = living = tranche et les données ; déjà créée → erreur already-created, l'entité n'est pas modifiée [create]" {
+            unsafe
+            postcondition dejaCreeeDocumentee :: "Créer une entité déjà créée ajoute une erreur" {
+              if state_before.creeeA is defined { isNotEmpty(state_after.erreurs) }
+            }
+            // NOTE: le nom d'entité n'est gardé que dans l'erreur already-created (déduit).
+          }
+          mettreAJour(tranche: long, fonction: FonctionClojure, arguments: list<string>) : EtatDeSimulation :: "Applique (apply f etat-de-l-entite args) et pose living = tranche [update]" {
+            unsafe
+            postcondition detruiteDocumentee :: "Mettre à jour une entité détruite ajoute une erreur, la mise à jour est quand même appliquée" {
+              if state_before.detruiteA is defined { isNotEmpty(state_after.erreurs) }
+            }
+            postcondition creationImplicite :: "Une entité jamais créée est créée implicitement à la tranche, avec une erreur" {
+              if state_before.creeeA is not defined { state_after.creeeA = tranche and isNotEmpty(state_after.erreurs) }
+            }
+            // source: entity.cljc update — une exception de la fonction est rattrapée : erreur exception-during-update, état inchangé.
+          }
+          detruire(tranche: long) : EtatDeSimulation :: "Pose disposed = tranche et retire les données de l'entité [dispose]" {
+            unsafe
+            postcondition destructionImplicite :: "Une entité jamais créée est créée et vivante à la tranche, avec une erreur" {
+              if state_before.creeeA is not defined { state_after.creeeA = tranche and state_after.vivanteA = tranche and isNotEmpty(state_after.erreurs) }
+            }
+            postcondition dejaDetruiteDocumentee :: "Détruire deux fois ajoute une erreur already-disposed" {
+              if state_before.detruiteA is defined { isNotEmpty(state_after.erreurs) }
+            }
+          }
+          detruireEnGardantLHistorique(tranche: long) : EtatDeSimulation :: "Comme detruire, en gardant ::sim/entity-state [dispose-with-history]" {
+            unsafe
+          }
+          etatDeLEntite() : MapLibre :: "[state]" {
+            safe
+          }
+          statutDeCycleDeVie() : MapLibre :: "Les dates created, living, disposed présentes [lifecycle-status]" {
+            safe
+          }
+          estCreee() : long :: "La tranche de création, ou nil [is-created?]" {
+            safe
+          }
+          estVivante() : long :: "La tranche living si l'entité n'est pas détruite, sinon nil [is-living?]" {
+            safe
+          }
+          estDetruite() : long :: "La tranche de destruction, ou nil [is-disposed?]" {
+            safe
+          }
+          erreursDeLEntite() : list<ErreurDeSimulation> :: "[entity-errors]" {
+            safe
+          }
+        }
+        states {
+          machine CycleDeVie :: "Cycle de vie daté : les trois champs created, living, disposed ; « créée = vivante » à la création" {
+            state vivante :: "created et living posés, disposed absent"
+            final detruite :: "disposed posé"
+            [*] --> vivante on creer
+            [*] --> vivante on mettreAJour :: "Création implicite d'une entité jamais créée, avec erreur"
+            vivante --> vivante on mettreAJour
+            vivante --> detruite on detruire
+            vivante --> detruite on detruireEnGardantLHistorique
+            [*] --> detruite on detruire :: "Destruction d'une entité jamais créée : created, living et disposed posés à la même tranche, avec erreur"
+          }
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/entity.cljc (Public API — Schedule events, Events)
+      domain service PlanificateurDEntites :: "Planifie des événements pour une entité, dans un RetourDEvenement ; une planification impossible est une erreur du retour, donc une cause error-happens" {
+        operations {
+          creerUneEntiteToutesLes(retour: RetourDEvenement, evenement: Evenement, tranche: long, nomDEntite: string, donnees: MapLibre) : RetourDEvenement :: "Crée une entité (uuid basé sur le temps), pose son id dans le retour et replanifie l'événement à tranche + waiting-time tant que nb-entity < max-nb-entity [schedule-entity-every]" {
+            unsafe
+            Entite.creer(tranche, nomDEntite, donnees)
+          }
+          planifierPourLaNouvelleEntite(retour: RetourDEvenement, evenement: Evenement, tranche: long, nouvelEvenement: Evenement, nouvelleTranche: long) : RetourDEvenement :: "Planifie pour l'entité créée dans ce retour [schedule-new-entity]" {
+            unsafe
+          }
+          planifier(retour: RetourDEvenement, evenement: Evenement, tranche: long, nouvelEvenement: Evenement, nouvelleTranche: long) : RetourDEvenement :: "Planifie pour l'entité de l'événement courant ; sans tranche → new-bucket-missing, sans entité → no-entity-id-to-pick [schedule]" {
+            unsafe
+          }
+          planifierDesEvenements(retour: RetourDEvenement, evenement: Evenement, tranche: long, nouveauxEvenements: list<Evenement>, nouvelleTranche: long) : RetourDEvenement :: "Planifie plusieurs événements pour l'entité de l'événement courant [schedule-events]" {
+            unsafe
+          }
+          puits(retour: RetourDEvenement, evenement: Evenement, tranche: long, retirerLEtat: boolean) : RetourDEvenement :: "Exécution d'événement prête à l'emploi : détruit l'entité de l'événement ; par défaut GARDE l'état de l'entité (retirerLEtat = false) [evt-sink]" {
+            unsafe
+            Entite.detruireEnGardantLHistorique(tranche)
+          }
+          evenementDeCreation(tranche: long, nombre: int, attente: long, type: string) : Evenement :: "L'événement qui crée n entités espacées de attente tranches (nb-entity 0, max-nb-entity n) [create-entities-evt]" {
+            safe
+          }
+          affecterALEvenement(entiteId: uuid, evenement: Evenement) : Evenement :: "[assign-event]" {
+            safe
+          }
+          copierLEntite(source: Evenement, evenement: Evenement) : Evenement :: "[copy-entity-id]" {
+            safe
+          }
+          entitesEnErreur(etat: EtatDeSimulation) : map<uuid, list<ErreurDeSimulation>> :: "Les entités qui ont au moins une erreur [errors]" {
+            safe
+          }
+        }
+      }
+    }
+
+    // #########################################################################
+    // Ressources et consommateurs [auto-sim.engine.rc]
+    // #########################################################################
+    module RessourcesEtConsommateurs :: "Des entités saisissent et libèrent les items d'une ressource de capacité limitée ; à défaut d'items, l'événement attend dans la file [auto-sim.engine.rc, rc.resource, rc.resource.queue, rc.resource.consumption, rc.preemption-policy, rc.unqueueing-policy]" {
+      exposes { PartagerLesRessources }
+      depends on { MoteurAEvenementsDiscrets Entites }
+
+      // source: src/cljc/auto_sim/engine/rc.cljc
+      api interface PartagerLesRessources :: "Ce qu'une exécution d'événement appelle, dans le RetourDEvenement (fonctions (model event bucket …))" {
+        exposes Ressource.definir
+        exposes Ressource.saisir
+        exposes Ressource.liberer
+        exposes Ressource.modifierLaCapacite
+        exposes Ressource.nbConsommes
+        exposes Ressource.nbDisponibles
+        exposes FabriqueDePolitiques.premierArrive
+        exposes FabriqueDePolitiques.dernierArrive
+        exposes FabriqueDePolitiques.sansPreemption
+        exposes FabriqueDePolitiques.comparateurParOrdre
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/resource/queue.cljc
+      value EntreeDeFile :: "Un événement en attente d'items [élément de ::sim/queue]" {
+        fields {
+          evenement : Evenement required :: "L'événement différé, avec l'entité de l'événement qui a saisi [::sim/event]"
+          priorite : string optional :: "[::sim/priority]"
+          quantite : int required min(1) :: "[::sim/consumption-quantity]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/unqueueing_policy.cljc
+      value PolitiqueDeDeblocage :: "Fonction file → [entrée sortie, reste de la file] [unqueueing-policy-fn]" {
+        fields {
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/preemption_policy.cljc
+      value PolitiqueDePreemption :: "Fonction ressource → {:preempts, :resource}, appelée sur baisse de capacité [preemption-policy-fn]" {
+        fields {
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc (compare-by-order)
+      value ComparateurDePriorite :: "Comparateur de priorités : rang dans une liste ordonnée, priorité absente en dernier [priority-comp]" {
+        fields {
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/unqueueing_policy.cljc, preemption_policy.cljc
+      enum PolitiqueFournie :: "Politiques fournies par la bibliothèque, ou attendues" {
+        fifo :: "Premier arrivé, premier servi [fifo]"
+        lifo :: "Dernier arrivé, premier servi [lifo]"
+        noPreemption :: "Aucune préemption sur baisse de capacité [no-preemption]"
+        preemptiveRepeat :: "À construire (#13) : interrompre le job en cours et le relancer de zéro"
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc
+      entity Consommation :: "La saisie de quantité items d'une ressource par une entité, de start à ended [consumption]" {
+        identity consommationId : uuid
+        fields {
+          entiteId : uuid required :: "L'entité qui consomme [::sim/entity-id]"
+          priorite : string optional :: "Sert à choisir les consommations libérées en premier [::sim/priority]"
+          quantite : int required min(1) :: "[::sim/consumption-quantity]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/rc.cljc, rc/resource.cljc
+      aggregate Ressource :: "Quantité limitée d'items homogènes et indistincts, saisis puis libérés par des entités, rangée dans l'état sous son nom [resource]" {
+        identity nom : string
+        fields {
+          capacite : int default(1) :: "Total des items disponibles ; peut évoluer [::sim/capacity]"
+          file : list<EntreeDeFile> ordered :: "Événements bloqués, défaut [] [::sim/queue]"
+          renouvelable : boolean default(true) :: "Stocké, jamais lu : la distinction renouvelable / non renouvelable n'est pas appliquée ; docstring inversée (#43) [::sim/renewable?]"
+        }
+        entities { Consommation }
+        references {
+          consommations : Consommation 0..N :: "Par uuid, défaut {} [::sim/consumption]"
+        }
+        operations {
+          definir(nom: string, ressource: MapLibre) : RetourDEvenement :: "Range la ressource dans l'état, valeurs par défaut posées : capacité 1, consommations {}, file [], renouvelable [define-resource, defaulting-values]" {
+            unsafe
+          }
+          saisir(evenement: Evenement, tranche: long, nom: string, quantite: int, evenementDiffere: Evenement, priorite: string) : RetourDEvenement :: "Assez d'items → une consommation démarre et l'événement différé est planifié à la tranche courante pour l'entité ; sinon il entre en file avec l'entité de l'événement [seize]" {
+            unsafe
+            // source: rc.cljc seize, rc/resource.cljc seize — ressource inconnue : erreur resource-not-found, rien d'autre.
+          }
+          liberer(tranche: long, nom: string, quantite: int, politiqueDeDeblocage: PolitiqueDeDeblocage, comparateur: ComparateurDePriorite) : RetourDEvenement :: "Libère quantite items, consommation par consommation dans l'ordre des priorités, puis tente de débloquer la file [dispose]" {
+            unsafe
+            // source: rc/resource.cljc dispose — la consommation libérée n'est PAS choisie par entité : la première dans
+            // l'ordre des priorités, éventuellement en partie ; la docstring de rc/dispose dit « pour l'entité » (déduit).
+            // Un événement sorti de file DÉMARRE SA CONSOMMATION à la sortie (unqueue-attempts) et est replanifié à la
+            // tranche de la libération (test rc_test dispose-test « at the disposing bucket »).
+          }
+          modifierLaCapacite(evenement: Evenement, tranche: long, nom: string, nouvelleCapacite: int, politiqueDePreemption: PolitiqueDePreemption, politiqueDeDeblocage: PolitiqueDeDeblocage) : RetourDEvenement :: "Hausse : la capacité change et la file est débloquée. Baisse : la politique de préemption est appelée [update-capacity]" {
+            unsafe
+            // source: rc/resource.cljc update-capacity — en baisse, la ressource n'est pas rendue ({:preempts …}), donc
+            // rc/update-capacity ne l'enregistre pas : la baisse de capacité est PERDUE (comportement par défaut, déduit).
+            // UNCLEAR: en hausse, les entrées débloquées sont planifiées enveloppées (EntreeDeFile, pas l'événement) et
+            // pour l'entité de l'événement courant (schedule-events), contrairement à liberer (déduit, aucun test).
+          }
+          libererConsommation(politiqueDeDeblocage: PolitiqueDeDeblocage, consommationId: uuid) : Ressource :: "Termine une consommation précise puis débloque la file ; utilisé par aucune fonction de rc [dispose-consumption-uuid]" {
+            unsafe
+          }
+          nbConsommes() : int :: "Somme des quantités consommées (1 par défaut) [nb-consumed-resources]" {
+            safe
+          }
+          nbDisponibles() : int :: "max(0, capacité − consommés) [nb-available-resources]" {
+            safe
+          }
+          mettreEnFile(evenement: Evenement, quantite: int, priorite: string) : Ressource :: "Ajoute en fin de file ; événement vide ou quantité non entière positive → erreur, file inchangée [queue-event]" {
+            unsafe
+          }
+          sortirDeFile(capaciteDisponible: int, politiqueDeDeblocage: PolitiqueDeDeblocage) : list<EntreeDeFile> :: "Sort les entrées dans l'ordre de la politique tant que leur quantité cumulée tient dans la capacité ; s'arrête à la première qui ne tient pas [unqueue-event]" {
+            unsafe
+          }
+          demarrerConsommation(evenement: Evenement, quantite: int, priorite: string) : Consommation :: "Crée une consommation (uuid basé sur le temps) ; événement sans entité ou quantité invalide → erreur [consumption/start]" {
+            unsafe
+            precondition evenementAvecEntite :: "La consommation est celle d'une entité" {
+              evenement.entiteId is defined
+            } rejects "Consommation impossible : l'événement ne porte pas d'entité"
+            precondition quantitePositive :: "Quantité entière strictement positive" {
+              quantite > 0
+            } rejects "Consommation impossible : quantité non entière positive"
+            // NOTE: le « rejet » est une erreur rendue (event-miss-entity-id, consumption-quantity-wrong), pas une exception.
+          }
+          terminerConsommation(consommationId: uuid) : Ressource :: "Retire la consommation ; inconnue → erreur consumption-uuid-does-not-exist [consumption/ended]" {
+            unsafe
+          }
+          consommationsParPriorite(comparateur: ComparateurDePriorite) : list<Consommation> :: "[consumption-by-priority]" {
+            safe
+          }
+        }
+        invariants {
+          saisieDansLaCapacite :: "Une consommation ne démarre par saisie que si les items disponibles couvrent sa quantité (ne tient plus après une baisse de capacité)" {
+            sum(consommations.quantite) <= capacite
+            enforcement alert
+          }
+        }
+      }
+
+      // source: src/cljc/auto_sim/engine/rc/{unqueueing_policy,preemption_policy}.cljc, rc/resource/consumption.cljc
+      domain service FabriqueDePolitiques :: "Politiques et comparateur fournis" {
+        operations {
+          premierArrive() : PolitiqueDeDeblocage :: "[fifo]" {
+            safe
+          }
+          dernierArrive() : PolitiqueDeDeblocage :: "[lifo]" {
+            safe
+          }
+          sansPreemption() : PolitiqueDePreemption :: "Rend {:preempts [] :resource ressource} [no-preemption]" {
+            safe
+          }
+          comparateurParOrdre(ordre: list<string>) : ComparateurDePriorite :: "[compare-by-order]" {
+            safe
+          }
+        }
+      }
+
+      // source: specs/auto_sim.prd (intention), issue #12 — aucun code
+      value SaisieMultiple :: "Saisir plusieurs ressources d'un coup : toutes (all-of) ou l'une d'elles (any-of) — à construire" meta { aConstruire = true issue = "#12" } {
+        fields {
+          mode : string required :: "all-of ou any-of"
+          ressources : list<string> required
+        }
+      }
+    }
+
+    // #########################################################################
+    // Production : gamme suivie par l'entité, machine [auto-sim.production]
+    // #########################################################################
+    module Production :: "Une entité suit une gamme rangée dans ses propres données, opération par opération, et chaque opération dure sur une machine [auto-sim.production.route, auto-sim.production.machine]" {
+      exposes { FaireSuivreUneGamme }
+      depends on { Entites }
+
+      // source: src/cljc/auto_sim/production/{route,machine}.cljc
+      api interface FaireSuivreUneGamme :: "Ce qu'une exécution d'événement appelle pour faire avancer une entité dans sa gamme" {
+        exposes Route.donneesDEntite
+        exposes Route.gammeRestante
+        exposes Route.operationSuivante
+        exposes Route.operationCourante
+        exposes Route.ajouterLOperationCourante
+        exposes Route.planifier
+        exposes Route.machines
+        exposes Machine.capaciteInfinie
+      }
+
+      // source: src/cljc/auto_sim/production/route.cljc, test/demo/cljc/auto_sim/demo_machine_route.cljc
+      value OperationDeRoute :: "Une étape : une machine et une durée opératoire en tranches (map ouverte) [{:m :pt}]" {
+        fields {
+          machine : string required :: "[:m]"
+          dureeOperatoire : long optional :: "Clé passée à la machine, :pt dans les démos [:pt]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/production/route.cljc (entity-data)
+      value DonneesDeRoute :: "Ce que l'entité porte dans ::sim/entity-state pour suivre sa gamme [route entity data]" {
+        fields {
+          routeId : string required :: "[::sim/route-id]"
+          gammeRestante : list<OperationDeRoute> ordered :: "Opérations restant à faire [::sim/route]"
+          operationCourante : OperationDeRoute optional :: "[::sim/current-operation]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/production/route.cljc
+      domain service Route :: "Lire et faire avancer la gamme de l'entité de l'événement [auto-sim.production.route]" {
+        operations {
+          donneesDEntite(routes: map<string, list<OperationDeRoute>>, routeId: string) : DonneesDeRoute :: "[entity-data]" {
+            safe
+          }
+          gammeRestante(retour: RetourDEvenement, evenement: Evenement) : list<OperationDeRoute> :: "nil si vide : la gamme est terminée [get-route]" {
+            safe
+          }
+          operationSuivante(retour: RetourDEvenement, evenement: Evenement, tranche: long, gamme: list<OperationDeRoute>) : RetourDEvenement :: "La première opération devient courante, la gamme perd sa tête (via Entite.mettreAJour) [next-op]" {
+            unsafe
+            // source: route.cljc next-op — passe par Entite.mettreAJour (assoc ::sim/route, ::sim/current-operation).
+          }
+          operationCourante(retour: RetourDEvenement, evenement: Evenement) : OperationDeRoute :: "[current-operation]" {
+            safe
+          }
+          ajouterLOperationCourante(retour: RetourDEvenement, evenement: Evenement, nouvelEvenement: Evenement) : Evenement :: "Copie route-id et opération courante dans le nouvel événement [add-current-operation]" {
+            safe
+          }
+          planifier(retour: RetourDEvenement, evenement: Evenement, tranche: long, nouvelEvenement: Evenement, nouvelleTranche: long) : RetourDEvenement :: "Planifie pour la même entité, avec l'opération courante [schedule]" {
+            unsafe
+            PlanificateurDEntites.planifier(retour, evenement, tranche, nouvelEvenement, nouvelleTranche)
+          }
+          machines(donneesDuModele: MapLibre) : list<string> :: "Machines distinctes de ::sim/routes (gamme = vecteur d'opérations), non triées [machines]" {
+            safe
+          }
+        }
+      }
+
+      // source: src/cljc/auto_sim/production/machine.cljc
+      domain service Machine :: "Machine à capacité infinie : toute entité y passe aussitôt, pendant la durée de son opération courante [auto-sim.production.machine]" {
+        operations {
+          capaciteInfinie(retour: RetourDEvenement, evenement: Evenement, tranche: long, evenementDiffere: Evenement, cleDeDuree: string) : RetourDEvenement :: "Planifie l'événement différé à tranche + durée ; sans opération courante → current-operation-is-nil ; durée non numérique ou non positive → buckets-cant-be-calculated [infinite-capacity]" {
+            unsafe
+            // source: machine.cljc infinite-capacity — passe par Route.planifier à la tranche + durée de l'opération courante.
+          }
+        }
+      }
+
+      // source: specs/decisions.md D-31, issue #16 — aucun code
+      spi interface OperationsPossibles :: "Port « opérations possibles » : le noyau demande à une gamme quelles opérations l'entité peut faire ensuite ; la séquence fixe d'aujourd'hui (Route) en deviendrait une implémentation — à construire" meta { aConstruire = true issue = "#16" } {
+        describes SequenceFixeDOperations
+        operationsPossibles(entite: Entite) : list<OperationDeRoute>
+      }
+
+      // source: specs/decisions.md D-31 — à construire ; aujourd'hui le rôle est tenu par Route
+      infrastructure service SequenceFixeDOperations :: "Implémentation séquence fixe du port, rangée avec le job shop (auto-js) — à construire" meta { aConstruire = true issue = "#16" } {
+        described-by OperationsPossibles
+        operations {
+          operationsPossibles(entite: Entite) : list<OperationDeRoute>
+        }
+      }
+
+      // source: test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc (données seules : :is/:os, machines alternatives), issues #10/#11
+      value Stock :: "Stock d'entrée (is) ou de sortie (os) d'une opération, en nombre d'emplacements, et choix entre machines alternatives — à construire" meta { aConstruire = true issue = "#10 #11" } {
+        fields {
+          emplacementsEnEntree : int optional :: "[:is]"
+          emplacementsEnSortie : int optional :: "[:os]"
+          machinesAlternatives : list<string> optional :: "[:m vecteur]"
+        }
+      }
+    }
+
+    // #########################################################################
+    // Gammes (seconde représentation, rapatriée d'auto-opti) [auto-opti.routings]
+    // #########################################################################
+    module Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées transformées en lois [auto-opti.routings — namespace d'auto-opti dans ce dépôt]" {
+      exposes { TirerLesGammes }
+      // Aucun namespace du moteur requis (routings.cljc:ns) ; dépend seulement d'auto-opti.proba-dist.
+
+      // source: src/cljc/auto_opti/routings.cljc
+      api interface TirerLesGammes :: "Lister les machines, démarrer un modèle de gammes, tirer une gamme" {
+        exposes FabriqueDeGammes.machines
+        exposes FabriqueDeGammes.demarrer
+        exposes FabriqueDeGammes.tirerUneGamme
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc, test/unit/cljc/auto_opti/routings_test.cljc
+      value OperationDeGamme :: "Une machine et une durée, entier ou loi après démarrage [{:m :pt}]" {
+        fields {
+          machine : string required :: "[:m]"
+          dureeOperatoire : LoiDeProbabilite required :: "Entier ou paramètres de loi ; une loi après démarrage [:pt]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc
+      value Gamme :: "Suite ordonnée d'opérations, pondérée [route]" {
+        fields {
+          routeId : string optional :: "Posé au démarrage [:route-id]"
+          probabilite : decimal default(1) :: "[:probability]"
+          operations : list<OperationDeGamme> ordered required :: "[:operations]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc
+      value ModeleDeGammes :: "Les gammes par identifiant et la loi de choix [::opti/routes, ::opti/route-dstb]" {
+        fields {
+          gammes : map<string, Gamme> required :: "[:auto-opti/routes]"
+          loiDesGammes : LoiDeProbabilite optional :: "Loi catégorielle posée au démarrage [:auto-opti/route-dstb]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc
+      domain service FabriqueDeGammes :: "[auto-opti.routings]" {
+        calls { ProbaDistAutoOpti }
+        operations {
+          machines(modele: ModeleDeGammes) : list<string> :: "Distinctes et triées [machines]" {
+            safe
+          }
+          demarrer(modele: ModeleDeGammes, generateur: MapLibre) : ModeleDeGammes :: "Chaque durée devient une loi ; loi catégorielle de choix, poids = probabilité (1 par défaut), sur le générateur [start]" {
+            safe
+            ProbaDistAutoOpti.distribution(generateur)
+          }
+          tirerUneGamme(modele: ModeleDeGammes) : string :: "Identifiant tiré selon la loi de choix [pick-route-id]" {
+            unsafe
+            precondition modeleDemarre :: "La loi de choix existe" {
+              modele.loiDesGammes is defined
+            } rejects "Tirage impossible : le modèle de gammes n'a pas été démarré"
+            ProbaDistAutoOpti.resoudre(modele.loiDesGammes)
+          }
+        }
+      }
+    }
+
+    // #########################################################################
+    // Rendu web [auto-sim.ui (cljc), auto-sim (cljs)]
+    // #########################################################################
+    module RenduWeb :: "Composants de navigateur (reagent / re-frame) pour montrer une simulation, posés sur le socle auto-web ; ne lisent pas le moteur directement [auto-sim.ui.*, src/cljs/auto_sim/*]" {
+      exposes { MontrerLaSimulation }
+
+      // source: src/cljs/auto_sim/control_bar.cljs, animation.cljs, src/cljc/auto_sim/ui/time_picker.cljc
+      api interface MontrerLaSimulation :: "Événements re-frame et composants proposés à l'application" {
+        exposes BarreDeControle.arreter
+        exposes BarreDeControle.iterationSuivante
+        exposes BarreDeControle.iterationPrecedente
+        exposes BarreDeControle.allerALIteration
+        exposes Animation.demarrer
+        exposes Animation.stopper
+        exposes Animation.iterer
+      }
+
+      // source: src/cljc/auto_sim/ui/time_picker.cljc
+      value SelecteurDeTemps :: "Choisir un temps entre min et max ; sans max, la plage s'étend de 20 % au-delà du temps courant [time-picker]" {
+        fields {
+          minimum : long default(0) :: "[:min]"
+          maximum : long optional :: "Absent : plage dynamique (after-last 1.2) [:max]"
+          temps : long optional :: "[:time]"
+          pas : long default(1) :: "[:step]"
+          pasRapide : long default(10) :: "[:fast-step]"
+        }
+        operations {
+          tempsBorne() : long :: "Temps par défaut au minimum, borné entre min et max [get-time]"
+          changerLeTemps(nouveauTemps: long) : SelecteurDeTemps :: "Pose le temps — sans le borner malgré la docstring [update-time]"
+        }
+      }
+
+      // source: src/cljs/auto_sim/animation.cljs (trajectory)
+      value PointDeTrajectoire :: "Position datée d'un élément de rendu [{:x :y :t}]" {
+        fields {
+          abscisse : decimal required :: "[:x]"
+          ordonnee : decimal required :: "[:y]"
+          temps : decimal optional :: "[:t]"
+        }
+        operations {
+          interpoler(temps: decimal, destination: PointDeTrajectoire) : PointDeTrajectoire :: "Interpolation linéaire, bornée aux extrémités [trajectory]"
+        }
+      }
+
+      // source: src/cljs/auto_sim/canvas.cljs, canvas2.cljs
+      value ElementDeRendu :: "Ce qu'un canevas dessine : une image placée dans un repère, sélectionnable et déplaçable [render-item]" {
+        fields {
+          renderId : string required :: "[render-id]"
+          image : string required :: "URI de l'image [img]"
+          repere : MapLibre optional :: "width, height, x, y [render-items-basis]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/ui/links.cljc
+      enum IconeDeSimulation :: "Icônes SVG fournies [links]" {
+        machine :: "[simulation/machine.svg]"
+        product :: "[simulation/product.svg]"
+        source :: "[simulation/source.svg]"
+        sink :: "[simulation/sink.svg]"
+      }
+
+      // source: src/cljs/auto_sim/control_bar.cljs
+      application service BarreDeControle :: "Un pointeur d'itération dans la base re-frame [::sim/control-bar :iteration] ; boutons retour rapide, retour, lecture, pause, stop, avance, avance rapide" {
+        exposed-by MontrerLaSimulation
+        operations {
+          arreter() : int :: "Retour à l'itération 0 [::sim/stop-iteration]" {
+            unsafe
+          }
+          iterationSuivante(maximum: int) : int :: "+1 tant que < maximum − 1 ; lecture et avance font la même chose [::sim/next-iteration]" {
+            unsafe
+          }
+          iterationPrecedente() : int :: "−1, borné à 0 par le composant [::sim/previous-iteration]" {
+            unsafe
+          }
+          allerALIteration(iteration: int) : int :: "[::sim/set-iteration]" {
+            unsafe
+          }
+          // NOTE: pause, retour rapide et avance rapide n'ont pas d'action (boutons sans on-click).
+        }
+      }
+
+      // source: src/cljs/auto_sim/animation.cljs
+      application service Animation :: "Fait avancer un temps d'animation [::sim/time-picker :animation :time] ; un uuid par démarrage garantit une seule boucle [::sim/animation]" {
+        exposed-by MontrerLaSimulation
+        operations {
+          demarrer(cle: string, intervalle: long) : void :: "[::sim/start]" {
+            unsafe
+          }
+          stopper(cle: string) : void :: "[::sim/stop]" {
+            unsafe
+          }
+          iterer(cle: string, intervalle: long) : void :: "temps = vitesse × (maintenant − départ) / 100, replanifié après intervalle ms [::sim/iterate]" {
+            unsafe
+          }
+        }
+      }
+      // NOTE: canevas (canvas.cljs et canvas2.cljs, deux versions), sauvegarde en local storage (canvas2), graphiques
+      // Chart.js (charts.cljs), fenêtre modale (modal.cljs) et curseur de vitesse (ui/speed.cljc) : présentation pure (infrastructure).
+    }
+
+    // #########################################################################
+    // Réplications — à construire
+    // #########################################################################
+    module Replications :: "Définir l'étude répliquée d'une simulation ; exécution confiée à auto-opti — à construire" meta { aConstruire = true issue = "#39 #40" } {
+      depends on { MoteurAEvenementsDiscrets }
+
+      // source: specs/auto_sim.prd US-010, specs/decisions.md D-21 — aucun code
+      value Replication :: "Même modèle rejoué, une graine par réplication, tant que la règle d'arrêt du client le demande — à construire" meta { aConstruire = true issue = "#39 #40" } {
+        fields {
+          modele : ModeleDeSimulation required
+          graines : list<uuid> required :: "Séquence paresseuse, fournie par auto-opti (graines par adresse)"
+          conditionDArret : FonctionClojure required :: "Règle libre du client sur les résultats déjà obtenus"
+        }
+      }
+    }
+
+    // #########################################################################
+    // Statistiques en ligne — à construire
+    // #########################################################################
+    module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements — à construire" meta { aConstruire = true } {
+      depends on { MoteurAEvenementsDiscrets RessourcesEtConsommateurs }
+
+      // source: specs/decisions.md D-22 — aucun code
+      enum IndicateurDeSimulation :: "Indicateurs attendus, comme tb-var préconfigurées — à construire" {
+        nbPassages :: "Nombre de passages — additive"
+        longueurDeFilePonderee :: "Longueur de file pondérée par le temps"
+        tauxDOccupation :: "Taux d'occupation d'une ressource"
       }
     }
   }
