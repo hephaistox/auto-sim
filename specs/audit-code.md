@@ -43,7 +43,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 | N-15 | Un type absent de la liste de priorités passe **avant** les types connus (`.indexOf` → -1), contre D-15. | moyenne | `engine/event_ordering.cljc:types` | #21 |
 | N-16 | Le départage par **hash** diffère entre clj et cljs, et les **uuid temporels** des entités et des consommations changent d'une exécution à l'autre : deux exécutions à graine égale peuvent diverger, contre D-07. | haute pour la reproductibilité | `engine/event_ordering.cljc:hashes`, `engine/entity.cljc:create-id`, `engine/rc/resource/consumption.cljc` | #21, Q-03 |
 | N-17 | `auto-opti.routings/start` construit les lois des durées (`:pt`) **sans** le générateur passé en paramètre, alors que sa docstring dit le contraire : ces tirages échappent à la graine. | moyenne | `auto_opti/routings.cljc:start` | #37, #40 |
-| N-18 | La démo `three_machines_infinite_stock` tire sa gamme par `rand-nth`, hors graine. | basse | `test/demo/cljc/auto_sim/three_machines_infinite_stock.cljc` | — |
+| N-18 | La démo `three_machines_infinite_stock` tire sa gamme par `rand-nth`, hors graine. | basse | `test/demo/cljc/auto_sim/three_machines_infinite_stock.cljc` | #37 (D-39) |
 
 ## Entités
 
@@ -55,7 +55,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
-| N-20 | Deux représentations des gammes, sans passerelle : `production.route` (séquence dans l'entité, `machines` sur ce format) et `auto-opti.routings` (données et lois, autre format de `machines`). Pas de port « opérations possibles ». | moyenne | `production/route.cljc`, `auto_opti/routings.cljc` | #16, Q-02 |
+| N-20 | Deux représentations des gammes, sans passerelle : `production.route` (séquence dans l'entité, `machines` sur ce format) et `auto-opti.routings` (données et lois, autre format de `machines`). Pas de port « opérations possibles ». | moyenne | `production/route.cljc`, `auto_opti/routings.cljc` | #37 (D-39), #16 |
 | N-21 | `auto-opti.routings` : espace de noms d'auto-opti publié par auto-sim ; docstring « Jobshop data. ». | basse | `auto_opti/routings.cljc` | #37 |
 
 ## Interface et rendu
@@ -91,4 +91,4 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 ## Écarts sans issue
 
-N-04, N-13, N-16 (uuid), N-17, N-18 n'ont pas d'issue dédiée : à rattacher ou à ouvrir à l'étape 3 (#27), après arbitrage. N-07 est rattaché à #20, N-08 à #24, N-02 à #13 et #22 (descriptions mises à jour le 2026-12-16).
+N-04, N-13, N-16 (uuid) n'ont pas d'issue dédiée : à rattacher ou à ouvrir à l'étape 3 (#27), après arbitrage. N-07 est rattaché à #20, N-08 à #24, N-02 à #13 et #22, N-17 et N-18 à #37 (descriptions mises à jour le 2026-12-16).

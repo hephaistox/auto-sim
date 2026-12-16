@@ -58,7 +58,7 @@ renvoient à `hephaistox/auto-sim`.
 |------|----------|--------|--------|
 | D-17 | Cycle de vie d'une entité à deux états métier (vivant, détruit) ; le `::created` du code est un écart assumé. | actée | audit E-06 ; `engine/entity.cljc` (`created`, `living`, `disposed`) |
 | D-18 | Ressources renouvelables (défaut : rend ses items à la libération) ou non renouvelables (consommées). Docstring à corriger maintenant, comportement après la phase 1. | actée, non réalisée | #43 ; `engine/rc.cljc` (docstring inversée), `rc/resource.cljc:defaulting-values` |
-| D-19 | Déblocage FIFO et LIFO ; préemption `no-preemption`, et `preemptive-repeat` après la phase 1 ; `preemptive-resume` hors périmètre. | actée | #13 ; `rc/unqueueing_policy.cljc`, `rc/preemption_policy.cljc` |
+| D-19 | Déblocage FIFO et LIFO ; préemption `no-preemption`, et `preemptive-repeat` après la phase 1 ; `preemptive-resume` hors périmètre : une activité interrompue recommence de zéro ou est abandonnée, jamais reprise avec son temps restant (confirmé le 2026-12-16). | actée | #13 ; `rc/unqueueing_policy.cljc`, `rc/preemption_policy.cljc` |
 | D-23b | Mise à jour d'une entité détruite ou jamais créée : l'erreur est enregistrée **et** l'opération appliquée (création implicite). | actée | #23 ; `engine/entity.cljc:update`, `dispose*` |
 | DD-05 | Une anomalie d'entité ou de ressource est enregistrée comme erreur (`::errors`) sans arrêter la simulation ; seules les erreurs rendues par l'événement lui-même arrêtent (`error-happens`). | déduite | `engine/entity.cljc` ; `engine/rc.cljc` |
 | DD-16 | Un événement sorti de la file démarre sa consommation au moment où il sort : les items lui sont réservés avant son exécution. | déduite (introduite par #52) | `rc/resource.cljc:unqueue-attempts` |
@@ -93,6 +93,7 @@ renvoient à `hephaistox/auto-sim`.
 |------|----------|--------|--------|
 | D-28 | Pas de contrainte CSP à gérer : le bundle est un JS externe servi de la même origine. | actée | commit 03d98d3 |
 | D-29 | La vue d'une réplication network design reste dans le rendu web d'auto-sim. | actée | AC-017-01 |
+| D-38 | Les démonstrateurs sont livrés à la landing par un **jar de ressources** (webjar, `public/demos/…`) publié sur GitHub Packages, que la landing déclare en dépendance et sert depuis le classpath ; pas de copie dans sa target au build. #47 l'emporte sur hephaistox#35. | actée, non réalisée (2026-12-16) | #47 |
 | D-34 | Démonstrateur Monte-Carlo (π) : phase 1, lancé par une commande dédiée sur un serveur de dev local ; la simulation tourne sans visuel, l'affichage la lit. | actée, non réalisée | #47 |
 | DD-19 | Le rendu web est en re-frame + reagent ; les graphiques passent par Chart.js en global (`js/Chart`), non déclaré. | déduite | `src/cljs/auto_sim/*.cljs` ; `env/devcards/resources/index.html` |
 | DD-20 | Les composants d'interface sans DOM (`ui/speed`, `ui/time_picker`, `ui/links`) sont en cljc et livrés dans le jar. | déduite | `deps.edn :paths` ; voir Q-13 |
@@ -102,6 +103,7 @@ renvoient à `hephaistox/auto-sim`.
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
 | D-30 | Les gammes sont génériques, sans lien avec le job shop, avec un volet exécution à aléa encapsulé. | actée, non réalisée | #37 ; `auto_opti/routings.cljc` (« Jobshop data. ») |
+| D-39 | **Gammes : une seule famille `auto-sim.production`.** Les deux représentations ne font pas double emploi : `routings` **décrit et tire** (catalogue des routes, probabilité de chaque route, durées constantes ou tirées d'une loi, toujours avec la graine du modèle) ; `route` **exécute** (fait avancer une entité dans sa suite d'opérations tirée). `auto-opti.routings` devient `auto-sim.production.routings`, sans mention du job shop ; une seule fonction `machines` ; les démos tirent leurs gammes par `routings`, plus par `rand-nth`. Tranche la représentation de Q-02 ; le port reste dans #16. | actée, non réalisée (2026-12-16) | #37 ; N-17, N-18, N-20 |
 | D-31 | Les routes sortent du noyau, derrière un port « opérations possibles ». Premier pas fait : `production/` est hors de `engine/` et dépend de lui. | actée, partiellement réalisée | #16 ; `production/route.cljc`, `production/machine.cljc` |
 
 ## Conventions transverses
@@ -120,7 +122,7 @@ renvoient à `hephaistox/auto-sim`.
 | ID   | Question | Source |
 |------|----------|--------|
 | Q-01 | ~~Quelle base fait foi ?~~ Tranchée : le nouveau moteur (D-32). | #25 |
-| Q-02 | **Gammes : port et représentation.** Deux représentations coexistent (`production.route`, séquence dans l'entité ; `auto-opti.routings`, données et lois) et le port « opérations possibles » (#16) n'existe pas. Laquelle garder, et où vit-elle (auto-sim hors noyau, auto-js) ? L'espace de noms `auto-opti.*` d'un fichier d'auto-sim est aussi à renommer. | #16, #37 |
+| Q-02 | **Gammes : port.** ~~Représentation~~ tranchée le 2026-12-16 (D-39). Reste le port « opérations possibles » (#16) : où vit-il (auto-sim hors noyau, auto-js) ? | #16 |
 | Q-03 | **Ordre des simultanés JVM/JS.** Le départage par hash diffère entre clj et cljs, ce qui contredit D-07. Remplacer par un numéro de séquence (naturel avec la priority-map, #8) ? | #21 |
 | Q-04 | ~~Dépendances non déclarées.~~ Résolue par #52, sauf auto-web-cljc, requis par `ui/speed.cljc` (sur `:paths`) et déclaré seulement dans `:cljs-deps` : voir Q-13. | #49 |
 | Q-05 | Métadonnées à aligner : `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core, et sa section « Main features » est vide. | `package.json`, `README.org` |
