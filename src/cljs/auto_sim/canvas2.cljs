@@ -51,14 +51,6 @@
        :else (update-in [::canvas canvas-id :render-items render-id :item-selected?] not)))))
 
 
-(defn- one-selected?
-  "Returns true if at least one element is selected."
-  [render-items]
-  (->> render-items
-       vals
-       (filter :item-selected?)
-       seq))
-
 (reg-event-db ::clear-selection
               (fn [db [_ canvas-id]]
                 (update-in db

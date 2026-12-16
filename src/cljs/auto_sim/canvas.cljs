@@ -25,14 +25,6 @@
        (update-in [::canvas canvas-id :render-items] update-vals #(dissoc % :item-selected?))
        :else (update-in [::canvas canvas-id :render-items render-id :item-selected?] not)))))
 
-(defn- one-selected?
-  "Returns true if at least one element is selected."
-  [render-items]
-  (->> render-items
-       vals
-       (filter :item-selected?)
-       seq))
-
 (reg-event-db ::clear-selection
               (fn [db [_ canvas-id]]
                 (update-in db
@@ -151,6 +143,35 @@
              (assoc-in [::canvas canvas-id :render-items render-id :canvas-basis :y] new-canvas-y)))
        db))))
 
+(defn- render-item-bounds
+  [render-item]
+  (let [{:keys [x y width height]
+         :or {x 0
+              y 0}}
+        (:render-items-basis render-item)]
+    {:min-x x
+     :max-x (+ x width)
+     :min-y y
+     :max-y (+ y height)}))
+
+(defn- render-items-basis
+  "Calculate the bounds of `render-items`, considering each of it as a box starting at `x` and `y`, with `width` and `height` size."
+  [render-items]
+  (let [render-items (map render-item-bounds (vals render-items))
+        min-x (reduce min (map :min-x render-items))
+        max-x (reduce max (map :max-x render-items))
+        min-y (reduce min (map :min-y render-items))
+        max-y (reduce max (map :max-y render-items))]
+    {:min-x min-x
+     :max-x max-x
+     :width (- max-x min-x)
+     :height (- max-y min-y)
+     :min-y min-y
+     :max-y max-y}))
+
+;; ********************************************************************************
+;; Control bar
+
 ;; Drag basis events
 (reg-event-db ::drag-basis-start
               (fn [db [_ canvas-id drag-basis-data]]
@@ -169,8 +190,7 @@
  (fn [db [_ canvas-id client-x client-y]]
    (let [drag-data (get-in db [::canvas canvas-id :drag-basis-data])]
      (if drag-data
-       (let [{:keys [client-x client-y]} drag-data
-             canvas-element (.getElementById js/document (name canvas-id))
+       (let [canvas-element (.getElementById js/document (name canvas-id))
              canvas-rect (.getBoundingClientRect canvas-element)
              ;; Calculate mouse position relative to canvas
              canvas-mouse-x (- client-x (.-left canvas-rect))
@@ -262,35 +282,6 @@
          (fn [db [_ canvas-id render-item-id]]
            (get-in db [::canvas canvas-id :render-items render-item-id])))
 
-(defn- render-item-bounds
-  [render-item]
-  (let [{:keys [x y width height]
-         :or {x 0
-              y 0}}
-        (:render-items-basis render-item)]
-    {:min-x x
-     :max-x (+ x width)
-     :min-y y
-     :max-y (+ y height)}))
-
-(defn- render-items-basis
-  "Calculate the bounds of `render-items`, considering each of it as a box starting at `x` and `y`, with `width` and `height` size."
-  [render-items]
-  (let [render-items (map render-item-bounds (vals render-items))
-        min-x (reduce min (map :min-x render-items))
-        max-x (reduce max (map :max-x render-items))
-        min-y (reduce min (map :min-y render-items))
-        max-y (reduce max (map :max-y render-items))]
-    {:min-x min-x
-     :max-x max-x
-     :width (- max-x min-x)
-     :height (- max-y min-y)
-     :min-y min-y
-     :max-y max-y}))
-
-;; ********************************************************************************
-;; Control bar
-
 (defn bn-autofit
   [canvas-id]
   [:button.w3-button {:on-click #(dispatch [::auto-fit canvas-id])}
@@ -361,7 +352,6 @@
               drag-render-element-data @(subscribe [::drag-render-element-data canvas-id])
               drag-basis-data @(subscribe [::drag-basis-data canvas-id])
               render-item-ids (subscribe [::render-item-ids canvas-id])
-              basis-translation (subscribe [::basis-translation canvas-id])
               canvas-basis (subscribe [::canvas-basis canvas-id])]
           [:div
            (-> opts
