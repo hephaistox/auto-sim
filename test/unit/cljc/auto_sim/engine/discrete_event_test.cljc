@@ -338,3 +338,59 @@
 
 
 ;;TODO Add a test, stopping, then continue again;
+
+(deftest event-stopping-criteria-test
+  (is
+   (= #::sim{:iteration 2
+             :bucket 0
+             :state {:foo 1}
+             :past-events [#::sim{:type :a
+                                  :bucket 2}]
+             :future-events [#::sim{:type :a
+                                    :bucket 9}]
+             :stopping-criteria [#::sim{:id ::stop-asked}]}
+      (-> #::sim{:sorter order-stub
+                 :event-registry {:a (fn [event-return _ _]
+                                       (-> event-return
+                                           (update-in [::sim/state :foo] (fnil inc 0))
+                                           (update ::sim/future-events
+                                                   conj
+                                                   #::sim{:type :a
+                                                          :bucket 9})
+                                           (assoc ::sim/stopping-criteria
+                                                  [#::sim{:id ::stop-asked}])))}}
+          (sut/initial-snapshot 0
+                                {}
+                                [#::sim{:type :a
+                                        :bucket 2}])
+          sut/continue
+          (dissoc ::sim/sorter ::sim/event-registry)))
+   "An event returning a stopping criteria: its state and future events are applied, it is counted as executed without advancing the current bucket (as for errors), the run stops with that criteria"))
+
+(deftest resume-test
+  (let [model (-> #::sim{:sorter order-stub
+                         :event-registry
+                         {:a (fn [event-return _ _]
+                               (update-in event-return [::sim/state :foo] (fnil inc 0)))}}
+                  (sut/initial-snapshot 0
+                                        {}
+                                        [#::sim{:type :a
+                                                :bucket 2}
+                                         #::sim{:type :a
+                                                :bucket 5}])
+                  (sut/run-iteration 2))]
+    (is (= [2 {:foo 1}] [(::sim/iteration model) (::sim/state model)])
+        "The first run stops at iteration 2")
+    (is
+     (= #::sim{:iteration 3
+               :bucket 5
+               :state {:foo 2}
+               :stopping-criteria [#::sim{:id ::sim/no-future-events
+                                          :doc ["No more future events to execute"]}]}
+        (-> model
+            sut/clear-stopping-definition
+            sut/clear-stopping-criteria
+            sut/continue
+            (select-keys [::sim/iteration ::sim/bucket ::sim/state ::sim/stopping-criteria])))
+     "Once the stopping definition and criteria are cleared, the execution continues from that snapshot")))
+

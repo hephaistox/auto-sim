@@ -1,26 +1,60 @@
 (ns auto-sim.engine.event-ordering-test
   (:require
-   #?(:clj [clojure.test :refer [deftest is]]
-      :cljs [cljs.test :refer [deftest is] :include-macros true])
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.event-ordering :as sut]))
+   [auto-sim.engine.event-ordering :as sut]
+   #?(:clj [clojure.test :refer [deftest is]]
+      :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
 (deftest fields-test
-  (is (= 666 (let [f (sut/fields :foo)] (is (f {} {:foo 5})))) "Undefined event is last")
-  (is (pos? (let [f (sut/fields :foo)] (is (f {} {:foo 5})))) "Undefined event is last")
-  (is (pos? (let [f (sut/fields :foo)] (is (f {:foo 10} {:foo 5})))) "evt2 before evt1")
-  (is (neg? (let [f (sut/fields :foo)] (is (f {:foo 1} {:foo 5})))) "evt1 before evt2")
-  (is (zero? (let [f (sut/fields :foo)] (is (f {:foo 6} {:foo 6})))) "Two equal events"))
+  (is (neg? ((sut/fields :foo) {:foo 1} {:foo 2})) "first is lower")
+  (is (pos? ((sut/fields :foo) {:foo 1} {:foo 0})) "second is lower")
+  (is (zero? ((sut/fields :foo) {:foo 2} {:foo 2})) "equality")
+  (is (pos? ((sut/fields :foo) {} {:foo 2})) "first not defined is considered like infinity")
+  (is (neg? ((sut/fields :foo) {:foo 1} {})) "second not defined is considered like infinity"))
 
 (deftest types-test
-  (is (let [f (sut/types [:type-1 :type-2])] (f {::sim/type :type-1} {::sim/type :type-2}))
-      "Events in the order of evt-type-priorities")
-  (is (let [f (sut/types [:type-2 :type-1])] (f {::sim/type :type-1} {::sim/type :type-2}))
-      "Events in the order of evt-type-priorities"))
+  (is (neg? ((sut/types [:a :b]) {::sim/type :a} {::sim/type :b})) "first is lower")
+  (is (pos? ((sut/types [:b :c]) {::sim/type :c} {::sim/type :b})) "second is lower")
+  (is (zero? ((sut/types []) {::sim/type :b} {::sim/type :b})) "equality")
+  (is (pos? ((sut/types [:a :b :c]) {} {::sim/type :b}))
+      "first not defined is considered like infinity")
+  (is (neg? ((sut/types [:a :b :c]) {::sim/type :a} {}))
+      "second not defined is considered like infinity"))
 
-(deftest hashes-test (is (pos? (let [f (sut/hashes)] (f {:foo :bar} {:bar :foo})))))
+(deftest hashes-test
+  (is (= ((sut/hashes)
+          {::sim/type :a
+           :foo 1}
+          {::sim/type :b
+           :foo 2})
+         (- ((sut/hashes)
+             {::sim/type :b
+              :foo 2}
+             {::sim/type :a
+              :foo 1})))
+      "If hash says that a before b, so it says b is after a"))
 
 (deftest sorter-test
+  (is (= [{::sim/type :a
+           :foo 1}
+          {::sim/type :b
+           :foo 2}]
+         ((sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
+          [{::sim/type :a
+            :foo 1}
+           {::sim/type :b
+            :foo 2}])))
+  (is (= [{::sim/type :a
+           :foo 1}
+          {::sim/type :b
+           :foo 2}]
+         ((sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
+          [{::sim/type :b
+            :foo 2}
+           {::sim/type :a
+            :foo 1}]))))
+
+(deftest sorter-fields-test
   (let [f (sut/sorter (sut/fields :foo) (sut/fields :bar))]
     (is (= [{:foo 1
              :bar 2}
