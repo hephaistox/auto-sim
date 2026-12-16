@@ -1,9 +1,9 @@
 (ns auto-sim.control-bar
   "Components to manage a simulation"
   (:require
-   [auto-sim              :as-alias sim]
-   [auto-web.page.builder :refer [merge-opts]]
-   [re-frame.core         :refer [dispatch reg-event-fx reg-sub subscribe]]))
+   [auto-sim         :as-alias sim]
+   [auto-sim.ui.opts :refer [merge-opts]]
+   [re-frame.core    :refer [dispatch reg-event-fx reg-sub subscribe]]))
 
 (def dic
   {:fast-backward {:fr "Retour rapide"

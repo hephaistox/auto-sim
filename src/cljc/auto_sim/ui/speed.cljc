@@ -1,8 +1,8 @@
 (ns auto-sim.ui.speed
   "Speed controls the animation time"
   (:require
-   [auto-sim              :as-alias sim]
-   [auto-web.page.builder :refer [merge-opts]]))
+   [auto-sim         :as-alias sim]
+   [auto-sim.ui.opts :refer [merge-opts]]))
 
 (defn- index-of
   [v target*]
