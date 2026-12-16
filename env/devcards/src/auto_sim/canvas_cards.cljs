@@ -3,7 +3,7 @@
    [auto-sim                   :as-alias sim]
    [auto-sim.canvas            :as sut]
    [auto-sim.control-bar       :as-alias cb]
-   [auto-sim.ui.links             :refer [links]]
+   [auto-sim.ui.links          :refer [links]]
    [devcards.core              :refer [defcard-rg]]
    [devcards.util.edn-renderer :refer [html-edn]]
    [re-frame.core              :refer [dispatch]]

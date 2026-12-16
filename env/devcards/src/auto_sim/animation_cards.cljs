@@ -1,12 +1,12 @@
 (ns auto-sim.animation-cards
   (:require
-   [auto-sim                       :as-alias sim]
-   [auto-sim.animation             :refer [trajectory]]
-   [auto-sim.ui.time-picker :refer [time-picker]]
-   [devcards.core                  :refer [defcard-rg]]
-   [devcards.util.edn-renderer     :refer [html-edn]]
-   [re-frame.core                  :refer [dispatch dispatch-sync subscribe]]
-   [re-frame.db                    :refer [app-db]]))
+   [auto-sim                   :as-alias sim]
+   [auto-sim.animation         :refer [trajectory]]
+   [auto-sim.ui.time-picker    :refer [time-picker]]
+   [devcards.core              :refer [defcard-rg]]
+   [devcards.util.edn-renderer :refer [html-edn]]
+   [re-frame.core              :refer [dispatch dispatch-sync subscribe]]
+   [re-frame.db                :refer [app-db]]))
 
 ;; (defn- box-example
 ;;   [pos class-color]
