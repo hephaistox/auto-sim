@@ -30,7 +30,7 @@
                          :pt 3}
                         {:m :m2
                          :pt 5}]}
-         (sut/entity-data routes :r1))
+         (sut/entity-data :r1 (:r1 routes)))
       "An entity created for a route gets the route id and its operations"))
 
 (deftest next-op-test
@@ -39,7 +39,7 @@
                          :pt 5}]
                 :current-operation {:m :m1
                                     :pt 3}}
-         (let [er (event-return (sut/entity-data routes :r1))]
+         (let [er (event-return (sut/entity-data :r1 (:r1 routes)))]
            (-> er
                (sut/next-op event 0 (sut/get-route er event 0))
                (get-in [::sim/state ::sim/entity :e1 ::sim/entity-state]))))
@@ -48,7 +48,7 @@
 (deftest get-route-test
   (is (= [{:m :m2
            :pt 1}]
-         (sut/get-route (event-return (sut/entity-data routes :r2)) event 0))
+         (sut/get-route (event-return (sut/entity-data :r2 (:r2 routes))) event 0))
       "The remaining route is returned")
   (is (nil? (sut/get-route (event-return #::sim{:route-id :r2
                                                 :route []})
@@ -79,8 +79,3 @@
              (sut/schedule event 4 {::sim/type :end} 7)
              ::sim/future-events))
       "The scheduled event copies the route id and the current operation of the entity"))
-
-(deftest machines-test
-  (is (= #{:m1 :m2} (set (sut/machines {::sim/routes routes})))
-      "The distinct machines cited by the routes")
-  (is (= 2 (count (sut/machines {::sim/routes routes}))) "Each machine is listed once"))

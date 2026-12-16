@@ -3,7 +3,7 @@
 // specy:domain-extract-from-code le 2026-12-16. Remplace le modèle de l'ancien moteur (simulation_engine/**,
 // annuaires, transformation/delta, control/play!, prédicats, computation), qui n'existe plus dans le code.
 // Périmètre lu : src/cljc/auto_sim/engine/**, src/cljc/auto_sim/production/**, src/cljc/auto_sim/ui/**,
-// src/cljc/auto_opti/routings.cljc, src/cljs/auto_sim/**, test/unit/**, test/demo/**.
+// src/cljc/auto_sim/production/routings.cljc, src/cljs/auto_sim/**, test/unit/**, test/demo/**.
 // auto-sim est une bibliothèque, pas un service : ses briques sont des fonctions Clojure pures (cljc) qui prennent
 // et rendent des maps à clés qualifiées :auto-sim/* (::sim/...). Pas de commande, de dépôt ni d'événement Specy :
 // les « événements » de simulation sont des DONNÉES (value Evenement), pas des événements de domaine Specy.
@@ -27,7 +27,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de déblocage et de préemption"
   // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/entity.cljc
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie daté (créée, vivante, détruite) et des erreurs par entité"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_opti/routings.cljc (deux représentations des gammes)
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_sim/production/routings.cljc (deux représentations des gammes)
   subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires), les faire suivre par les entités et les exécuter sur des machines"
   // Classification confirmée le 2026-12-16 — evidence: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/**
   subdomain RenduEtAnimation supporting :: "Montrer une simulation dans le navigateur : barre de contrôle d'itération, sélecteur de temps, vitesse, animation des trajectoires, canevas d'éléments de rendu, graphiques"
@@ -240,7 +240,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         resoudre(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/resolve]"
       }
 
-      // source: src/cljc/auto_opti/routings.cljc, test/demo/cljc/auto_sim/*.cljc (require auto-opti.proba-dist, auto-opti.prng)
+      // source: src/cljc/auto_sim/production/routings.cljc, test/demo/cljc/auto_sim/*.cljc (require auto-opti.proba-dist, auto-opti.prng)
       infrastructure service ProbaDistAutoOpti :: "Les lois et générateurs d'auto-opti, consommés tels quels" {
         described-by AleaEtLois
         operations {
@@ -794,17 +794,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: specs/decisions.md D-31, issue #16 — aucun code
-      spi interface OperationsPossibles :: "Port « opérations possibles » : le noyau demande à une gamme quelles opérations l'entité peut faire ensuite ; la séquence fixe d'aujourd'hui (Route) en deviendrait une implémentation — à construire" meta { aConstruire = true issue = "#16" } {
+      // source: src/cljc/auto_sim/production/operations.cljc (protocole PossibleOperations ; D-31, D-46, #16)
+      spi interface OperationsPossibles :: "Port « opérations possibles » : le modèle demande quelles opérations l'entité peut commencer maintenant, signale le début et la fin d'une opération ; le port ne choisit pas entre plusieurs [auto-sim.production.operations]" {
         describes SequenceFixeDOperations
         operationsPossibles(entite: Entite) : list<OperationDeRoute>
+        commencee(entite: Entite, operation: OperationDeRoute) : Entite
+        terminee(entite: Entite, operation: OperationDeRoute) : Entite
       }
 
-      // source: specs/decisions.md D-31 — à construire ; aujourd'hui le rôle est tenu par Route
-      infrastructure service SequenceFixeDOperations :: "Implémentation séquence fixe du port, rangée avec le job shop (auto-js) — à construire" meta { aConstruire = true issue = "#16" } {
+      // source: src/cljc/auto_sim/production/route.cljc (fixed-sequence)
+      infrastructure service SequenceFixeDOperations :: "Implémentation séquence fixe du port : une seule opération possible, la première de la route restante [auto-sim.production.route/fixed-sequence]" {
         described-by OperationsPossibles
         operations {
           operationsPossibles(entite: Entite) : list<OperationDeRoute>
+          commencee(entite: Entite, operation: OperationDeRoute) : Entite
+          terminee(entite: Entite, operation: OperationDeRoute) : Entite
         }
       }
 
@@ -819,20 +823,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
-    // Gammes (seconde représentation, rapatriée d'auto-opti) [auto-opti.routings]
+    // Gammes : description et tirage (D-39, #37) [auto-sim.production.routings]
     // #########################################################################
-    module Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées transformées en lois [auto-opti.routings — namespace d'auto-opti dans ce dépôt]" {
+    module Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées transformées en lois sur le générateur du modèle ; la gamme tirée est exécutée par Production [auto-sim.production.routings]" {
       exposes { TirerLesGammes }
-      // Aucun namespace du moteur requis (routings.cljc:ns) ; dépend seulement d'auto-opti.proba-dist.
+      // Aucun namespace du moteur requis (routings.cljc:ns) ; dépend d'auto-opti.proba-dist et de production.route.
 
-      // source: src/cljc/auto_opti/routings.cljc
+      // source: src/cljc/auto_sim/production/routings.cljc
       api interface TirerLesGammes :: "Lister les machines, démarrer un modèle de gammes, tirer une gamme" {
         exposes FabriqueDeGammes.machines
         exposes FabriqueDeGammes.demarrer
         exposes FabriqueDeGammes.tirerUneGamme
+        exposes FabriqueDeGammes.tirer
       }
 
-      // source: src/cljc/auto_opti/routings.cljc, test/unit/cljc/auto_opti/routings_test.cljc
+      // source: src/cljc/auto_sim/production/routings.cljc, test/unit/cljc/auto_sim/production/routings_test.cljc
       value OperationDeGamme :: "Une machine et une durée, entier ou loi après démarrage [{:m :pt}]" {
         fields {
           machine : string required :: "[:m]"
@@ -840,7 +845,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_opti/routings.cljc
+      // source: src/cljc/auto_sim/production/routings.cljc
       value Gamme :: "Suite ordonnée d'opérations, pondérée [route]" {
         fields {
           routeId : string optional :: "Posé au démarrage [:route-id]"
@@ -849,16 +854,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_opti/routings.cljc
-      value ModeleDeGammes :: "Les gammes par identifiant et la loi de choix [::opti/routes, ::opti/route-dstb]" {
+      // source: src/cljc/auto_sim/production/routings.cljc
+      value ModeleDeGammes :: "Les gammes par identifiant et la loi de choix [::sim/routes, ::sim/route-dstb]" {
         fields {
-          gammes : map<string, Gamme> required :: "[:auto-opti/routes]"
-          loiDesGammes : LoiDeProbabilite optional :: "Loi catégorielle posée au démarrage [:auto-opti/route-dstb]"
+          gammes : map<string, Gamme> required :: "[:auto-sim/routes]"
+          loiDesGammes : LoiDeProbabilite optional :: "Loi catégorielle posée au démarrage [:auto-sim/route-dstb]"
         }
       }
 
-      // source: src/cljc/auto_opti/routings.cljc
-      domain service FabriqueDeGammes :: "[auto-opti.routings]" {
+      // source: src/cljc/auto_sim/production/routings.cljc
+      domain service FabriqueDeGammes :: "[auto-sim.production.routings]" {
         calls { ProbaDistAutoOpti }
         operations {
           machines(modele: ModeleDeGammes) : list<string> :: "Distinctes et triées [machines]" {
@@ -869,6 +874,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             ProbaDistAutoOpti.distribution(generateur)
           }
           tirerUneGamme(modele: ModeleDeGammes) : string :: "Identifiant tiré selon la loi de choix [pick-route-id]" {
+            unsafe
+            precondition modeleDemarre :: "La loi de choix existe" {
+              modele.loiDesGammes is defined
+            } rejects "Tirage impossible : le modèle de gammes n'a pas été démarré"
+            ProbaDistAutoOpti.resoudre(modele.loiDesGammes)
+          }
+          tirer(modele: ModeleDeGammes) : list<OperationDeGamme> :: "Tire une gamme et les durées de ses opérations, toutes sur le générateur du modèle ; rend les données d'entité exécutées par Production [draw]" {
             unsafe
             precondition modeleDemarre :: "La loi de choix existe" {
               modele.loiDesGammes is defined

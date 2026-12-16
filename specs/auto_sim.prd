@@ -786,7 +786,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljc/auto_opti/routings.cljc, src/cljc/auto_sim/production/** ; D-30, D-31 ; #16, #37 ; specs/gammes-depuis-auto-opti.md
+  // source: src/cljc/auto_sim/production/routings.cljc, src/cljc/auto_sim/production/** ; D-30, D-31 ; #16, #37 ; specs/gammes-depuis-auto-opti.md
   feature FEAT-008 "Gammes" {
     summary "Décrit des suites ordonnées d'opérations sur des machines, avec des durées constantes ou aléatoires, et les
              exécute en encapsulant l'aléa, hors du noyau."
@@ -806,19 +806,19 @@ product "auto-sim" {
               modèle de simulation." {
         acceptance-criteria {
           AC-014-01 "Une opération porte une machine et une durée, constante ou tirée d'une loi ; une gamme est une suite ordonnée d'opérations tirée avec une probabilité ; un modèle de gammes les regroupe par identifiant"
-          AC-014-02 "À construire (#37) — Les gammes vivent dans auto-sim (famille production) : leur description tire la gamme et les durées avec la graine du modèle, leur exécution fait avancer l'entité dans la gamme tirée (D-39)"
+          AC-014-02 "Réalisé (#37) — Les gammes vivent dans auto-sim (famille production) : leur description tire la gamme et les durées avec la graine du modèle, leur exécution fait avancer l'entité dans la gamme tirée (D-39)"
         }
       }
-      US-028 "À construire (#16) — En tant que modèle, je veux exécuter une gamme via une interface qui résout l'aléa, afin
+      US-028 "Réalisé (#37, #16) — En tant que modèle, je veux exécuter une gamme via une interface qui résout l'aléa, afin
               que le reste de la simulation ne manipule que des temps et une prochaine opération." {
         acceptance-criteria {
           AC-028-01 "L'interface répond à trois questions : quelle gamme (tirée selon une loi ou fournie), quelle prochaine opération, quelle durée"
           AC-028-02 "Une durée constante est rendue telle quelle ; une durée aléatoire est tirée au moment voulu"
-          AC-028-03 "Les graines sont gérées pour qu'une réplication soit entièrement répétable (#40) ; ÉCART N-17 : les durées sont aujourd'hui tirées hors de la graine"
+          AC-028-03 "Les graines sont gérées pour qu'une réplication soit entièrement répétable (#40) ; les durées des gammes sont tirées avec le générateur du modèle (N-17 corrigé par #37)"
           AC-028-04 "Une fois la durée tirée, l'aval ne voit plus l'aléa, seulement un temps et la prochaine opération"
         }
       }
-      US-040 "À construire (#16) — En tant que développeur, je veux que le noyau ne connaisse qu'un port « opérations
+      US-040 "Réalisé (#16) — En tant que développeur, je veux que le noyau ne connaisse qu'un port « opérations
               possibles », afin de décrire les gammes à la manière de chaque famille de problèmes." {
         acceptance-criteria {
           AC-040-01 "Le noyau demande seulement quelles opérations sont possibles pour une entité dans un état, et notifie la fin d'une opération ; il ne choisit pas entre plusieurs (D-31)"

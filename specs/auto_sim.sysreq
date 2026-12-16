@@ -2,7 +2,7 @@
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/cljc/auto_sim/engine/** (discrete-event, entity,
 // event-ordering, middleware, stopping-criteria, rc/**), src/cljc/auto_sim/production/** (route, machine),
-// src/cljc/auto_opti/routings.cljc (gammes), src/cljc/auto_sim/ui/** et src/cljs/auto_sim/** (rendu web), tests
+// src/cljc/auto_sim/production/routings.cljc (gammes), src/cljc/auto_sim/ui/** et src/cljs/auto_sim/** (rendu web), tests
 // test/unit/** et démos test/demo/**. L'ancien moteur (simulation_engine/**, annuaires, transformation/delta editscript,
 // control/play!, prédicats, computation direct/chunk) n'existe plus : aucune exigence ne le décrit comme existant.
 // Règles de lecture :
@@ -546,17 +546,14 @@ requirements "Production" scoped-to Production {
      auto-sim doit ne rien planifier et ajouter l'erreur :current-operation-is-nil ou :buckets-cant-be-calculated."
     priority must
 
-  // ÉCART : deux formats de routes coexistent — production/route.cljc:machines lit ::routes comme map route-id ->
-  // liste d'opérations (machines distinctes, non triées), auto_opti/routings.cljc:machines lit ::opti/routes comme
-  // map route-id -> {:operations … :probability …} (machines triées). Issue : #37 (N-20, D-39).
   REQ-PROD-007 "Machines d'un modèle" : ubiquitous
-    source "production/route.cljc:machines ; test: route_test.cljc:machines-test"
+    source "production/routings.cljc:machines (une seule fonction, D-39, #37) ; test: routings_test.cljc:machines-test"
     "auto-sim doit lister les machines distinctes citées par les routes d'un modèle."
     priority could
 
   REQ-PROD-008 "Routes derrière un port d'opérations possibles" : ubiquitous
-    source "décisions D-31, D-46, #16"
-    "À construire (#16) — auto-sim doit faire demander au modèle la prochaine opération d'une entité par un port
+    source "décisions D-31, D-46, réalisées par #16 ; production/operations.cljc ; production/route.cljc:fixed-sequence ; test: operations_test.cljc:fixed-sequence-test, open-shop-test"
+    "auto-sim doit faire demander au modèle la prochaine opération d'une entité par un port
      « opérations possibles », la route à séquence fixe n'en étant qu'une implémentation hors du noyau."
     priority should
 }
@@ -568,30 +565,29 @@ requirements "Production" scoped-to Production {
 requirements "Gammes" scoped-to Gammes {
   prd-source "auto_sim.prd"
 
-  // ÉCART (D-39, #37) : namespace auto-opti.routings à renommer en auto-sim.production.routings, durées à tirer avec
-  // la graine (N-17) ; dépend encore d'auto-opti.proba-dist.
+  // NOTE : dépend d'auto-opti.proba-dist pour les lois ; passera par la façade auto-sim.alea (#38, D-45).
   REQ-GAM-001 "Gammes décrites et démarrées" : event-driven
-    source "AC-014-01, AC-014-02 ; src/cljc/auto_opti/routings.cljc:start, machines ; test: test/unit/cljc/auto_opti/routings_test.cljc:start-test, machines-test"
+    source "AC-014-01, AC-014-02 ; décision D-39 réalisée par #37 ; src/cljc/auto_sim/production/routings.cljc:start, machines ; test: routings_test.cljc:start-test, machines-test, draw-test, draw-portable-test"
     :: "Une gamme est une suite ordonnée d'opérations (machine, durée constante ou loi) tirée avec une probabilité"
     "Quand un modèle de gammes est démarré avec un générateur, auto-sim doit transformer la durée de chaque opération en
      loi (une constante restant une constante), poser la loi catégorielle des gammes selon leurs probabilités (1 par
      défaut) et lister les machines distinctes triées."
-    // DOUTE (déduit) : seule la loi catégorielle reçoit explicitement le générateur ; les lois des durées sont
-    // construites sans lui (auto_opti/routings.cljc:start), contrairement à la docstring.
     priority must
 
   REQ-GAM-002 "Gamme tirée selon sa probabilité" : event-driven
     depends-on REQ-GAM-001
-    source "AC-028-01 ; src/cljc/auto_opti/routings.cljc:pick-route-id ; test: routings_test.cljc:pick-route-id-test"
+    source "AC-028-01 ; src/cljc/auto_sim/production/routings.cljc:pick-route-id, draw ; test: routings_test.cljc:draw-test"
     "Quand un modèle demande la gamme d'un nouveau produit, auto-sim doit tirer un identifiant de gamme selon la loi
      catégorielle des gammes."
     priority must
 
+  // NOTE (#37) : les durées sont tirées avec la gamme (routings/draw), l'exécution (route, machine) ne voit que des
+  // nombres ; un tirage au moment de l'opération viendra avec le port de #16 si un modèle en a besoin.
   REQ-GAM-003 "Exécution d'une gamme à aléa encapsulé" : event-driven
     depends-on REQ-GAM-002, REQ-GRA-002
-    source "AC-028-01, AC-028-02, AC-028-04 ; décision D-30 ; #16"
+    source "AC-028-01, AC-028-02, AC-028-04 ; décision D-30 ; production/routings.cljc:draw, production/route.cljc ; test: routings_test.cljc:draw-test, route_test.cljc ; #16"
     :: "Une fois la durée tirée, l'aval ne voit plus l'aléa"
-    "À construire (#16) — Quand un modèle exécute une gamme, auto-sim doit répondre quelle est la prochaine opération,
+    "Quand un modèle exécute une gamme, auto-sim doit répondre quelle est la prochaine opération,
      si c'est la dernière, et quelle est sa durée, tirée au moment voulu si c'est une loi, de sorte que l'aval ne
      manipule qu'un temps et une opération."
     priority should

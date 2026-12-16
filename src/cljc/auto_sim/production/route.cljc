@@ -1,29 +1,42 @@
 (ns auto-sim.production.route
-  "Routes are a predefined list of operations that entities will proceed.
+  "Executes routes: a predefined list of operations that entities will proceed. Routes are described and drawn by
+  `auto-sim.production.routings` (decision D-39).
 
   `routes` is based on entity to store the route to execute. It contains:
   * `route-id`
   * `route` the rest of route elements to be executed.
   * `current-operation` the operation currently executed"
   (:require
-   [auto-sim               :as-alias sim]
-   [auto-sim.engine.entity :as sim-entity]))
+   [auto-sim                       :as-alias sim]
+   [auto-sim.engine.entity         :as sim-entity]
+   [auto-sim.production.operations :as sim-operations]))
+
+(def fixed-sequence
+  "Implementation of the port « possible operations » for a fixed sequence (D-46): the only possible operation is the
+  first of the remaining `::sim/route`; starting it makes it the current operation and removes it from the route; its
+  end changes nothing, the next one being already possible."
+  (reify
+   sim-operations/PossibleOperations
+     (possible [_ entity-state] (vec (take 1 (::sim/route entity-state))))
+     (started [_ entity-state operation]
+       (assoc entity-state
+              ::sim/route (vec (rest (::sim/route entity-state)))
+              ::sim/current-operation operation))
+     (ended [_ entity-state _operation] entity-state)))
 
 (defn entity-data
-  "Returns the data to initialize an entity that will execute routes."
-  [routes route-id]
-  (let [route (get routes route-id)]
-    #::sim{:route-id route-id
-           :route route}))
+  "Returns the data to initialize an entity that will execute the route `route-id`, made of `operations`, typically
+  drawn by `auto-sim.production.routings/draw`."
+  [route-id operations]
+  #::sim{:route-id route-id
+         :route (vec operations)})
 (defn get-route
   "Returns the `route` for the current entity.
 
   Returns `nil` if none."
   [event-return event _]
-  (let [{::sim/keys [state]} event-return
-        route (->> (sim-entity/state state event)
-                   ::sim/route)]
-    (when-not (empty? route) route)))
+  (when (seq (sim-operations/possible-operations event-return event fixed-sequence))
+    (::sim/route (sim-entity/state (::sim/state event-return) event))))
 
 (defn next-op
   "Update the entity data to the next operation in the `route`.
@@ -32,16 +45,7 @@
 
   Returns `event-return` with `route` updated in the entity"
   [event-return event bucket route]
-  (let [{::sim/keys [state]} event-return
-        [current-operation rroute] ((juxt first (comp vec rest)) route)]
-    (-> event-return
-        (assoc ::sim/state
-               (sim-entity/update state
-                                  event
-                                  bucket
-                                  assoc
-                                  ::sim/route rroute
-                                  ::sim/current-operation current-operation)))))
+  (sim-operations/start-operation event-return event bucket fixed-sequence (first route)))
 
 (defn current-operation
   "Returns the `current-operation` of the current entity - as defined in the `event`."
@@ -64,10 +68,3 @@
   [event-return event bucket new-event new-bucket]
   (let [new-event (add-current-operation event-return event bucket new-event)]
     (sim-entity/schedule event-return event bucket new-event new-bucket)))
-
-(defn machines
-  [model-data]
-  (->> (::sim/routes model-data)
-       (mapcat second)
-       (map :m)
-       distinct))
