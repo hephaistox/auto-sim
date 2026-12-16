@@ -234,7 +234,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       scheduleEntityEvery(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle entityName, 5: required MapLibre entityData)
         returns RetourDEvenement :: "Source temporisée (D-16) [schedule-entity-every]"
       evtSink(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket, 4: optional boolean dissocState = false)
-        returns RetourDEvenement :: "Puits ; garde l'état par défaut, ÉCART D-35 : doit le retirer par défaut [evt-sink]"
+        returns RetourDEvenement :: "Puits ; garde l'état par défaut, ÉCART D-35 : doit le retirer, l'historique passant par evt-sink-with-history (à construire) [evt-sink]"
     }
 
     // source: src/cljc/auto_sim/engine/rc.cljc (fonctions (model event bucket …)), rc/unqueueing_policy.cljc,

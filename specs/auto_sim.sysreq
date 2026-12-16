@@ -359,8 +359,8 @@ requirements "Entités" scoped-to Entites {
   REQ-ENT-014 "Événement puits" : event-driven
     depends-on REQ-ENT-004
     source "AC-013-01 ; engine/entity.cljc:evt-sink ; test: entity_test.cljc:evt-sink-test"
-    "Quand l'événement puits s'exécute, auto-sim doit détruire l'entité de l'événement en retirant ses données, sauf demande
-     explicite de garder l'historique, sans planifier d'autre événement."
+    "Quand l'événement puits s'exécute, auto-sim doit détruire l'entité de l'événement en retirant ses données, sans planifier
+     d'autre événement ; l'événement puits avec historique (evt-sink-with-history) doit les conserver."
     priority should
 }
 

@@ -524,7 +524,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           planifierDesEvenements(retour: RetourDEvenement, evenement: Evenement, tranche: long, nouveauxEvenements: list<Evenement>, nouvelleTranche: long) : RetourDEvenement :: "Planifie plusieurs événements pour l'entité de l'événement courant [schedule-events]" {
             unsafe
           }
-          puits(retour: RetourDEvenement, evenement: Evenement, tranche: long, retirerLEtat: boolean) : RetourDEvenement :: "Exécution d'événement prête à l'emploi : détruit l'entité de l'événement ; par défaut GARDE l'état de l'entité (retirerLEtat = false) ; ÉCART D-35 : doit le retirer par défaut [evt-sink]" {
+          puits(retour: RetourDEvenement, evenement: Evenement, tranche: long, retirerLEtat: boolean) : RetourDEvenement :: "Exécution d'événement prête à l'emploi : détruit l'entité de l'événement ; par défaut GARDE l'état de l'entité (retirerLEtat = false) ; ÉCART D-35 : doit le retirer, l'historique passant par evt-sink-with-history (à construire) [evt-sink]" {
             unsafe
             Entite.detruireEnGardantLHistorique(tranche)
           }

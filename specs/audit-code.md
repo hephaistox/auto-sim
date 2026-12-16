@@ -49,7 +49,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
-| N-19 | L'événement puits `evt-sink` **conserve** par défaut les données de l'entité détruite (`dissoc-state?` à `false`), comme `dispose-with-history`, alors que `dispose` les efface. Les démos l'utilisent avec ce défaut : l'état de toutes les entités sorties reste dans le snapshot. **Tranché le 2026-12-16 : non voulu (D-35)**, `evt-sink` doit effacer les données par défaut. | basse | `engine/entity.cljc:evt-sink` | #23 |
+| N-19 | L'événement puits `evt-sink` **conserve** par défaut les données de l'entité détruite (`dissoc-state?` à `false`), comme `dispose-with-history`, alors que `dispose` les efface. Les démos l'utilisent avec ce défaut : l'état de toutes les entités sorties reste dans le snapshot. **Tranché le 2026-12-16 : non voulu (D-35)**, `evt-sink` doit effacer les données ; un événement `evt-sink-with-history` les garde. Aucune démo ni l'interface ne lit les données d'une entité sortie. | basse | `engine/entity.cljc:evt-sink` | #23 |
 
 ## Gammes et production
 
