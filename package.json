@@ -1,7 +1,7 @@
 {
   "name": "auto-sim",
   "repository": "https://github.com/hephaistox/auto-sim",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {},
   "private": true,
   "description": "Simulation functions for Hephaistox project",

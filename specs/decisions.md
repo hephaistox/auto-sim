@@ -1,5 +1,7 @@
 # Registre des décisions d'auto-sim — 2026-12-16 (nouveau moteur)
 
+_Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27)._
+
 Livrable de l'issue #25 (Spec 1/4), refait sur le **nouveau moteur** (branche `nouveau-moteur`, PR #52), qui est
 la cible depuis la décision du 2026-12-16. Il reprend le registre de la PR #50 (ancien moteur) : chaque décision
 y est revue contre le nouveau code, gardée, mise à jour ou déclarée caduque, et les décisions implicites du
@@ -9,10 +11,9 @@ Statuts :
 
 - **actée** : décision écrite et sourcée (issue, commit, décision du mainteneur) ;
 - **actée, non réalisée** : décision prise, que le code ne suit pas encore (l'écart est suivi par une issue) ;
-- **déduite** : lue dans le code, jamais écrite comme décision ; à confirmer à l'étape 3 (#27) ;
-- **caduque** : portait sur un mécanisme de l'ancien moteur absent du nouveau ; à confirmer qu'on l'abandonne,
-  ou à rouvrir comme question ;
-- **ouverte** : question à trancher à l'étape 3.
+- **déduite** : lue dans le code, jamais écrite comme décision ; toutes confirmées le 2026-12-16 (#27) ;
+- **caduque** : portait sur un mécanisme de l'ancien moteur absent du nouveau ; abandon confirmé le 2026-12-16 ;
+- **ouverte** : question à trancher ; toutes tranchées le 2026-12-16.
 
 Les chemins sont relatifs à `src/cljc/auto_sim/` sauf mention contraire. Les numéros d'issue sans préfixe
 renvoient à `hephaistox/auto-sim`.
@@ -39,18 +40,18 @@ renvoient à `hephaistox/auto-sim`.
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
 | D-11 | Un événement rend ses effets (`::state` + `::future-events`), le moteur les applique ; report = re-datation, annulation = retrait de la liste. | actée | REQ-SIM-004 ; `engine/discrete_event.cljc:run-snapshot` |
-| D-12 | ~~`state-contains` entre dans l'annuaire d'arrêt par défaut.~~ Le nouveau moteur n'a plus d'annuaire ; `stop-state-contains` est offert au même titre que les autres critères. | caduque (besoin satisfait) | #42 ; `engine/stopping_criteria.cljc` |
+| D-12 | ~~`state-contains` entre dans l'annuaire d'arrêt par défaut.~~ Le nouveau moteur n'a plus d'annuaire ; `stop-state-contains` est offert au même titre que les autres critères. | caduque (besoin satisfait) ; abandon confirmé | #42 ; `engine/stopping_criteria.cljc` |
 | D-13 | Arrêt par date : s'arrêter **avant** le premier événement dont la date dépasse la date demandée. | actée, non réalisée | #24 ; `stop-bucket-sd` évalue la date du dernier événement exécuté |
 | D-14 | La file des événements futurs passe sur la priority-map immuable d'auto-core. | actée, non réalisée | #8 ; `auto-core.data.priority-map` disponible ; `run-snapshot` retrie tout à chaque itération |
 | D-15 | Un type d'événement absent de la liste de priorités ne doit pas passer avant les types connus. | actée, non réalisée | #21 ; `engine/event_ordering.cljc:types` (`.indexOf` → -1) |
 | D-16 | Événements fournis : ne packager que les blocs à vrai mécanisme (source temporisée, délai aléatoire). | actée, partiellement réalisée | `engine/entity.cljc:schedule-entity-every` (source temporisée) ; délai aléatoire absent |
-| DD-01 | Les cas limites sont des causes d'arrêt documentées (maps `::id ::doc`), jamais des exceptions : `no-future-events`, `causality-broken`, `execution-not-found`, `failed-event-execution` (exception attrapée), `error-happens`, `missing-sorter`. | déduite | `engine/discrete_event.cljc` |
-| DD-02 | Les middlewares (`wrap-tap-request`, `wrap-tap-response`, `wrap-rendering`) gardent l'ancienne signature `(f current-event state future-events)` et ne sont branchés nulle part. | déduite (écart) | `engine/middleware.cljc` ; #14 |
-| DD-03 | Les dates de simulation sont des entiers (`::bucket`), donc directement des tranches de tb-var. | déduite | `engine/discrete_event.cljc` ; REQ-STAT-001 |
-| DD-04 | Comparateurs fournis : par champ, par type, par hash ; leur composition (le `sorter`) est choisie par le modèle. | déduite | `engine/event_ordering.cljc` ; voir Q-03 |
-| DD-13 | **Le modèle est le snapshot** : une seule map porte les fonctions (`::event-registry`, `::sorter`, `::stopping-definition`) et l'état courant (`::bucket`, `::state`, `::future-events`, `::past-events`, `::iteration`, `::stopping-criteria`). Conséquence : un snapshot n'est pas une pure donnée (ni sérialisable, ni comparable par `=`). | déduite | `engine/discrete_event.cljc:initial-snapshot`, `continue` ; voir D-36 |
-| DD-14 | La trace est la liste complète des événements passés, conservée dans le modèle ; les snapshots intermédiaires ne sont pas stockés. | déduite | `run-snapshot` (`conj past-events`) ; reprend D-26 |
-| DD-15 | Les critères d'arrêt sont évalués avant chaque événement ; plusieurs critères se cumulent et toutes les causes atteintes sont rendues. | déduite | `stopping_criteria.cljc:eval` ; `run-snapshot` |
+| DD-01 | Les cas limites sont des causes d'arrêt documentées (maps `::id ::doc`), jamais des exceptions : `no-future-events`, `causality-broken`, `execution-not-found`, `failed-event-execution` (exception attrapée), `error-happens`, `missing-sorter`. | confirmée (2026-12-16) | `engine/discrete_event.cljc` |
+| DD-02 | Les middlewares (`wrap-tap-request`, `wrap-tap-response`, `wrap-rendering`) gardent l'ancienne signature `(f current-event state future-events)` et ne sont branchés nulle part. | écart, à corriger dans #14 (2026-12-16) | `engine/middleware.cljc` ; #14 |
+| DD-03 | Les dates de simulation sont des entiers (`::bucket`), donc directement des tranches de tb-var. | confirmée (2026-12-16) | `engine/discrete_event.cljc` ; REQ-STAT-001 |
+| DD-04 | Comparateurs fournis : par champ, par type, par hash ; leur composition (le `sorter`) est choisie par le modèle. | confirmée (2026-12-16) ; le comparateur par hash est remplacé par le numéro de séquence (D-40) | `engine/event_ordering.cljc` ; voir Q-03 |
+| DD-13 | **Le modèle est le snapshot** : une seule map porte les fonctions (`::event-registry`, `::sorter`, `::stopping-definition`) et l'état courant (`::bucket`, `::state`, `::future-events`, `::past-events`, `::iteration`, `::stopping-criteria`). Conséquence : un snapshot n'est pas une pure donnée (ni sérialisable, ni comparable par `=`). | confirmée (2026-12-16) | `engine/discrete_event.cljc:initial-snapshot`, `continue` ; voir D-36 |
+| DD-14 | La trace est la liste complète des événements passés, conservée dans le modèle ; les snapshots intermédiaires ne sont pas stockés. | confirmée (2026-12-16) | `run-snapshot` (`conj past-events`) ; reprend D-26 |
+| DD-15 | Les critères d'arrêt sont évalués avant chaque événement ; plusieurs critères se cumulent et toutes les causes atteintes sont rendues. | confirmée (2026-12-16) | `stopping_criteria.cljc:eval` ; `run-snapshot` |
 
 ## Entités et ressources
 
@@ -60,32 +61,32 @@ renvoient à `hephaistox/auto-sim`.
 | D-18 | Ressources renouvelables (défaut : rend ses items à la libération) ou non renouvelables (consommées). Docstring à corriger maintenant, comportement après la phase 1. | actée, non réalisée | #43 ; `engine/rc.cljc` (docstring inversée), `rc/resource.cljc:defaulting-values` |
 | D-19 | Déblocage FIFO et LIFO ; préemption `no-preemption`, et `preemptive-repeat` après la phase 1 ; `preemptive-resume` hors périmètre : une activité interrompue recommence de zéro ou est abandonnée, jamais reprise avec son temps restant (confirmé le 2026-12-16). | actée | #13 ; `rc/unqueueing_policy.cljc`, `rc/preemption_policy.cljc` |
 | D-23b | Mise à jour d'une entité détruite ou jamais créée : l'erreur est enregistrée **et** l'opération appliquée (création implicite). | actée | #23 ; `engine/entity.cljc:update`, `dispose*` |
-| DD-05 | Une anomalie d'entité ou de ressource est enregistrée comme erreur (`::errors`) sans arrêter la simulation ; seules les erreurs rendues par l'événement lui-même arrêtent (`error-happens`). | déduite | `engine/entity.cljc` ; `engine/rc.cljc` |
-| DD-16 | Un événement sorti de la file démarre sa consommation au moment où il sort : les items lui sont réservés avant son exécution. | déduite (introduite par #52) | `rc/resource.cljc:unqueue-attempts` |
+| DD-05 | Une anomalie d'entité ou de ressource est enregistrée comme erreur (`::errors`) sans arrêter la simulation ; seules les erreurs rendues par l'événement lui-même arrêtent (`error-happens`). | confirmée (2026-12-16) | `engine/entity.cljc` ; `engine/rc.cljc` |
+| DD-16 | Un événement sorti de la file démarre sa consommation au moment où il sort : les items lui sont réservés avant son exécution. | confirmée (2026-12-16) (introduite par #52) | `rc/resource.cljc:unqueue-attempts` |
 | D-35 | L'événement puits `evt-sink` efface par défaut les données de l'entité détruite, comme `dispose` ; garder l'historique passe par un événement distinct `evt-sink-with-history` (sur le modèle de `dispose` / `dispose-with-history`). Remplace DD-17. | actée, non réalisée (2026-12-16) | #23 ; audit N-19 ; `engine/entity.cljc:evt-sink` |
-| DD-17 | L'événement `evt-sink` conserve l'état de l'entité par défaut (`dissoc-state?` faux), à l'inverse de `dispose`. | caduque (D-35) | `engine/entity.cljc:evt-sink` ; #23 |
-| DD-18 | Consommations identifiées par uuid (auto-core), libérées par ordre de priorité. | déduite | `rc/resource/consumption.cljc` |
+| DD-17 | L'événement `evt-sink` conserve l'état de l'entité par défaut (`dissoc-state?` faux), à l'inverse de `dispose`. | caduque (D-35) ; abandon confirmé | `engine/entity.cljc:evt-sink` ; #23 |
+| DD-18 | Consommations identifiées par uuid (auto-core), libérées par ordre de priorité. | confirmée (2026-12-16) ; identifiants par compteur (D-40), libération ciblée (D-47) | `rc/resource/consumption.cljc` |
 
 ## Pilotage, réplications, statistiques
 
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
-| D-20 | ~~Verbes de pilotage `play!`, `pause!`, `move-x!`, `fast-forward!`, `rewind!`.~~ La couche `control` n'existe plus ; le moteur offre `run`, `continue`, `run-to`, `run-iteration` ; l'interface a sa barre de contrôle et son time-picker. | caduque → D-37 | `engine/discrete_event.cljc` ; `src/cljs/auto_sim/control_bar.cljs` |
+| D-20 | ~~Verbes de pilotage `play!`, `pause!`, `move-x!`, `fast-forward!`, `rewind!`.~~ La couche `control` n'existe plus ; le moteur offre `run`, `continue`, `run-to`, `run-iteration` ; l'interface a sa barre de contrôle et son time-picker. | caduque → D-37 ; abandon confirmé | `engine/discrete_event.cljc` ; `src/cljs/auto_sim/control_bar.cljs` |
 | D-37 | **Couche de pilotage pure dans le noyau.** Des fonctions cljc « snapshot → snapshot » : pas (`step`), avancer jusqu'à une date ou une itération, historique des snapshots pour revenir en arrière ; elles gèrent les critères d'arrêt temporaires (N-08). Ni atom ni minuterie dans le noyau : « jouer », « pause », la vitesse et la boucle d'animation restent dans l'interface, qui appelle ces fonctions. Tranche Q-09. | actée, non réalisée (2026-12-16) | #54 ; #39, #47 |
-| D-21 | auto-sim définit la réplication, auto-opti l'exécute (REQ-EXE-002) ; primitive = séquence paresseuse de résultats, `run-n` et pas-à-pas par-dessus ; graine(i) = mélange(graine maître, i). | actée, non réalisée | #39, #40 |
+| D-21 | auto-sim définit la réplication, auto-opti l'exécute (REQ-EXE-002) ; primitive = séquence paresseuse de résultats, `run-n` et pas-à-pas par-dessus ; graine(i) = mélange(graine maître, i).  **Précision du 2026-12-16** : le port d'exécution d'auto-opti n'est pas encore codé ; en R1, les réplications tournent par une boucle séquentielle locale dans auto-sim, derrière la même interface (séquence paresseuse de résultats), et passeront au port d'auto-opti quand il existera. | actée, non réalisée | #39, #40 |
 | D-22 | Statistiques en ligne = tb-var d'auto-opti préconfigurées ; pas d'accumulateur maison. | actée, non réalisée | #14 ; `auto-opti.tb-var` disponible |
 | D-23 | Vérification et validation restent transverses : des briques assemblées par le client. | actée | REQ-VV-001 |
-| DD-06 | ~~Protocole `Computation` (direct, par blocs).~~ | caduque | absent du nouveau moteur |
-| DD-07 | ~~Lecture par boucle core.async.~~ | caduque | absent du nouveau moteur ; l'animation passe par re-frame (`src/cljs/auto_sim/animation.cljs`) |
+| DD-06 | ~~Protocole `Computation` (direct, par blocs).~~ | caduque ; abandon confirmé | absent du nouveau moteur |
+| DD-07 | ~~Lecture par boucle core.async.~~ | caduque ; abandon confirmé | absent du nouveau moteur ; l'animation passe par re-frame (`src/cljs/auto_sim/animation.cljs`) |
 
 ## Représentation, trace, prédicats
 
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
-| D-24 | ~~Prédicats = langage de requête `[:mot-clé params…]` traduit par un registre.~~ | caduque → Q-10 | absent du nouveau moteur |
-| D-25 | ~~Le delta (editscript) est un outil de trace.~~ | caduque → Q-10 | absent du nouveau moteur |
+| D-24 | ~~Prédicats = langage de requête `[:mot-clé params…]` traduit par un registre.~~ | caduque → D-42 ; abandon confirmé | absent du nouveau moteur |
+| D-25 | ~~Le delta (editscript) est un outil de trace.~~ | caduque → D-42 ; abandon confirmé | absent du nouveau moteur |
 | D-26 | Trace complète par défaut ; aucun filtrage implicite. | actée | DD-14 |
-| D-27 | ~~Filtres de trace en annuaire + fabrique.~~ Plus de filtres de trace dans le nouveau moteur. | caduque → D-36, Q-10 | #48 |
+| D-27 | ~~Filtres de trace en annuaire + fabrique.~~ Plus de filtres de trace dans le nouveau moteur. | caduque → D-36, D-42 ; abandon confirmé | #48 |
 
 ## Rendu web et démonstrateurs
 
@@ -95,8 +96,8 @@ renvoient à `hephaistox/auto-sim`.
 | D-29 | La vue d'une réplication network design reste dans le rendu web d'auto-sim. | actée | AC-017-01 |
 | D-38 | Les démonstrateurs sont livrés à la landing par un **jar de ressources** (webjar, `public/demos/…`) publié sur GitHub Packages, que la landing déclare en dépendance et sert depuis le classpath ; pas de copie dans sa target au build. #47 l'emporte sur hephaistox#35. | actée, non réalisée (2026-12-16) | #47 |
 | D-34 | Démonstrateur Monte-Carlo (π) : phase 1, lancé par une commande dédiée sur un serveur de dev local ; la simulation tourne sans visuel, l'affichage la lit. | actée, non réalisée | #47 |
-| DD-19 | Le rendu web est en re-frame + reagent ; les graphiques passent par Chart.js en global (`js/Chart`), non déclaré. | déduite | `src/cljs/auto_sim/*.cljs` ; `env/devcards/resources/index.html` |
-| DD-20 | Les composants d'interface sans DOM (`ui/speed`, `ui/time_picker`, `ui/links`) sont en cljc et livrés dans le jar. | déduite | `deps.edn :paths` ; voir Q-13 |
+| DD-19 | Le rendu web est en re-frame + reagent ; les graphiques passent par Chart.js en global (`js/Chart`), non déclaré. | confirmée (2026-12-16) ; Chart.js à déclarer dans `package.json` (#18) | `src/cljs/auto_sim/*.cljs` ; `env/devcards/resources/index.html` |
+| DD-20 | Les composants d'interface sans DOM (`ui/speed`, `ui/time_picker`, `ui/links`) sont en cljc et livrés dans le jar. | confirmée (2026-12-16) ; voir Q-13 résolue | `deps.edn :paths` ; voir Q-13 |
 
 ## Gammes
 
@@ -110,32 +111,46 @@ renvoient à `hephaistox/auto-sim`.
 
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
-| D-36 | **Fonctions dans le moteur, annuaire seulement en bordure.** Les mécanismes du moteur (définitions d'arrêt, politiques de préemption et de déblocage, ordres des événements, et les filtres de trace s'ils reviennent) sont de simples fonctions. Un annuaire fin (map mot-clé → constructeur + `build`) n'est ajouté que là où un choix doit s'exprimer en données (interface, scénario sauvegardé, génération Automaton), et seulement quand le besoin se présente. L'annuaire des événements (`::event-registry`) reste. Tranche Q-08 ; NFR-002 reformulée. | actée (2026-12-16) | #42, #48 ; `engine/stopping_criteria.cljc`, `rc/*_policy.cljc` |
-| DD-08 | ~~Chaque famille est un registre par défaut (mot-clé → construction).~~ Seul l'annuaire des événements subsiste. | caduque → D-36 | `engine/**` |
-| DD-09 | ~~Donnée mal configurée → nil + avertissement (« option C »).~~ Le nouveau moteur documente les anomalies en données (`::errors`, causes d'arrêt). | caduque, remplacée par DD-01 / DD-05 | `engine/**` |
-| DD-10 | ~~Validation Malli avant exécution.~~ Aucun schéma ni validation dans le nouveau moteur. | caduque → Q-11 | `engine/**` |
-| DD-11 | Code portable en cljc, rendu en cljs ; plus de `src/clj`. | déduite | arborescence ; `deps.edn :paths` |
-| DD-12 | Les démos sont des tests (`test/demo/cljc`, alias `:test-demo`, lancées en CI) et ne sont plus livrées dans le jar. | déduite (résout l'ancien DD-12) | `deps.edn` ; `bb.edn:gha` |
+| D-36 | **Fonctions dans le moteur, annuaire seulement en bordure.** Les mécanismes du moteur (définitions d'arrêt, politiques de préemption et de déblocage, ordres des événements, et les filtres de trace s'ils reviennent) sont de simples fonctions. Un annuaire fin (map mot-clé → constructeur + `build`) n'est ajouté que là où un choix doit s'exprimer en données (interface, scénario sauvegardé, génération Automaton), et seulement quand le besoin se présente. L'annuaire des événements (`::event-registry`) reste. Tranche Q-08 ; NFR-002 reformulée. C'est la règle commune avec auto-opti : ses mécanismes sont assez petits pour que chacun se choisisse à la bordure, d'où ses annuaires (précision du 2026-12-16). | actée (2026-12-16) | #42, #48 ; `engine/stopping_criteria.cljc`, `rc/*_policy.cljc` |
+| DD-08 | ~~Chaque famille est un registre par défaut (mot-clé → construction).~~ Seul l'annuaire des événements subsiste. | caduque → D-36 ; abandon confirmé | `engine/**` |
+| DD-09 | Donnée mal configurée → nil + avertissement (« option C », convention d'auto-opti). Abandonnée par le nouveau moteur, **rétablie pour les erreurs de configuration** le 2026-12-16. | remplacée par D-48 | `engine/**` ; auto-opti REQ-PRN-005, REQ-PRN-006 |
+| DD-10 | ~~Validation Malli avant exécution.~~ Aucun schéma ni validation dans le nouveau moteur. | caduque → D-43 ; abandon confirmé | `engine/**` |
+| DD-11 | Code portable en cljc, rendu en cljs ; plus de `src/clj`. | confirmée (2026-12-16) | arborescence ; `deps.edn :paths` |
+| DD-12 | Les démos sont des tests (`test/demo/cljc`, alias `:test-demo`, lancées en CI) et ne sont plus livrées dans le jar. | confirmée (2026-12-16) (résout l'ancien DD-12) | `deps.edn` ; `bb.edn:gha` |
+
+## Décisions de la relecture du 2026-12-16 (#27)
+
+| ID   | Décision | Statut | Source |
+|------|----------|--------|--------|
+| D-40 | **Départage des simultanés par numéro de séquence.** Le snapshot tient un compteur ; chaque événement posé dans la file (événements initiaux, puis ceux rendus par une exécution, dans l'ordre de la liste) reçoit le numéro suivant. À date et priorité égales, le plus petit numéro passe en premier : premier posé, premier exécuté. Un événement reporté reçoit un nouveau numéro. Le numéro remplace le hash et sert d'identifiant de l'événement dans la file (annulation, #8, #12, #13). Les identifiants d'entités et de consommations viennent aussi d'un compteur dans l'état, plus d'uuid temporels. Tranche Q-03. | actée, non réalisée | #21 ; N-16 ; D-07 |
+| D-41 | Métadonnées : `package.json` déclare `"license": "SEE LICENSE IN LICENSE.md"` (double licence, D-09) ; le README a ses propres badges et une section « Main features » tirée du PRD. Tranche Q-05. | actée, réalisée le 2026-12-16 | N-29 ; `package.json`, `README.org` |
+| D-42 | Prédicats, filtres de trace, delta : aucun n'est réécrit en R1. Les filtres de trace reviennent sous forme de fonctions quand le focus du démonstrateur en a besoin (#48, R2) ; prédicats et delta ne sont pas réécrits sans besoin concret (une condition reste une fonction ; pas de dépendance à editscript). Tranche Q-10. | actée | #48 ; FEAT-005, FEAT-006 |
+| D-43 | Validation du modèle : pas de Malli dans le noyau ; une fonction optionnelle de vérification rend les anomalies en données (comme DD-01), sans exception, et le moteur ne l'appelle pas de lui-même. R2. Tranche Q-11.  **Précision (D-48)** : cette vérification est la « fonction de validation dédiée » de l'option C : elle rend à la demande le refus détaillé des erreurs de configuration. | actée, non réalisée | #59 ; N-13 |
+| D-44 | On garde `canvas` (réparé, utilisé par les devcards) ; `canvas2` (requis nulle part, interpolation fausse, N-22, N-30) est supprimé. Tranche Q-12. | actée, non réalisée | #18 |
+| D-45 | Le port vers l'aléa et les lois d'auto-opti est un module à part, la façade `auto-sim.alea`, et non le module du moteur, qui ne tire aucun aléa. Tranche Q-14. | actée, non réalisée | #38 |
+| D-46 | Le port « opérations possibles » vit dans auto-sim, famille `production`, hors noyau (pas dans auto-js) ; construit en R2 avec le network design. Complète D-31 et D-39 ; tranche Q-02. | actée, non réalisée | #16 |
+| D-47 | Une libération rend les consommations de l'entité qui libère (libération ciblée), et non les plus prioritaires. Tranche N-04. | actée, non réalisée | #22 ; N-04 |
+| D-48 | **Erreurs de configuration : convention d'auto-opti (option C).** Une construction mal configurée (ressource, ordre, critère d'arrêt, gamme, loi via la façade) ne construit rien, rend `nil` sans exception et journalise un avertissement (`auto-core.log/warn-data`) ; la fonction de validation dédiée (D-43) rend le refus détaillé à la demande. Les résultats de simulation restent en données (DD-01, DD-05) ; les erreurs de configuration découvertes pendant l'exécution (ressource ou type d'événement inconnu) restent en données, avec un avertissement journalisé. Une seule convention d'erreur pour auto-sim et auto-opti. | actée, non réalisée (2026-12-16) | #61 ; auto-opti REQ-PRN-005, REQ-PRN-006 |
 
 ## Questions ouvertes
 
 | ID   | Question | Source |
 |------|----------|--------|
 | Q-01 | ~~Quelle base fait foi ?~~ Tranchée : le nouveau moteur (D-32). | #25 |
-| Q-02 | **Gammes : port.** ~~Représentation~~ tranchée le 2026-12-16 (D-39). Reste le port « opérations possibles » (#16) : où vit-il (auto-sim hors noyau, auto-js) ? | #16 |
-| Q-03 | **Ordre des simultanés JVM/JS.** Le départage par hash diffère entre clj et cljs, ce qui contredit D-07. Remplacer par un numéro de séquence (naturel avec la priority-map, #8) ? | #21 |
-| Q-04 | ~~Dépendances non déclarées.~~ Résolue par #52, sauf auto-web-cljc, requis par `ui/speed.cljc` (sur `:paths`) et déclaré seulement dans `:cljs-deps` : voir Q-13. | #49 |
-| Q-05 | Métadonnées à aligner : `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core, et sa section « Main features » est vide. | `package.json`, `README.org` |
+| Q-02 | ~~Gammes : port et représentation.~~ Tranchée le 2026-12-16 : représentation D-39, place du port D-46. | #16, #37 |
+| Q-03 | ~~Ordre des simultanés JVM/JS.~~ Tranchée le 2026-12-16 : numéro de séquence à la pose dans la file (D-40). | #21 |
+| Q-04 | ~~Dépendances non déclarées.~~ Résolue par #52 ; le reste (auto-web requis par `ui/speed.cljc`) par 0a31163 (voir Q-13). | #49 |
+| Q-05 | ~~Métadonnées à aligner.~~ Tranchée le 2026-12-16 : D-41. | `package.json`, `README.org` |
 | Q-06 | ~~#45 encore ouverte.~~ Fermée. | #45 |
 | Q-07 | ~~Java 22 contre 21.~~ Java 21 partout. | `.github/workflows/*.yml` |
 | Q-08 | ~~Annuaire ou fonctions (NFR-002).~~ Tranchée le 2026-12-16 : fonctions dans le moteur, annuaire seulement en bordure (D-36). | #42, #48 |
 | Q-09 | ~~Pilotage.~~ Tranchée le 2026-12-16 : couche pure dans le noyau, minuterie dans l'interface (D-37). | #54 |
-| Q-10 | **Prédicats, filtres de trace, delta.** Absents du nouveau moteur. Lesquels reviennent, et quand ? (le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité) | D-24, D-25, D-27 ; #48 |
-| Q-11 | **Validation du modèle.** Plus aucune validation (Malli) : un modèle mal formé échoue à l'exécution (cause d'arrêt) ou silencieusement. Faut-il la réintroduire, et sous quelle forme ? | DD-10 ; ancien REQ-SIM-002 |
-| Q-12 | **`canvas` ou `canvas2` ?** `canvas` est réparé et utilisé par les devcards ; `canvas2` n'est requis nulle part et son interpolation de trajectoire est fausse. | #18 |
-| Q-14 | **Où ranger le port `AleaEtLois` ?** Le `.domain` le place dans le module du moteur, qui ne tire aucun aléa ; seuls les gammes, `ui/time_picker` (maths) et les démos appellent auto-opti. Module à part (façade `auto-sim.alea`, #38) ou au niveau du contexte ? | `auto_sim.domain` ; `auto_sim.arch.notes.md` |
-| Q-15 | **Blocs du `.sysreq`.** Leurs `scoped-to` (Simulation, Ressources, Representation, NFR…) ne reprennent pas les modules du `.domain` : les aligner à la relecture. | `auto_sim.sysreq-gaps.report` |
-| Q-13 | **Interface dans le jar.** `ui/*.cljc` est livré dans le jar mais dépend d'auto-web, absent de `:deps`. Déclarer auto-web-cljc, ou sortir l'interface du jar du noyau ? | #17 |
+| Q-10 | ~~Prédicats, filtres de trace, delta.~~ Tranchée le 2026-12-16 : D-42. | #48 |
+| Q-11 | ~~Validation du modèle.~~ Tranchée le 2026-12-16 : vérification optionnelle, anomalies en données, sans Malli (D-43). | #59 |
+| Q-12 | ~~`canvas` ou `canvas2` ?~~ Tranchée le 2026-12-16 : `canvas` (D-44). | #18 |
+| Q-14 | ~~Où ranger le port `AleaEtLois` ?~~ Tranchée le 2026-12-16 : module à part, façade `auto-sim.alea` (D-45). | #38 |
+| Q-15 | ~~Blocs du `.sysreq`.~~ Faite le 2026-12-16 : les blocs du `.sysreq` portent les noms des modules du `.domain`. | `auto_sim.sysreq` |
+| Q-13 | ~~Interface dans le jar.~~ Résolue par 0a31163 (`merge-opts` rapatrié) : `ui/*.cljc` ne requiert plus auto-web ; les composants restent dans le jar jusqu'au jar de composants partagés (#47). | #17 |
 
 Les éléments communs avec d'autres projets (vocabulaire D-10, documentation des anomalies en données DD-01/DD-05,
 annuaire fin en bordure D-36) sont candidats au socle ou à une convention Automaton partagée avec auto-opti.
