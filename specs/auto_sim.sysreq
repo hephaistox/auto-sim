@@ -303,10 +303,9 @@ requirements "Entités" scoped-to Entites {
 
   REQ-ENT-009 "Destruction avec historique" : optional
     depends-on REQ-ENT-004
-    source "engine/entity.cljc:dispose-with-history, evt-sink"
+    source "engine/entity.cljc:dispose-with-history"
     "Là où le modèle demande de garder l'historique, auto-sim doit marquer l'entité détruite à la date courante en
      conservant ses données."
-    // NOTE : l'événement puits evt-sink garde les données par défaut, à l'inverse de dispose (ambigu).
     priority should
 
   REQ-ENT-010 "Destruction anormale signalée" : unwanted
@@ -356,10 +355,12 @@ requirements "Entités" scoped-to Entites {
     // exécution à l'autre.
     priority must
 
+  // ÉCART (D-35, audit N-19) : evt-sink garde aujourd'hui les données par défaut (dissoc-state? à false).
   REQ-ENT-014 "Événement puits" : event-driven
-    depends-on REQ-ENT-009
+    depends-on REQ-ENT-004
     source "AC-013-01 ; engine/entity.cljc:evt-sink ; test: entity_test.cljc:evt-sink-test"
-    "Quand l'événement puits s'exécute, auto-sim doit détruire l'entité de l'événement sans planifier d'autre événement."
+    "Quand l'événement puits s'exécute, auto-sim doit détruire l'entité de l'événement en retirant ses données, sauf demande
+     explicite de garder l'historique, sans planifier d'autre événement."
     priority should
 }
 
