@@ -91,5 +91,5 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 ## Écarts sans issue
 
-N-04, N-07, N-08 (en partie), N-13, N-16 (uuid), N-17, N-18 n'ont pas d'issue dédiée : à rattacher ou à ouvrir
+N-04, N-13, N-16 (uuid), N-17, N-18 n'ont pas d'issue dédiée : à rattacher ou à ouvrir après arbitrage. N-07 est rattaché à #20, N-08 à #24, N-02 à #13 et #22 (descriptions mises à jour le 2026-12-16).
 à l'étape 3 (#27), après arbitrage.
