@@ -35,7 +35,7 @@ Fichier : specs/auto_sim.sysreq (validé par specy 1.7.0 : « sysreq (dsl) OK »
 ## Points ambigus pour la relecture
 - Noms de contextes scoped-to (Production, Replications, RenduWeb, Representation) à aligner sur le .domain réécrit.
 - REQ-PRE-001 retiré : les prédicats restent-ils une intention (FEAT-005 dit delivered) ?
-- evt-sink garde les données par défaut, dispose les retire (ENT-009/014).
+- evt-sink garde les données par défaut, dispose les retire (ENT-014) : tranché, non voulu (D-35).
 - rc/dispose retire des consommations par priorité, pas celles de l'entité qui libère (RC-011).
 - Énoncés de RC-016/017/018 proposés sans lecture des issues #10/#11/#12.
 - canvas.cljs et canvas2.cljs coexistent ; ui/*.cljc (rendu) rangés dans src/cljc.

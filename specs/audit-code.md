@@ -17,7 +17,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
 | N-01 | Une **baisse de capacité est perdue** : `rc/resource.cljc:update-capacity` rend seulement `{:preempts (politique resource)}`, sans `:resource` ; `rc.cljc:update-capacity` ne réécrit donc pas la ressource. De plus `:preempts` reçoit la map entière rendue par la politique (`{:preempts [] :resource r}`), et `rc.cljc` lit `_preempt` : les préemptions sont ignorées. | haute | `engine/rc/resource.cljc:update-capacity`, `engine/rc.cljc:update-capacity` | #13, #22 |
-| N-02 | À la **hausse de capacité**, les entrées sorties de file sont planifiées telles quelles (maps `{::event ::priority ::consumption-quantity}`) et rattachées à l'entité de l'événement déclencheur, au lieu de planifier l'`::event` en attente avec sa propre entité, comme le fait `dispose` via `schedule-now`. Déduit de la lecture, non couvert par un test. | haute | `engine/rc.cljc:update-capacity` (`sim-entity/schedule-events`) | #13, #22 |
+| N-02 | À la **hausse de capacité**, l'entité qui attendait dans la file reste bloquée. La file range des fiches `{::event ::priority ::consumption-quantity}` qui emballent l'événement en attente. `update-capacity` planifie la **fiche** au lieu de l'`::event` qu'elle contient, et lui donne l'entité de l'événement déclencheur (via `sim-entity/schedule-events`). La fiche n'a pas de `::type`, donc le moteur rend une erreur « type inconnu » ; or la consommation a déjà démarré à la sortie de file (DD-16) : la ressource reste prise. `dispose` fait bien la chose via `schedule-now`, qui ouvre la fiche. Déduit de la lecture, non couvert par un test. | haute | `engine/rc.cljc:update-capacity` (`sim-entity/schedule-events`) ; à comparer à `rc.cljc:dispose` (`schedule-now`) | #13, #22 |
 | N-03 | `renewable?` est stocké (défaut `true`) mais jamais lu ; la docstring dit l'inverse du spécif. | moyenne | `engine/rc.cljc` (docstring), `engine/rc/resource.cljc:defaulting-values` | #43 |
 | N-04 | `dispose` libère les consommations **par ordre de priorité**, pas celles de l'entité qui libère ; `dispose-consumption-uuid` (libération ciblée) n'est appelée que par son test. Choix voulu ou écart ? | moyenne (à trancher) | `engine/rc/resource.cljc:dispose`, `dispose-consumption-uuid` | — (nouveau) |
 | N-05 | La docstring de `queue/unqueue-event` décrit l'ancien fonctionnement (« la disponibilité peut changer avant l'exécution ») alors que la consommation démarre à la sortie de file (DD-16) ; celle de `queue-event` cite la clé `:auto-sim.engine.discrete-event/queue` alors que le code utilise `:auto-sim/queue`. | basse | `engine/rc/resource/queue.cljc` | #22 |
@@ -49,7 +49,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
-| N-19 | `evt-sink` conserve l'état de l'entité par défaut, à l'inverse de `dispose`. Voulu ? | basse (à trancher) | `engine/entity.cljc:evt-sink` | #23 |
+| N-19 | L'événement puits `evt-sink` **conserve** par défaut les données de l'entité détruite (`dissoc-state?` à `false`), comme `dispose-with-history`, alors que `dispose` les efface. Les démos l'utilisent avec ce défaut : l'état de toutes les entités sorties reste dans le snapshot. **Tranché le 2026-12-16 : non voulu (D-35)**, `evt-sink` doit effacer les données par défaut. | basse | `engine/entity.cljc:evt-sink` | #23 |
 
 ## Gammes et production
 

@@ -62,7 +62,8 @@ renvoient à `hephaistox/auto-sim`.
 | D-23b | Mise à jour d'une entité détruite ou jamais créée : l'erreur est enregistrée **et** l'opération appliquée (création implicite). | actée | #23 ; `engine/entity.cljc:update`, `dispose*` |
 | DD-05 | Une anomalie d'entité ou de ressource est enregistrée comme erreur (`::errors`) sans arrêter la simulation ; seules les erreurs rendues par l'événement lui-même arrêtent (`error-happens`). | déduite | `engine/entity.cljc` ; `engine/rc.cljc` |
 | DD-16 | Un événement sorti de la file démarre sa consommation au moment où il sort : les items lui sont réservés avant son exécution. | déduite (introduite par #52) | `rc/resource.cljc:unqueue-attempts` |
-| DD-17 | L'événement `evt-sink` conserve l'état de l'entité par défaut (`dissoc-state?` faux), à l'inverse de `dispose`. | déduite | `engine/entity.cljc:evt-sink` ; #23 |
+| D-35 | L'événement puits `evt-sink` efface par défaut les données de l'entité détruite, comme `dispose` ; garder l'historique reste possible explicitement (comme `dispose-with-history`). Remplace DD-17. | actée, non réalisée (2026-12-16) | #23 ; audit N-19 ; `engine/entity.cljc:evt-sink` |
+| DD-17 | L'événement `evt-sink` conserve l'état de l'entité par défaut (`dissoc-state?` faux), à l'inverse de `dispose`. | caduque (D-35) | `engine/entity.cljc:evt-sink` ; #23 |
 | DD-18 | Consommations identifiées par uuid (auto-core), libérées par ordre de priorité. | déduite | `rc/resource/consumption.cljc` |
 
 ## Pilotage, réplications, statistiques
