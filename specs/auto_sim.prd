@@ -1,4 +1,5 @@
 // auto-sim — Fiche produit (nouveau moteur)
+// Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // Réécriture du 2026-12-16 pour le NOUVEAU MOTEUR, cible depuis D-32 et aujourd'hui sur main (src/cljc/auto_sim/engine/**,
 // production/**, ui/**, src/cljs/auto_sim/**). L'ancien moteur (simulation_engine/**, couche control avec ses verbes de
 // lecture, computation direct/chunk, prédicats, annuaires + fabriques, validation Malli, transformation/delta) n'existe
@@ -378,7 +379,7 @@ product "auto-sim" {
                   identifiants d'entité et de consommation qui ne dépendent pas de l'horloge"
     expected-outcome "Toutes les démos rendent la même trajectoire sur deux exécutions et entre clj et cljs"
     mechanism "Le hash diffère entre la JVM et JavaScript, et un identifiant temporel change à chaque exécution : ce sont
-               les seules sources de divergence identifiées hors aléa (N-16, Q-03)"
+               les seules sources de divergence identifiées hors aléa (N-16, D-40)"
     validation-method "Tests de propriétés d'ordonnancement (#21) et comparaison des trajectoires des démos en clj et en cljs"
     status proposed
     proposes "FEAT-009"
@@ -434,7 +435,7 @@ product "auto-sim" {
               changer de modèle sans toucher au moteur." {
         acceptance-criteria {
           AC-001-01 "Le modèle est une map unique fournie par le client : l'ordre des événements, la fonction de chaque type d'événement, les critères d'arrêt et l'instantané courant (date, itération, état, événements passés et futurs) (DD-13)"
-          AC-001-02 "À construire (Q-11) — Un modèle mal formé est refusé avec des erreurs explicites avant toute exécution ; ÉCART N-13 : aucune validation aujourd'hui, seul l'ordre manquant est signalé ; la forme de la validation reste à trancher"
+          AC-001-02 "À construire (#59, D-43) — Une vérification optionnelle, appelée par le développeur avant exécution, rend la liste des anomalies d'un modèle mal formé, sous forme de données ; ÉCART N-13 : aucune vérification aujourd'hui, seul l'ordre manquant est signalé"
         }
       }
       US-002 "En tant que développeur, je veux que mes événements s'exécutent dans l'ordre du temps, afin d'obtenir un
@@ -530,7 +531,7 @@ product "auto-sim" {
     addresses "Modéliser la contention sur des moyens limités", "Faire dérouler un système dans le temps par des événements"
     advances "Conformité du nouveau moteur", "Première appli de simulation : network design"
     non-goals {
-      "Reprendre un travail préempté là où il s'était arrêté : hors périmètre (D-19), voir la question ouverte sur l'interruption"
+      "Reprendre un travail préempté là où il s'était arrêté : hors périmètre (D-19, confirmé le 2026-12-16)"
       "Gérer des objets identifiés stockés : c'est le rôle des stocks (FEAT-013), pas des ressources"
     }
     stories {
@@ -574,7 +575,7 @@ product "auto-sim" {
     value-proposition "Buffers, cuves, pannes et assemblages se modélisent sans réinventer ces mécanismes, testés une fois,
                        dans chaque modèle."
     priority could
-    status proposed
+    status accepted
     addresses "Modéliser la contention sur des moyens limités"
     advances "Première appli de simulation : network design"
     non-goals {
@@ -704,7 +705,7 @@ product "auto-sim" {
       US-024 "En tant qu'assembleur, je veux le changement entre deux états, afin d'animer un changement et de tracer une
               évolution." {
         acceptance-criteria {
-          AC-024-01 "Différé : le calcul de différence entre états a disparu avec l'ancien moteur (D-25 caduque) ; retour à trancher par Q-10"
+          AC-024-01 "Différé : le calcul de différence entre états a disparu avec l'ancien moteur (D-25 caduque) ; pas réécrit sans besoin concret (D-42)"
         }
       }
     }
@@ -757,7 +758,7 @@ product "auto-sim" {
     value-proposition "Une évaluation compare des solutions sur des indicateurs fiables, calculés une fois, sans garder la
                        trace de milliers de réplications."
     priority must
-    status proposed
+    status accepted
     addresses "Évaluer une solution par simulation", "Construire un modèle de simulation, le vérifier et le valider"
     advances "Évaluation par simulation pour Automaton", "Première appli de simulation : network design"
     tested-by "Des indicateurs sur tb-var suffisent à l'évaluation"
@@ -850,7 +851,7 @@ product "auto-sim" {
           AC-015-02 "Mêmes résultats JVM/JS possibles à graine fixée avec un générateur portable ; non garantis avec un générateur natif rapide (D-07)"
           AC-015-03 "À construire (#38) — Tout aléa d'un modèle passe par une façade unique vers auto-opti (D-02) ; auto-opti est déclaré en dépendance (D-33) mais des appels directs subsistent (N-28)"
           AC-015-04 "À vérifier au fil de l'usage : conformité spec↔code et identité réelle des résultats clj/cljs (hephaistox#35)"
-          AC-015-05 "ÉCART N-16 (#21, Q-03) : le départage des simultanés par hash et les identifiants temporels font diverger deux exécutions à graine égale"
+          AC-015-05 "ÉCART N-16 (#21, D-40) : le départage des simultanés par hash et les identifiants temporels font diverger deux exécutions à graine égale"
         }
       }
     }
@@ -929,7 +930,7 @@ product "auto-sim" {
     value-proposition "Quelque chose à montrer dès le premier modèle, et une trace de vérification humaine du résultat
                        d'un scénario, alignée sur l'appel d'offres (hephaistox#35)."
     priority should
-    status proposed
+    status accepted
     addresses "Parcourir et montrer le déroulement d'une simulation", "Rejouer et répliquer une simulation"
     advances "Première appli de simulation : network design"
     non-goals {
@@ -974,7 +975,7 @@ product "auto-sim" {
               voulais faire." {
         acceptance-criteria {
           AC-031-01 "À entrées données et graine fixée, le modèle rend les sorties attendues ; les scénarios se rejouent en non-régression (les démos sont des tests lancés en CI, DD-12)"
-          AC-031-02 "À construire (Q-11) — Des contrôles de cohérence signalent un modèle mal formé près de sa cause ; forme à trancher"
+          AC-031-02 "À construire (#59, D-43) — Des contrôles de cohérence signalent un modèle mal formé près de sa cause, sous forme de données (anomalies), sans Malli"
         }
       }
       US-032 "À construire — En tant que développeur, je veux valider que mon modèle sert l'intention, afin de lui faire
@@ -1050,7 +1051,7 @@ product "auto-sim" {
                graines et un arrêt sur règle, sans exécuteur propre à auto-sim (D-21, auto-opti REQ-EXE-002)"
     impact-if-wrong "auto-sim devrait recoder un exécuteur, contre D-03, ou attendre une évolution d'auto-opti qui
                      retarde le démonstrateur π"
-    validation-plan "Prototyper les réplications du démonstrateur π sur ce port (#39)"
+    validation-plan "Prototyper les réplications sur ce port quand auto-opti l'aura codé (#39) ; en R1, boucle séquentielle locale derrière la même interface (D-21 précisée)"
     status unvalidated
     underpins "FEAT-004", "FEAT-014"
   }
@@ -1059,7 +1060,7 @@ product "auto-sim" {
     statement "Le modèle π n'utilise ni ressource ni gamme : il peut sortir avant la correction de N-01 et N-02"
     impact-if-wrong "La phase 1 dépend des corrections de la phase 2 et glisse"
     validation-plan "Relire le modèle π une fois écrit (#47)"
-    status unvalidated
+    status validated
     underpins "FEAT-014"
   }
 
@@ -1162,6 +1163,31 @@ product "auto-sim" {
     constrains "Conformité du nouveau moteur"
   }
 
+  // Source : landing/socle/socle_commun.sysreq (REQ-COD-001, REQ-SEC-014, REQ-LIV-001, REQ-LIV-003), sur le modèle de la
+  // contrainte de même nom des PRD d'auto-core et d'auto-opti
+  constraint "Règles du socle applicables à une bibliothèque" {
+    statement "Le code ne décrit pas l'historique de ses modifications (REQ-COD-001) et aucune dépendance ne présente de
+               vulnérabilité publiée critique ou haute (REQ-SEC-014 ; non tenu au 2026-12-16 : 9 alertes Dependabot sur
+               main, dont 3 critiques). Transposées à une bibliothèque, les règles de livraison minimale valent pour ce
+               qu'auto-sim transmet à ses consommateurs : aucune dépendance d'exécution inutile (REQ-LIV-003) et aucune
+               aide de test livrée dans les sources (REQ-LIV-001 ; démos et devcards hors du jar, DD-12). Les autres
+               exigences du socle visent les applications : auto-sim ne l'adopte pas"
+    source organizational
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013"
+  }
+
+  // Source : landing/socle/socle_commun.sysreq (Accessibilité, Affichage, Traceurs) et socle_web.sysreq (Sobriété,
+  // Sécurité web) ; D-38 ; hephaistox#35 (pas de script inline, pas de style injecté, même origine)
+  constraint "Règles web du socle pour un démonstrateur intégré à la landing" {
+    statement "Un démonstrateur servi par la landing est une partie de la landing : il respecte ses règles d'accessibilité
+               (REQ-ACC-*), d'affichage clair et sombre et sur toutes largeurs (REQ-AFF-*), de traceurs (REQ-TRC-*), de
+               sobriété (REQ-SOB-*) et de sécurité du contenu (REQ-SWB-005, REQ-SWB-008 : scripts et styles servis par
+               l'application, sans script inline ni style injecté). Le lancement local de la phase 1 (D-34) n'y est pas
+               soumis ; l'intégration à la landing l'est"
+    source organizational
+    constrains "FEAT-014", "FEAT-015"
+  }
+
   // ---------------------------------------------------------------------------
   // Questions ouvertes (reprises de specs/decisions.md, plus celles que soulève cette fiche)
   // ---------------------------------------------------------------------------
@@ -1171,8 +1197,9 @@ product "auto-sim" {
     context "Le hash diffère entre clj et cljs, ce qui contredit D-07 (N-16) ; la réponse conditionne la reproductibilité du démonstrateur π"
     owner "Anthony Caumond"
     deadline 2026-12-31
-    status open
+    status resolved
     blocks "FEAT-001", "FEAT-009", "Reproductibilité d'une simulation"
+    resolution "Oui : numéro de séquence attribué à la pose dans la file ; identifiants d'entités et de consommations par compteur (D-40, #21)"
   }
 
   open-question "Validation du modèle (Q-11)" {
@@ -1180,8 +1207,9 @@ product "auto-sim" {
     context "Le nouveau moteur ne valide plus rien (N-13) : un modèle mal formé échoue à l'exécution ou silencieusement ; AC-001-02 et AC-031-02 en dépendent"
     owner "Anthony Caumond"
     deadline 2027-01-31
-    status open
+    status resolved
     blocks "FEAT-001", "FEAT-011"
+    resolution "Pas de Malli : une vérification optionnelle rend les anomalies en données (D-43, #59) ; les erreurs de configuration suivent l'option C d'auto-opti, nil + avertissement journalisé (D-48, #61)"
   }
 
   open-question "Prédicats, filtres de trace et différence d'états (Q-10)" {
@@ -1189,8 +1217,9 @@ product "auto-sim" {
     context "Absents du nouveau moteur ; le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité (#48)"
     owner "Anthony Caumond"
     deadline 2027-01-31
-    status open
+    status resolved
     blocks "FEAT-005", "FEAT-006"
+    resolution "Aucun en R1 ; les filtres de trace reviennent en fonctions quand le focus du démonstrateur en a besoin (#48, R2) ; prédicats et différence d'états ne sont pas réécrits sans besoin concret (D-42)"
   }
 
   open-question "Gammes : port « opérations possibles » (Q-02)" {
@@ -1198,8 +1227,9 @@ product "auto-sim" {
     context "La représentation est tranchée (D-39, #37) : description et tirage d'un côté, exécution de l'autre ; le port n'existe pas encore (#16)"
     owner "Anthony Caumond"
     deadline 2027-01-15
-    status open
+    status resolved
     blocks "FEAT-008"
+    resolution "Dans auto-sim, famille production, hors noyau ; construit en R2 avec le network design (D-46, #16)"
   }
 
   open-question "Reprise d'une activité interrompue" {
@@ -1217,8 +1247,9 @@ product "auto-sim" {
     context "La libération ciblée existe mais n'est appelée que par son test (N-04, sans issue)"
     owner "Anthony Caumond"
     deadline 2027-01-15
-    status open
+    status resolved
     blocks "FEAT-003"
+    resolution "Ciblée : une libération rend les consommations de l'entité qui libère (D-47, #22)"
   }
 
   open-question "Livraison des démonstrateurs à la landing" {
@@ -1233,11 +1264,12 @@ product "auto-sim" {
 
   open-question "Canevas à garder et interface dans le jar (Q-12, Q-13)" {
     question "Quel canevas garder, et l'interface sans DOM reste-t-elle dans le jar du noyau ou en sort-elle ?"
-    context "Le second canevas n'est requis nulle part et son interpolation est fausse (N-22) ; l'interface livrée dans le jar dépend d'auto-web, non déclaré (N-24)"
+    context "Le second canevas n'est requis nulle part et son interpolation est fausse (N-22) ; l'interface livrée dans le jar dépendait d'auto-web, non déclaré (N-24)"
     owner "Anthony Caumond"
     deadline 2027-01-15
-    status open
+    status resolved
     blocks "FEAT-010"
+    resolution "On garde canvas, canvas2 est supprimé (D-44, #18) ; l'interface sans DOM ne requiert plus auto-web depuis 0a31163 et reste dans le jar (Q-13)"
   }
 
   open-question "Projet extérieur : servi ou exclu" {

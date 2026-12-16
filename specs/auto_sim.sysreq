@@ -1,4 +1,5 @@
 // auto-sim — Exigences système (nouveau moteur)
+// Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/cljc/auto_sim/engine/** (discrete-event, entity,
 // event-ordering, middleware, stopping-criteria, rc/**), src/cljc/auto_sim/production/** (route, machine),
 // src/cljc/auto_opti/routings.cljc (gammes), src/cljc/auto_sim/ui/** et src/cljs/auto_sim/** (rendu web), tests
@@ -27,7 +28,7 @@
 // Moteur de simulation à événements discrets
 // -----------------------------------------------------------------------------
 
-requirements "Moteur de simulation à événements discrets" scoped-to Simulation {
+requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEvenementsDiscrets {
   prd-source "auto_sim.prd"
 
   REQ-SIM-001 "Modèle décrit par une map" : ubiquitous
@@ -39,13 +40,14 @@ requirements "Moteur de simulation à événements discrets" scoped-to Simulatio
     priority must
 
   // ÉCART : le nouveau moteur ne valide pas la map de modèle (plus de build-model ni de Malli) ; seul un trieur
-  // manquant est détecté (REQ-SIM-013). Pas d'issue identifiée.
-  REQ-SIM-002 "Modèle validé avant exécution" : unwanted
+  // manquant est détecté (REQ-SIM-013). Vérification optionnelle décidée (D-43, #59) ; les erreurs de configuration
+  // suivent l'option C d'auto-opti : nil + avertissement journalisé, refus détaillé par cette vérification (D-48, #61).
+  REQ-SIM-002 "Modèle vérifié avant exécution" : unwanted
     depends-on REQ-SIM-001
-    source "AC-001-02 ; à construire (pas d'issue identifiée)"
+    source "AC-001-02 ; décision D-43 ; #59"
     :: "Une donnée mal formée doit être signalée près de sa cause, pas échouer loin d'elle"
-    "À construire — Si la map de modèle est mal formée, alors auto-sim doit la refuser avec des erreurs explicites,
-     avant toute exécution d'événement."
+    "À construire (#59) — Si le développeur fait vérifier une map de modèle mal formée, alors auto-sim doit rendre la
+     liste de ses anomalies sous forme de données, sans lever d'exception ni exécuter d'événement."
     priority should
 
   REQ-SIM-009 "Instantané initial" : event-driven
@@ -227,11 +229,11 @@ requirements "Moteur de simulation à événements discrets" scoped-to Simulatio
     priority must
 
   // ÉCART : le départage final par hash ne donne pas le même ordre en clj et en cljs (engine/event_ordering.cljc:hashes ;
-  // question Q-03) ; les événements portant un identifiant d'entité UUID temporel (engine/entity.cljc:create-id)
+  // D-40 : numéro de séquence à la place du hash) ; les événements portant un identifiant d'entité UUID temporel (engine/entity.cljc:create-id)
   // n'ont pas non plus le même hash d'une exécution à l'autre (déduit).
   REQ-SIM-025 "Départage identique d'une plateforme à l'autre" : ubiquitous
     depends-on REQ-SIM-005
-    source "question Q-03, #21 ; engine/event_ordering.cljc:hashes"
+    source "décision D-40, #21 ; engine/event_ordering.cljc:hashes"
     :: "Le départage des simultanés ne doit pas casser la reproductibilité JVM/JS (REQ-NFR-001)"
     "auto-sim doit départager les événements simultanés de la même façon sur la JVM et en JavaScript, et d'une
      exécution à l'autre, à données et graine identiques."
@@ -368,7 +370,7 @@ requirements "Entités" scoped-to Entites {
 // Ressources et consommateurs
 // -----------------------------------------------------------------------------
 
-requirements "Ressources et consommateurs" scoped-to Ressources {
+requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
   prd-source "auto_sim.prd"
 
   REQ-RC-007 "Ressource définie avec valeurs par défaut" : event-driven
@@ -483,20 +485,20 @@ requirements "Ressources et consommateurs" scoped-to Ressources {
     priority must
 
   REQ-RC-016 "Stock discret" : event-driven
-    source "#10 ; énoncé proposé, à valider sur l'issue"
+    source "#10 ; US-034 ; énoncé validé avec le PRD (2026-12-16)"
     "À construire (#10) — Quand un modèle dépose ou retire une quantité entière d'un stock discret, auto-sim doit mettre
      à jour le niveau du stock et mettre en attente un retrait qui dépasse le niveau disponible."
     priority could
 
   REQ-RC-017 "Stock continu" : event-driven
-    source "#11 ; énoncé proposé, à valider sur l'issue"
+    source "#11 ; US-035 ; énoncé validé avec le PRD (2026-12-16)"
     "À construire (#11) — Quand un modèle dépose ou retire une quantité continue d'un stock, auto-sim doit mettre à jour
      son niveau et mettre en attente un retrait qui dépasse le niveau disponible."
     priority could
 
   REQ-RC-018 "Saisie de l'une ou de toutes les ressources" : event-driven
     depends-on REQ-RC-001
-    source "#12 ; énoncé proposé ; démo test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc (machines alternatives, données seules)"
+    source "#12 ; US-036 ; énoncé validé avec le PRD (2026-12-16) ; démo test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc (machines alternatives, données seules)"
     "À construire (#12) — Quand un consommateur saisit un ensemble de ressources, auto-sim doit lui attribuer la première
      disponible (any-of) ou toutes à la fois (all-of) selon le mode demandé, et le mettre en attente sinon."
     priority could
@@ -560,7 +562,7 @@ requirements "Production" scoped-to Production {
     priority could
 
   REQ-PROD-008 "Routes derrière un port d'opérations possibles" : ubiquitous
-    source "décision D-31, #16 ; question Q-02"
+    source "décisions D-31, D-46, #16"
     "À construire (#16) — auto-sim doit faire demander au modèle la prochaine opération d'une entité par un port
      « opérations possibles », la route à séquence fixe n'en étant qu'une implémentation hors du noyau."
     priority should
@@ -609,6 +611,8 @@ requirements "Gammes" scoped-to Gammes {
 requirements "Réplications et aléa" scoped-to Replications {
   prd-source "auto_sim.prd"
 
+  // NOTE (D-21 précisée, 2026-12-16) : en R1, faute de port d'exécution codé chez auto-opti, les réplications
+  // tournent par une boucle séquentielle locale derrière la même interface ; la délégation vient ensuite.
   REQ-CTL-004 "Réplications déléguées à auto-opti" : event-driven
     source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; décision D-21 ; #39 ; auto-opti REQ-EXE-002"
     :: "Séquence paresseuse de graines, exécution déléguée, arrêt libre"
@@ -670,7 +674,7 @@ requirements "Statistiques en ligne" scoped-to StatistiquesEnLigne {
 // Trace
 // -----------------------------------------------------------------------------
 
-requirements "Trace" scoped-to Representation {
+requirements "Trace" scoped-to MoteurAEvenementsDiscrets {
   prd-source "auto_sim.prd"
 
   REQ-RND-004 "Trace complète par défaut" : ubiquitous
@@ -796,7 +800,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 // Vérification et validation (transverse)
 // -----------------------------------------------------------------------------
 
-requirements "Vérification et validation" scoped-to VerificationEtValidation {
+requirements "Vérification et validation" scoped-to AutoSim {
   prd-source "auto_sim.prd"
 
   REQ-VV-001 "Vérification et validation assemblées depuis les briques" : ubiquitous
@@ -812,7 +816,7 @@ requirements "Vérification et validation" scoped-to VerificationEtValidation {
 // Exigences non fonctionnelles
 // -----------------------------------------------------------------------------
 
-requirements "Exigences non fonctionnelles" scoped-to NFR {
+requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   prd-source "auto_sim.prd"
 
   // ÉCARTS vers cette exigence : départage par hash différent clj/cljs (REQ-SIM-025), identifiants d'entité et de

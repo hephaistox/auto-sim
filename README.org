@@ -2,9 +2,9 @@
 #+author: Anthony CAUMOND
 # See full fledge org example here https://github.com/fniessen/refcard-org-mode/blob/master/README.org?plain=1
 
-[[https://github.com/hephaistox/auto-core/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-core/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-core/actions/workflows/deploy_clojar.yml][https://github.com/hephaistox/auto-core/actions/workflows/deploy_clojar.yml/badge.svg]] [[https://github.com/hephaistox/auto-core/actions/workflows/pages/pages-build-deployment][https://github.com/hephaistox/auto-core/actions/workflows/pages/pages-build-deployment/badge.svg]]
+[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]]
 
-[[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-core/wiki][https://img.shields.io/badge/wiki-project-blue.svg]] [[https://github.com/hephaistox/auto-core/discussions][https://img.shields.io/badge/discussions-blue.svg]]
+[[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-sim/discussions][https://img.shields.io/badge/discussions-blue.svg]]
 [[https://hephaistox.github.io/auto-sim/][https://img.shields.io/badge/api-blue.svg]]
 
 `auto-sim` is about discrete event simulation.
@@ -18,8 +18,14 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 #+END_QUOTE
 
 * Main features
+- *Discrete event engine*: a model is a plain map of functions and data; events run in time order, with a total and repeatable order for simultaneous events, and documented stopping causes instead of exceptions.
+- *Entities and resources*: dated entity life cycle; resources with capacity, queue and pluggable unqueueing and preemption policies.
+- *Production*: entities follow routings, operation after operation.
+- *Reproducible*: same seed, same results, on the JVM and in JavaScript; randomness and probability laws come from [[https://github.com/hephaistox/auto-opti][auto-opti]].
+- *Web rendering*: re-frame / reagent components to show and step through a simulation, kept apart from the engine.
+- Planned: step-by-step control, replications, online indicators, Monte-Carlo demonstrator. See the product requirements in [[file:specs/auto_sim.prd][specs/auto_sim.prd]].
 
 * LICENCE
-See the license in [[LICENSE.md]].
+Dual licensed: AGPL-3.0 (see [[LICENSE.md]]) or a commercial license from Hephaistox.
 
 Copyright © 2020-2024 Hephaistox

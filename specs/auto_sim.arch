@@ -1,4 +1,5 @@
 // Architecture d'auto-sim — NOUVEAU MOTEUR (branche nouveau-moteur, 6e4e6d9, PR #52), extraite du code par
+// Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // specy:architecture-extract-from-code le 2026-12-16. Remplace l'architecture de l'ancien moteur
 // (simulation_engine/**, control/computation, transformation/delta, prédicats, annuaires), absent du code.
 // Périmètre lu : src/cljc/auto_sim/{engine,production,ui}/**, src/cljc/auto_opti/routings.cljc, src/cljs/auto_sim/**,
@@ -8,7 +9,7 @@
 // leur processus — JVM, Node.js ou navigateur. Ses composants s'appellent par fonction Clojure ; il n'y a ni réseau, ni
 // base, ni broker. Un « conteneur » est ici une unité de code livrée ou compilée à part (chemin source + alias/build).
 // Trois conteneurs livrables : le noyau portable (cljc : engine + production + gammes), les composants d'interface
-// cljc (ui/, livrés dans le jar mais dépendant d'auto-web, cf. Q-13) et le rendu web (cljs, re-frame + reagent, alias
+// cljc (ui/, livrés dans le jar ; sans dépendance à auto-web depuis 0a31163, Q-13 résolue) et le rendu web (cljs, re-frame + reagent, alias
 // :cljs-deps). Deux conteneurs de développement : les démos et tests (hors jar), les devcards (build cassé, #18).
 // Un seul annuaire : ::sim/event-registry du modèle (map ::type → fonction d'exécution). Critères d'arrêt, ordres,
 // politiques de ressources et middlewares sont des FONCTIONS passées par le client (decisions.md Q-08, REQ-NFR-002).
@@ -198,8 +199,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: src/cljc/auto_sim/engine/middleware.cljc
-    // UNCLEAR: le handler enrobé a la signature (current-event state future-events), pas celle de ExecutionDUnEvenement
-    // (event-return event bucket) ; aucun appel hors tests (S-07, DD-02).
+    // ÉCART (ancien DD-02, #14) : le handler enrobé a la signature (current-event state future-events), pas celle de
+    // ExecutionDUnEvenement (event-return event bucket) ; aucun appel hors tests. À corriger.
     interface EnroberLesExecutions :: "auto-sim.engine.middleware : composer des middlewares autour d'un handler" satisfies [REQ-SIM-008] realizes interface EnroberLesExecutions {
       safe wrapTapRequest(1: required FonctionClojure handler) returns FonctionClojure :: "[wrap-tap-request]"
       safe wrapTapResponse(1: required FonctionClojure handler) returns FonctionClojure :: "[wrap-tap-response]"
@@ -307,22 +308,39 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: stack-binding.yaml (libraries.autoCore : auto-core.data.priority-map disponible pour #8) — aucun appel
-    // UNCLEAR: contrat non lu dans auto-core ; aucun appel dans auto-sim (file des événements futurs, #8, D-14)
+    // source: auto-core 4daad85, src/cljc/auto_core/data/priority_map.cljc (contrat lu le 2026-12-16) ; aucun appel
+    // dans auto-sim. À priorité égale, les clés sortent dans l'ordre où leur priorité a été posée (premier entré,
+    // premier sorti, compteur interne) : c'est le numéro de séquence de D-40 ; re-poser la priorité d'un événement
+    // reporté lui donne un nouveau rang, comme le veut D-40.
     interface FileDePriorite :: "auto-core.data.priority-map : priority-map immuable, cible de la file des événements futurs (#8)" meta { aConstruire = true issue = "#8" } satisfies [REQ-SIM-026] {
+      safe priorityMapBy(1: required MapLibre comparateur) returns MapLibre :: "File vide, priorités comparées par le comparateur fourni [priority-map-by]"
+      safe assoc(1: required MapLibre file, 2: required MapLibre cle, 3: required MapLibre priorite) returns MapLibre :: "Ajoute une clé ou change sa priorité, O(log n) [assoc]"
+      safe dissoc(1: required MapLibre file, 2: required MapLibre cle) returns MapLibre :: "Retire une clé (annulation), O(log n) [dissoc]"
+      safe peek(1: required MapLibre file) returns MapLibre :: "La clé de plus petite priorité et sa priorité, O(log n) [peek]"
+      safe pop(1: required MapLibre file) returns MapLibre :: "La file sans son minimum, O(log n) [pop]"
+      safe priority(1: required MapLibre file, 2: required MapLibre cle) returns MapLibre :: "Priorité d'une clé, O(1) [priority]"
     }
 
     // source: decisions.md D-22, auto_sim.sysreq REQ-STAT-001 — aucun appel
-    // UNCLEAR: contrat auto-opti.tb-var non recopié ici ; aucun appel dans auto-sim
-    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
+    // source: auto-opti 8b600b2, src/cljc/auto_opti/tb_var.cljc (contrat lu le 2026-12-16) ; aucun appel dans auto-sim.
+    // La tranche (bucket) d'une tb-var est un entier naturel, comme la date du moteur (DD-03).
+    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur, agrégée), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
+      safe additive(1: required MapLibre options) returns MapLibre :: "Variable additive, stockée par deltas ou de façon contiguë [tb-var-additive-deltas, tb-var-additive-contiguous]"
+      safe latest(1: required MapLibre options) returns MapLibre :: "Variable « dernière valeur » : une mesure vaut pour toutes les tranches suivantes [tb-var-latest-deltas, tb-var-latest-contiguous]"
+      safe measure(1: required MapLibre tbVar, 2: required Tranche bucket, 3: required MapLibre valeur) returns MapLibre :: "Enregistre une mesure à une tranche [measure]"
+      safe getMeasure(1: required MapLibre tbVar, 2: required Tranche bucket) returns MapLibre :: "Valeur à une tranche [get-measure]"
+      safe getMeasures(1: required MapLibre tbVar, 2: required MapLibre tranches) returns MapLibre :: "Valeurs sur [début ; fin[ [get-measures]"
+      safe aggregated(1: required MapLibre agregateur, 2: required MapLibre tbVar) returns MapLibre :: "Variable agrégée par groupes de tranches [tb-var-aggregated, aggregator]"
     }
 
     // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004 (auto-opti REQ-EXE-002) — aucun appel
-    // UNCLEAR: le port d'exécution n'existe pas encore dans auto-opti
+    // À CONSTRUIRE CHEZ AUTO-OPTI : le port d'exécution n'existe que dans ses specs (REQ-EXE-002), pas dans son code.
+    // En R1, les réplications tournent par une boucle séquentielle locale derrière la même interface (D-21 précisée).
     interface MoteurDExecution :: "Port d'exécution d'auto-opti (REQ-EXE-002) : exécuter une simulation par graine, sans recoder d'exécuteur" meta { aConstruire = true issue = "#39" } {
     }
 
     // source: auto_sim.sysreq REQ-GRA-001 (#40), coherence-auto-opti.md R-3 — aucun appel
-    // UNCLEAR: contrat des graines par adresse d'auto-opti non relu ici
+    // À CONSTRUIRE CHEZ AUTO-OPTI : graines par adresse spécifiées dans auto-opti (REQ-GRA-*), pas encore codées.
     interface GrainesParAdresse :: "Graines d'auto-opti par adresse (expérience, scénario, réplication)" meta { aConstruire = true issue = "#40" } {
     }
 
@@ -332,7 +350,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: decisions.md D-22, auto_sim.domain (enum IndicateurDeSimulation) — aucun code
-    // UNCLEAR: contrat non défini (branchement des événements sur les tb-var)
+    // À CONSTRUIRE (#14) : contrat à définir avec l'issue (branchement des événements sur les tb-var).
     interface IndicateursEnLigne :: "Indicateurs au fil de la simulation (passages, file pondérée, occupation) — à construire" meta { aConstruire = true issue = "#14" } satisfies [REQ-STAT-001] {
     }
 
@@ -390,17 +408,18 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, decisions.md D-34 — aucun code
-    // UNCLEAR: contrat du démonstrateur non défini (paramètres, commande de lancement)
+    // À CONSTRUIRE (#47) : contrat à définir avec l'issue ; cadre fixé par D-34 (commande dédiée, serveur de dev local)
+    // et D-38 (jar de ressources sur GitHub Packages pour la landing).
     interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer les réplications, afficher résultat et convergence — à construire (#47)" meta { aConstruire = true issue = "#47" } satisfies [REQ-UI-013, REQ-UI-014] {
     }
 
-    // source: src/cljc/auto_sim/ui/speed.cljc, src/cljs/auto_sim/control_bar.cljs (require auto-web.page.builder :refer [merge-opts])
+    // source: avant 0a31163, ui/speed.cljc et control_bar.cljs (auto-web.page.builder/merge-opts) ; plus requis aujourd'hui
     interface ConstructionDePage :: "auto-web.page.builder : fusion des options de composants" {
       safe mergeOpts(1: required MapLibre defaults, 2: required MapLibre opts) returns MapLibre :: "[auto-web.page.builder/merge-opts]"
     }
 
     // source: src/cljs/auto_sim/canvas2.cljs (require auto-web.local-storage :as-alias ls :refer [get-ls set-ls!])
-    // UNCLEAR: :refer combiné à :as-alias — le namespace auto-web.local-storage est-il chargé ? (non vérifié, canvas2 n'est requis nulle part, Q-12)
+    // NOTE: seul canvas2 utilise ce stockage ; canvas2 est supprimé (D-44, #18), cette interface disparaîtra avec lui.
     interface StockageLocal :: "auto-web.local-storage : lire et écrire une valeur dans le stockage local du navigateur" {
       safe getLs(1: required MotCle key) returns MapLibre :: "[auto-web.local-storage/get-ls]"
       oneway setLs(1: required MotCle key, 2: required MapLibre value) returns void :: "[auto-web.local-storage/set-ls!]"
@@ -490,14 +509,13 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: deps.edn (:paths ["src/cljc"] : ui/ est livré), src/cljc/auto_sim/ui/*.cljc
-    // NOTE: ui/speed.cljc requiert auto-web.page.builder, déclaré seulement dans l'alias :cljs-deps (Q-13, #17) ;
-    // ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
+    // NOTE: depuis 0a31163, ui/speed.cljc et control_bar.cljs prennent merge-opts dans auto-sim.ui.opts : plus
+    // aucun composant ne requiert auto-web (Q-13 résolue) ; ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
     container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-003, REQ-UI-004] {
       // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
-      component ComposantsHiccup :: "time-picker, time-speed, links" realizes module RenduWeb {
+      component ComposantsHiccup :: "time-picker, time-speed, links, opts (merge-opts)" realizes module RenduWeb {
         provides ComposantsDeSaisie
         requires MathsAutoOpti
-        requires ConstructionDePage
       }
     }
 
@@ -511,7 +529,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       // source: src/cljs/auto_sim/control_bar.cljs, modal.cljs, animation.cljs
       component PilotageEtAnimation :: "Barre de contrôle (pointeur d'itération ::sim/control-bar), panneau repliable, boucle d'animation (::sim/animation, temps sous ::sim/time-picker)" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes module RenduWeb {
         provides MontrerLaSimulation
-        requires ConstructionDePage
       }
 
       // source: src/cljs/auto_sim/canvas.cljs, canvas2.cljs (deux canevas, Q-12)
@@ -604,10 +621,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // Composants d'interface et rendu web.
     // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths)
     connect ComposantsHiccup.MathsAutoOpti -> AutoOpti.MathsAutoOpti over "Appel de fonction" sync
-    // source: src/cljc/auto_sim/ui/speed.cljc (require auto-web.page.builder)
-    connect ComposantsHiccup.ConstructionDePage -> AutoWeb.ConstructionDePage over "Appel de fonction" sync :: "auto-web absent de :deps (Q-13)"
-    // source: src/cljs/auto_sim/control_bar.cljs (require auto-web.page.builder)
-    connect PilotageEtAnimation.ConstructionDePage -> AutoWeb.ConstructionDePage over "Appel de fonction" sync
     // source: src/cljs/auto_sim/canvas2.cljs (reg-cofx :local-storage, reg-fx :set-ls!)
     connect Canevas.StockageLocal -> AutoWeb.StockageLocal over "Événements re-frame" async :: "effet et co-effet re-frame"
     // source: src/cljs/auto_sim/charts.cljs (js/Chart.)
@@ -649,7 +662,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: deps.edn (alias :test-clj, :test-demo, :repl), bb.edn (clj-test), .github/workflows/commit_validation.yml (Java 21)
-    // NOTE: sans l'alias :cljs-deps, ui/speed.cljc ne se charge pas sur la JVM (auto-web absent) (déduit, Q-13)
     environment jvm :: "Clojure sur la JVM : projets consommateurs, REPL, tests et démos (bb clj-test)" {
       deploy NoyauPortable, ComposantsDInterface, DemosEtTests
     }

@@ -1,4 +1,5 @@
 # Liaison technique d'auto_sim.arch : bibliothèques et outils effectivement utilisés, avec les versions du dépôt
+# Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 # (deps.edn, bb.edn, shadow-cljs.edn, package.json, .github/workflows), relevées sur la branche nouveau-moteur
 # (6e4e6d9, PR #52) le 2026-12-16. Remplace la liaison de la PR #50, qui décrivait l'ancien moteur
 # (simulation_engine/**). On décrit l'existant : les écarts sont signalés, pas corrigés.
@@ -48,7 +49,7 @@ conventions:
     MathsAutoOpti: "auto-opti.maths/ceil (ui.time-picker)"
     VariablesTemporelles: "aucune (à construire, tb-var d'auto-opti)"
     MoteurDExecution: "aucun (à construire, port d'exécution d'auto-opti REQ-EXE-002)"
-  # Annuaires : un seul subsiste ; le reste est passé en fonctions (décision ouverte sur NFR-002, voir decisions.md Q-08)
+  # Annuaires : un seul subsiste ; le reste est passé en fonctions (D-36 : fonctions dans le moteur, annuaire seulement en bordure)
   annuaires:
     evenements: "::event-registry du modèle (map ::type → fonction)"
     criteresDArret: "aucun — fonctions"

@@ -1,4 +1,5 @@
 // Modèle de domaine d'auto-sim — NOUVEAU MOTEUR (branche nouveau-moteur), extrait du code par
+// Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // specy:domain-extract-from-code le 2026-12-16. Remplace le modèle de l'ancien moteur (simulation_engine/**,
 // annuaires, transformation/delta, control/play!, prédicats, computation), qui n'existe plus dans le code.
 // Périmètre lu : src/cljc/auto_sim/engine/**, src/cljc/auto_sim/production/**, src/cljc/auto_sim/ui/**,
@@ -20,21 +21,21 @@
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
-  // NOTE: classification reprise de l'ancien spécif, à reconfirmer pour le nouveau moteur — evidence: src/cljc/auto_sim/engine/{discrete_event,event_ordering,stopping_criteria,middleware}.cljc
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/{discrete_event,event_ordering,stopping_criteria,middleware}.cljc
   subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements instantanés, datés par tranche entière : ordonner, exécuter, documenter les cas limites, s'arrêter sur des critères"
-  // NOTE: classification reprise de l'ancien spécif, à reconfirmer — evidence: src/cljc/auto_sim/engine/rc/**
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/rc/**
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de déblocage et de préemption"
-  // NOTE: classification reprise de l'ancien spécif, à reconfirmer — evidence: src/cljc/auto_sim/engine/entity.cljc
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/entity.cljc
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie daté (créée, vivante, détruite) et des erreurs par entité"
-  // NOTE: classification to confirm — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_opti/routings.cljc (deux représentations des gammes)
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_opti/routings.cljc (deux représentations des gammes)
   subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires), les faire suivre par les entités et les exécuter sur des machines"
-  // NOTE: classification to confirm — evidence: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/**
+  // Classification confirmée le 2026-12-16 — evidence: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/**
   subdomain RenduEtAnimation supporting :: "Montrer une simulation dans le navigateur : barre de contrôle d'itération, sélecteur de temps, vitesse, animation des trajectoires, canevas d'éléments de rendu, graphiques"
-  // NOTE: classification reprise de l'ancien spécif ; aucun code dans le nouveau moteur (à construire, #39/#40)
+  // Classification confirmée le 2026-12-16 ; aucun code dans le nouveau moteur (à construire, #39/#40)
   subdomain Replications supporting :: "Définir les réplications d'une simulation (graines paresseuses, arrêt libre) pour l'étude statistique ; exécution confiée au moteur d'auto-opti — à construire"
-  // NOTE: classification reprise de l'ancien spécif ; aucun code (à construire, tb-var d'auto-opti)
+  // Classification confirmée le 2026-12-16 ; aucun code (à construire, tb-var d'auto-opti)
   subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation (passages, longueur de file pondérée, occupation) sur les tb-var d'auto-opti — à construire"
-  // NOTE: classification reprise de l'ancien spécif ; préoccupation TRANSVERSE, sans module : déterminisme à graine fixée, causes d'arrêt documentées, erreurs par entité, démos-tests
+  // Classification confirmée le 2026-12-16 ; préoccupation TRANSVERSE, sans module : déterminisme à graine fixée, causes d'arrêt documentées, erreurs par entité, démos-tests
   subdomain VerificationEtValidation supporting :: "Éprouver un modèle : sorties connues pour entrées connues, propriétés et bornes ; le client assemble la démarche à partir des briques existantes"
 
   context AutoSim (sim) :: "La bibliothèque auto-sim : un artefact deps.edn, cljc + cljs, exécuté dans le processus de l'utilisateur sur la JVM comme en JavaScript. Clés de données qualifiées :auto-sim/* ; l'aléa et les lois viennent d'auto-opti (auto-opti.proba-dist, auto-opti.prng), appelé directement" {
@@ -218,11 +219,18 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             //  5. sinon l'exécution est appelée avec {état, futurs sans l'événement}, l'événement et sa tranche ;
             //     exception → cause failedEventExecution ; causes d'arrêt rendues → arrêt ; erreurs rendues → cause
             //     errorHappens ; sinon la tranche devient celle de l'événement, l'itération +1, et on boucle.
-            // UNCLEAR: quand un événement rend à la fois des causes d'arrêt et des erreurs, les erreurs ne sont pas
-            // reportées dans les causes (new-model-fn nil) — perte silencieuse ou choix ? (déduit, aucun test)
+            // ÉCART (N-07, #20) : quand un événement rend à la fois des causes d'arrêt et des erreurs, les erreurs ne
+            // sont pas reportées (new-model-fn nil) ; perte non voulue, à corriger.
           }
         }
       }
+
+    }
+
+    // #########################################################################
+    // Aléa et lois [façade auto-sim.alea, à construire] — D-45 (tranche Q-14)
+    // #########################################################################
+    module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (D-45, #38)" {
 
       // source: src/cljc/auto_sim/engine/discrete_event.cljc (aucun port : appel direct d'auto-opti par les démos et routings)
       spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible. Aujourd'hui appelé en direct (auto-opti.proba-dist, auto-opti.prng) ; la façade auto-sim.alea est à construire (#38)" meta { aConstruire = true issue = "#38" } {
@@ -377,8 +385,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_sim/engine/middleware.cljc
-      // UNCLEAR: le handler enrobé a la signature (current-event state future-events), pas celle de l'annuaire
-      // (event-return event bucket) ; rien ne branche les middlewares sur le moteur (déduit, aucun appel hors tests).
+      // ÉCART (ancien DD-02, #14) : le handler enrobé a la signature (current-event state future-events), pas celle de
+      // l'annuaire (event-return event bucket) ; rien ne branche les middlewares sur le moteur. À corriger.
       value Middleware :: "Fonction handler → handler [middleware]" {
         fields {
         }
@@ -641,8 +649,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             unsafe
             // source: rc/resource.cljc update-capacity — en baisse, la ressource n'est pas rendue ({:preempts …}), donc
             // rc/update-capacity ne l'enregistre pas : la baisse de capacité est PERDUE (comportement par défaut, déduit).
-            // UNCLEAR: en hausse, les entrées débloquées sont planifiées enveloppées (EntreeDeFile, pas l'événement) et
-            // pour l'entité de l'événement courant (schedule-events), contrairement à liberer (déduit, aucun test).
+            // ÉCART (N-02, #13) : en hausse, les entrées débloquées sont planifiées enveloppées (EntreeDeFile, pas
+            // l'événement) et pour l'entité de l'événement courant (schedule-events), contrairement à liberer. À corriger.
           }
           libererConsommation(politiqueDeDeblocage: PolitiqueDeDeblocage, consommationId: uuid) : Ressource :: "Termine une consommation précise puis débloque la file ; utilisé par aucune fonction de rc [dispose-consumption-uuid]" {
             unsafe

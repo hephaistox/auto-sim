@@ -19,7 +19,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 | N-01 | Une **baisse de capacité est perdue** : `rc/resource.cljc:update-capacity` rend seulement `{:preempts (politique resource)}`, sans `:resource` ; `rc.cljc:update-capacity` ne réécrit donc pas la ressource. De plus `:preempts` reçoit la map entière rendue par la politique (`{:preempts [] :resource r}`), et `rc.cljc` lit `_preempt` : les préemptions sont ignorées. | haute | `engine/rc/resource.cljc:update-capacity`, `engine/rc.cljc:update-capacity` | #13, #22 |
 | N-02 | À la **hausse de capacité**, l'entité qui attendait dans la file reste bloquée. La file range des fiches `{::event ::priority ::consumption-quantity}` qui emballent l'événement en attente. `update-capacity` planifie la **fiche** au lieu de l'`::event` qu'elle contient, et lui donne l'entité de l'événement déclencheur (via `sim-entity/schedule-events`). La fiche n'a pas de `::type`, donc le moteur rend une erreur « type inconnu » ; or la consommation a déjà démarré à la sortie de file (DD-16) : la ressource reste prise. `dispose` fait bien la chose via `schedule-now`, qui ouvre la fiche. Déduit de la lecture, non couvert par un test. | haute | `engine/rc.cljc:update-capacity` (`sim-entity/schedule-events`) ; à comparer à `rc.cljc:dispose` (`schedule-now`) | #13, #22 |
 | N-03 | `renewable?` est stocké (défaut `true`) mais jamais lu ; la docstring dit l'inverse du spécif. | moyenne | `engine/rc.cljc` (docstring), `engine/rc/resource.cljc:defaulting-values` | #43 |
-| N-04 | `dispose` libère les consommations **par ordre de priorité**, pas celles de l'entité qui libère ; `dispose-consumption-uuid` (libération ciblée) n'est appelée que par son test. Choix voulu ou écart ? | moyenne (à trancher) | `engine/rc/resource.cljc:dispose`, `dispose-consumption-uuid` | — (nouveau) |
+| N-04 | `dispose` libère les consommations **par ordre de priorité**, pas celles de l'entité qui libère ; `dispose-consumption-uuid` (libération ciblée) n'est appelée que par son test. Choix voulu ou écart ? | moyenne | `engine/rc/resource.cljc:dispose`, `dispose-consumption-uuid` | #22 (D-47 : libération ciblée) |
 | N-05 | La docstring de `queue/unqueue-event` décrit l'ancien fonctionnement (« la disponibilité peut changer avant l'exécution ») alors que la consommation démarre à la sortie de file (DD-16) ; celle de `queue-event` cite la clé `:auto-sim.engine.discrete-event/queue` alors que le code utilise `:auto-sim/queue`. | basse | `engine/rc/resource/queue.cljc` | #22 |
 
 ## Moteur et arrêt
@@ -33,7 +33,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 | N-10 | La docstring de `continue` décrit l'ancienne signature des événements `(f current-event state future-events)` ; le moteur appelle `(f event-return event bucket)`. La docstring de `stopping-criteria/eval` annonce une map `stop?`, la fonction rend un vecteur de causes. | basse | `engine/discrete_event.cljc:continue`, `engine/stopping_criteria.cljc:eval` | #20, #24 |
 | N-11 | L'id de `stop-state-contains` est `:auto-sim.engine.stopping-criteria/state-contains`, pas `:auto-sim/…` comme les autres critères. | basse | `engine/stopping_criteria.cljc:stop-state-contains-sd` | #24 |
 | N-12 | Les **middlewares** ont l'ancienne signature et lisent `(:state res)` ; ils ne sont branchés nulle part (seul leur test les appelle). | moyenne | `engine/middleware.cljc` | #14 |
-| N-13 | **Aucune validation du modèle** : une map mal formée échoue à l'exécution (cause d'arrêt) ou passe silencieusement. | moyenne (à trancher) | `engine/**` | Q-11 |
+| N-13 | **Aucune validation du modèle** : une map mal formée échoue à l'exécution (cause d'arrêt) ou passe silencieusement. | moyenne | `engine/**` | #59 (D-43) |
 
 ## Ordre et reproductibilité
 
@@ -41,7 +41,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 |----|-------|---------|--------|-------|
 | N-14 | `fields` et `types` ne sont pas antisymétriques quand les deux valeurs sont `nil` (666 dans les deux sens). | moyenne | `engine/event_ordering.cljc` | #21 |
 | N-15 | Un type absent de la liste de priorités passe **avant** les types connus (`.indexOf` → -1), contre D-15. | moyenne | `engine/event_ordering.cljc:types` | #21 |
-| N-16 | Le départage par **hash** diffère entre clj et cljs, et les **uuid temporels** des entités et des consommations changent d'une exécution à l'autre : deux exécutions à graine égale peuvent diverger, contre D-07. | haute pour la reproductibilité | `engine/event_ordering.cljc:hashes`, `engine/entity.cljc:create-id`, `engine/rc/resource/consumption.cljc` | #21, Q-03 |
+| N-16 | Le départage par **hash** diffère entre clj et cljs, et les **uuid temporels** des entités et des consommations changent d'une exécution à l'autre : deux exécutions à graine égale peuvent diverger, contre D-07. | haute pour la reproductibilité | `engine/event_ordering.cljc:hashes`, `engine/entity.cljc:create-id`, `engine/rc/resource/consumption.cljc` | #21 (D-40) |
 | N-17 | `auto-opti.routings/start` construit les lois des durées (`:pt`) **sans** le générateur passé en paramètre, alors que sa docstring dit le contraire : ces tirages échappent à la graine. | moyenne | `auto_opti/routings.cljc:start` | #37, #40 |
 | N-18 | La démo `three_machines_infinite_stock` tire sa gamme par `rand-nth`, hors graine. | basse | `test/demo/cljc/auto_sim/three_machines_infinite_stock.cljc` | #37 (D-39) |
 
@@ -62,12 +62,12 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
-| N-22 | `canvas2/render-elt-trajectory` : ratio inversé et division par zéro quand `t = t-src` ; `animation/trajectory` divise par zéro quand `t-src = t-dst`. `canvas2` n'est requis nulle part. | moyenne | `src/cljs/auto_sim/canvas2.cljs`, `animation.cljs` | #18, Q-12 |
+| N-22 | `canvas2/render-elt-trajectory` : ratio inversé et division par zéro quand `t = t-src` ; `animation/trajectory` divise par zéro quand `t-src = t-dst`. `canvas2` n'est requis nulle part. | moyenne | `src/cljs/auto_sim/canvas2.cljs`, `animation.cljs` | #18 (D-44 : `canvas2` supprimé) |
 | N-23 | Le build `:devcards` ne compile plus (bibliothèque absente). | basse | `shadow-cljs.edn` | #18 |
-| N-24 | `ui/speed.cljc` (sur `:paths`) requiert `auto-web.page.builder`, déclaré seulement dans `:cljs-deps`. | moyenne | `ui/speed.cljc`, `deps.edn` | #17, Q-13 |
+| N-24 | `ui/speed.cljc` (sur `:paths`) requiert `auto-web.page.builder`, déclaré seulement dans `:cljs-deps`. | moyenne | `ui/speed.cljc`, `deps.edn` | résolu par 0a31163 (`merge-opts` dans `auto-sim.ui.opts`) |
 | N-25 | `time-picker` : `update-time` ne borne pas malgré sa docstring ; `max-not-defined` lit l'argument brut au lieu du recalé ; `change-value-fn` appelé pendant le rendu. | basse | `ui/time_picker.cljc` | #17 |
 | N-26 | `animation.cljs:iterate` écrit le temps sous une clé fixe, quel que soit l'identifiant d'animation. Déduit. | basse | `src/cljs/auto_sim/animation.cljs` | #18 |
-| N-30 | `canvas2.cljs` requiert `auto-web.local-storage` avec `:as-alias` et `:refer` à la fois : `:as-alias` ne charge pas le namespace, `get-ls` / `set-ls!` risquent de ne pas se résoudre. | basse | `src/cljs/auto_sim/canvas2.cljs` | #18, Q-12 |
+| N-30 | `canvas2.cljs` requiert `auto-web.local-storage` avec `:as-alias` et `:refer` à la fois : `:as-alias` ne charge pas le namespace, `get-ls` / `set-ls!` risquent de ne pas se résoudre. | basse | `src/cljs/auto_sim/canvas2.cljs` | #18 (D-44 : `canvas2` supprimé) |
 | N-27 | Chart.js est utilisé en global (`js/Chart`) sans être déclaré (CDN dans la page des devcards). | basse | `src/cljs/auto_sim/charts.cljs` | #18 |
 
 ## Dépendances et métadonnées
@@ -75,7 +75,7 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
 | N-28 | Requires directs d'auto-opti hors de la future façade `auto-sim.alea`. | basse | `ui/time_picker.cljc`, `auto_opti/routings.cljc`, démos | #38 |
-| N-29 | `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core ; « Main features » vide. | basse | `package.json`, `README.org` | Q-05 |
+| N-29 | `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core ; « Main features » vide. | basse | `package.json`, `README.org` | D-41 |
 
 ## Ancien audit (2026-12-15) : devenir
 
@@ -91,4 +91,4 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 ## Écarts sans issue
 
-N-04, N-13, N-16 (uuid) n'ont pas d'issue dédiée : à rattacher ou à ouvrir à l'étape 3 (#27), après arbitrage. N-07 est rattaché à #20, N-08 à #24, N-02 à #13 et #22, N-17 et N-18 à #37 (descriptions mises à jour le 2026-12-16).
+Aucun depuis le 2026-12-16 : N-04 est rattaché à #22, N-13 à #59, N-16 à #21 ; N-07 à #20, N-08 à #24, N-02 à #13 et #22, N-17 et N-18 à #37.
