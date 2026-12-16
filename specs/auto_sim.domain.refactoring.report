@@ -1,0 +1,109 @@
+# auto_sim.domain — rapport d'extraction et de refactoring (nouveau moteur) — 2026-12-16
+
+Produit par `specy:domain-extract-from-code` sur la branche `nouveau-moteur` (6e4e6d9), mode création
+(l'ancien `auto_sim.domain` décrivait l'ancien moteur, supprimé du code ; il est remplacé, pas fusionné).
+On décrit sans corriger : chaque point ci-dessous est un constat, sourcé `fichier:fonction`, « (déduit) »
+quand ni test ni docstring ne le confirme. Validation : `specy validate specs/auto_sim.domain` → OK (CLI 1.7.0).
+
+Écarts au skill, voulus par la consigne : pas de `.sysreq` ni de `gaps.report` produits ici (le `.sysreq` est
+réécrit en parallèle) ; donc **aucun `satisfies`** dans le `.domain`, les liens REQ restent à poser après
+fusion. Le contenu du `gaps.report` (design stratégique, UNCLEAR, à construire) est repris ci-dessous.
+
+## 1. Modules (noms exacts, pour `auto_sim.arch`)
+
+| Module Specy | Namespaces | API exposée | Service(s) / types centraux |
+|---|---|---|---|
+| `MoteurAEvenementsDiscrets` | `auto-sim.engine.discrete-event` | `FaireTournerLaSimulation` | `Ordonnanceur` ; `ModeleDeSimulation`, `Evenement`, `RetourDEvenement`, `EtatDeSimulation`, `CauseDArret`, `ErreurDeSimulation`, `ExecutionDEvenement` ; SPI `AleaEtLois` → `ProbaDistAutoOpti` |
+| `OrdreDesEvenements` | `auto-sim.engine.event-ordering` | `OrdonnerLesEvenements` | `FabriqueDOrdres` ; `Comparateur`, `Trieur` |
+| `CriteresDArret` | `auto-sim.engine.stopping-criteria` | `DefinirLArret` | `FabriqueDeCriteresDArret` ; `DefinitionDArret` |
+| `Middlewares` | `auto-sim.engine.middleware` | `EnroberLesExecutions` | `FabriqueDeMiddlewares` ; `Middleware` |
+| `Entites` | `auto-sim.engine.entity` | `FaireVivreLesEntites` | entité `Entite` (machine `CycleDeVie`), `PlanificateurDEntites` |
+| `RessourcesEtConsommateurs` | `auto-sim.engine.rc`, `rc.resource`, `rc.resource.queue`, `rc.resource.consumption`, `rc.preemption-policy`, `rc.unqueueing-policy` | `PartagerLesRessources` | agrégat `Ressource` ⊃ `Consommation`, `EntreeDeFile`, `FabriqueDePolitiques` |
+| `Production` | `auto-sim.production.route`, `auto-sim.production.machine` | `FaireSuivreUneGamme` | `Route`, `Machine` ; `DonneesDeRoute`, `OperationDeRoute` ; SPI `OperationsPossibles` (à construire) |
+| `Gammes` | `auto-opti.routings` (dans ce dépôt) | `TirerLesGammes` | `FabriqueDeGammes` ; `ModeleDeGammes`, `Gamme`, `OperationDeGamme` |
+| `RenduWeb` | `auto-sim.ui.*` (cljc), `src/cljs/auto_sim/*` | `MontrerLaSimulation` | `BarreDeControle`, `Animation` (application services) ; `SelecteurDeTemps`, `PointDeTrajectoire`, `ElementDeRendu` |
+| `Replications` | — (à construire, #39/#40) | — | `Replication` |
+| `StatistiquesEnLigne` | — (à construire) | — | `IndicateurDeSimulation` |
+
+Dépendances entre modules : Entites → Moteur ; Ressources → Moteur, Entites ; Production → Entites ;
+Gammes → Moteur (port aléa) ; Moteur → OrdreDesEvenements, CriteresDArret. `Middlewares` n'est branché nulle part.
+
+## 2. Design stratégique — à confirmer
+
+| Sous-domaine | Classification | Évidence | Modélisé par | Confirmé |
+|---|---|---|---|---|
+| SimulationAEvenementsDiscrets | core | `engine/{discrete_event,event_ordering,stopping_criteria,middleware}` | AutoSim | repris de l'ancien spécif, à reconfirmer |
+| RessourcesEtConsommateurs | core | `engine/rc/**` | AutoSim | idem |
+| EntitesDuModele | supporting | `engine/entity` | AutoSim | idem |
+| Gammes | supporting | `production/**`, `auto_opti/routings` | AutoSim | à confirmer |
+| RenduEtAnimation | supporting | `src/cljs/**`, `ui/**` | AutoSim | à confirmer (nouveau) |
+| Replications | supporting | aucun code | AutoSim | repris, à construire |
+| StatistiquesEnLigne | supporting | aucun code | AutoSim | repris, à construire |
+| VerificationEtValidation | supporting | transverse | AutoSim | repris |
+
+Retirés faute de code : `PilotageEtExecution` (control/play!, computation), `RepresentationEtTrace`
+(transformation, delta editscript), `PredicatsDuModele`. Le pilotage ne subsiste que comme pointeur
+d'itération dans `RenduWeb` (`control_bar.cljs`).
+
+## 3. À construire (marqué `meta { aConstruire = true … }` dans le `.domain`)
+
+- Port `AleaEtLois` / façade `auto-sim.alea` (#38) : aujourd'hui `auto-opti.proba-dist` et `auto-opti.prng`
+  sont appelés en direct (`routings.cljc`, démos). Le SPI décrit l'existant ; la façade reste à poser.
+- Port « opérations possibles » `OperationsPossibles` + `SequenceFixeDOperations` (#16, D-31).
+- `Stock` (stocks d'entrée/sortie, machines alternatives) (#10/#11) — seules les données de
+  `demo_stock_dimensionning.cljc` existent.
+- `SaisieMultiple` any-of / all-of (#12).
+- `preemptiveRepeat` (#13), valeur de l'enum `PolitiqueFournie`.
+- Module `Replications` (#39/#40) et module `StatistiquesEnLigne` (tb-var, D-22).
+
+## 4. Smells et écarts relevés
+
+| # | Smell / écart | Où | Gravité |
+|---|---|---|---|
+| S-01 | **Baisse de capacité perdue** : `resource/update-capacity` rend `{:preempts …}` sans `:resource`, donc `rc/update-capacity` n'enregistre pas la nouvelle capacité ; et `:preempts` reçoit la map entière rendue par la politique (déduit) | `rc/resource.cljc:update-capacity`, `rc.cljc:update-capacity` | haute |
+| S-02 | **Hausse de capacité : entrées débloquées mal planifiées** — `rc/update-capacity` planifie les `EntreeDeFile` (`{::sim/event …}`) via `schedule-events` avec l'entité de l'événement courant, alors que `rc/dispose` extrait `::sim/event` (`schedule-now`) (déduit, aucun test avec file non vide) | `rc.cljc:update-capacity` vs `schedule-now` | haute |
+| S-03 | **Libération non rattachée à l'entité** : `dispose` libère les consommations dans l'ordre des priorités, quelle que soit l'entité ; la docstring dit « pour l'entité » ; `dispose-consumption-uuid` (ciblé) n'est appelé par aucune fonction de `rc` | `rc/resource.cljc:dispose` | haute |
+| S-04 | `renewable?` stocké, jamais lu ; docstring inversée (#43, D-18) | `rc/resource.cljc:defaulting-values`, `rc.cljc` ns doc | moyenne |
+| S-05 | **Arrêt par tranche après l'événement** : le critère est évalué sur la tranche du dernier événement exécuté ; `run-to 25` exécute l'événement à 30. Contredit D-13 (#24 : s'arrêter avant) | `stopping_criteria.cljc:stop-bucket-sd`, test `run-to-test` | moyenne |
+| S-06 | **Type absent des priorités passe avant** (indexOf −1), contrairement à D-15 (#21) ; départage par hash dépendant de la plateforme (Q-03) | `event_ordering.cljc:types`, `hashes` | moyenne |
+| S-07 | **Middlewares débranchés** : signature `(current-event state future-events)` ≠ celle de l'annuaire `(event-return event bucket)` ; `wrap-rendering` lit `:state` non qualifié ; aucun appel hors tests | `middleware.cljc` | moyenne |
+| S-08 | Erreurs perdues quand un événement rend à la fois des causes d'arrêt et des erreurs (`new-model-fn nil`) (déduit) | `discrete_event.cljc:run-snapshot` | moyenne |
+| S-09 | Modèle et snapshot confondus dans une map ; définition d'arrêt et causes accumulées persistent entre deux `continue` (d'où `clear-*`) | `discrete_event.cljc` | moyenne |
+| S-10 | Id de cause `::state-contains` qualifié par le namespace `stopping-criteria`, pas `:auto-sim` | `stopping_criteria.cljc:stop-state-contains-sd` | basse |
+| S-11 | Docstrings périmées : `initial-snapshot` annonce un `id 1` non posé ; `queue-event` cite `:auto-sim.engine.discrete-event/queue` ; `continue` décrit la signature `(f current-event state future-events)` ; `update-time` dit « clamped » sans borner | divers | basse |
+| S-12 | **Deux représentations des gammes** : `production.route` (route-id → vecteur d'opérations, `::sim/routes`, machines non triées) et `auto-opti.routings` (route-id → `{:operations :probability}`, `::opti/routes`, machines triées, lois) ; aucune passerelle | `production/route.cljc:machines`, `auto_opti/routings.cljc` | moyenne |
+| S-13 | Entité anémique côté métier : les anomalies de cycle de vie restent dans `::sim/errors` de l'entité, jamais remontées en `::sim/errors` du retour ni en cause d'arrêt (DD-05 ; l'ancien critère d'arrêt sur corruption a disparu) | `entity.cljc` | basse |
+| S-14 | UI : boutons pause / retour rapide / avance rapide sans action ; lecture = avance ; deux canevas (`canvas.cljs`, `canvas2.cljs`) | `control_bar.cljs`, `canvas*.cljs` | basse |
+| S-15 | `rc/seize` docstring « The `priority` defines. » inachevée ; `schedule-now` marqué TODO | `rc.cljc` | basse |
+
+Propositions (sans les appliquer) : S-01/S-02 → faire rendre `:resource` et des événements nus par
+`update-capacity`, aligné sur `dispose` ; S-03 → libérer par `consumption-uuid` ou par entité ; S-05 → évaluer
+le critère sur la tranche de l'événement suivant ; S-07 → aligner la signature des middlewares sur l'annuaire
+et les appliquer dans `continue` ; S-09 → séparer définition (modèle) et avancement (snapshot) ; S-12 → une
+seule représentation, ou le port `OperationsPossibles` (#16) comme passerelle.
+
+## 5. UNCLEAR (règles non exprimables ou à trancher)
+
+1. `Ordonnanceur.derouler` : erreurs + causes d'arrêt rendues ensemble → erreurs ignorées (S-08).
+2. `Middleware` : quelle signature fait foi, et où les brancher (S-07).
+3. `Ressource.modifierLaCapacite` en hausse : planification des entrées débloquées (S-02).
+
+## 6. Questions pour la relecture
+
+- Q1 Modèle = snapshot dans une seule value `ModeleDeSimulation` : garder ce choix fidèle au code, ou scinder
+  en deux concepts dans le spécif (ce qui ferait de S-09 un écart) ?
+- Q2 `Gammes` (`auto-opti.routings`) et `Production.Route` : deux modules, ou un module `Gammes` unique avec
+  deux représentations ? Le namespace `auto-opti.routings` doit-il être renommé ?
+- Q3 `RenduWeb` dans le même contexte que le noyau (comme l'ancien spécif) ou contexte à part ?
+- Q4 S-05 : le comportement testé (arrêt après) fait-il foi contre D-13 ?
+- Q5 Les sous-domaines repris (classification de l'ancien spécif) restent-ils valables ; `PilotageEtExecution`,
+  `RepresentationEtTrace` et `PredicatsDuModele` sont-ils abandonnés ou « à construire » ?
+- Q6 `EntitesDuModele` : la machine `CycleDeVie` à deux états (vivante, détruite) suit D-17 ; le code a trois
+  dates. Faut-il exposer `creeeA` comme état distinct ?
+
+## 7. Bilan
+
+Sous-domaines 8 (2 core, 6 supporting ; à confirmer) | Modules 11 (2 à construire)
+Enums 7 | Values 29 | Entités 2 | Agrégats 1 | Domain services 9 | Application services 2 | Infra services 2
+Interfaces api/spi 9/2 | Opérations internes ≈ 90 | Préconditions 3 | Postconditions 5 | Invariants 1
+Machines à états 1 | UNCLEAR 3 | Commandes, requêtes, événements Specy, réactions : 0 (bibliothèque de fonctions pures)

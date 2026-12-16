@@ -1,13 +1,27 @@
-// auto-sim — Exigences système (première version)
-// Exigences extraites du code existant (src/cljc/auto_sim/**) et du PRD auto_sim.prd. Spécif rétro-écrit : la
-// conformité spec↔code reste à auditer au fil de l'usage (hephaistox#35). Chaque source commence, quand c'est
-// possible, par le critère d'acceptation (AC-…) du PRD que l'exigence réalise, puis la source d'origine : code
-// (fichier:fonction) ou issue. Les exigences « à construire » citent l'issue qui les décrit.
-// Le système nommé dans les énoncés est « auto-sim » : la bibliothèque cljc de simulation à événements discrets,
-// portable JVM/JS, agnostique de toute technologie de rendu. L'aléa et les lois viennent d'auto-opti par un port.
-// On dit « map » (jamais « carte »), et l'environnement de test est « la LA » (jamais « recette »).
-// Contextes : Moteur de simulation (SIM), Ressources (RC), Pilotage et exécution (CTL), Entités (ENT),
-// Représentation et trace (RND), Prédicats (PRE), Gammes (GAM), exigences non fonctionnelles (NFR).
+// auto-sim — Exigences système (nouveau moteur)
+// Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/cljc/auto_sim/engine/** (discrete-event, entity,
+// event-ordering, middleware, stopping-criteria, rc/**), src/cljc/auto_sim/production/** (route, machine),
+// src/cljc/auto_opti/routings.cljc (gammes), src/cljc/auto_sim/ui/** et src/cljs/auto_sim/** (rendu web), tests
+// test/unit/** et démos test/demo/**. L'ancien moteur (simulation_engine/**, annuaires, transformation/delta editscript,
+// control/play!, prédicats, computation direct/chunk) n'existe plus : aucune exigence ne le décrit comme existant.
+// Règles de lecture :
+//   - une exigence qui décrit l'existant cite sa source « fichier:fonction » (chemins relatifs à src/cljc/auto_sim/
+//     sauf mention), précédée quand il existe du critère d'acceptation (AC-…) du PRD qu'elle réalise ;
+//   - ce qui est déduit du code (non testé, non écrit) est marqué « déduit » ;
+//   - une exigence d'intention encore absente du code commence par « À construire (#n) » et cite l'issue
+//     hephaistox/auto-sim qui la porte ;
+//   - un défaut connu du code est noté « ÉCART » en commentaire au-dessus de l'exigence : l'énoncé dit l'intention,
+//     le commentaire dit ce que fait le code. On décrit l'existant sans corriger le code.
+// Le système nommé dans les énoncés est « auto-sim » : la bibliothèque de simulation à événements discrets, noyau cljc
+// portable JVM/JS agnostique du rendu, et couche de rendu web cljs. L'aléa et les lois viennent d'auto-opti.
+// Vocabulaire : « map » (jamais « carte »), « réplication » (jamais « répétition »), « date » = bucket (entier).
+// Identifiants : les identifiants de la version précédente sont conservés quand l'intention demeure (énoncé révisé).
+// Identifiants RETIRÉS avec l'ancien moteur, à ne pas réutiliser : REQ-CTL-001, REQ-CTL-002, REQ-CTL-003 (pilotage
+// play!/computation), REQ-RND-001, REQ-RND-002 (projection filtrée, delta editscript), REQ-PRE-001 (prédicats ;
+// intention à reconfirmer), REQ-ENT-007, REQ-RC-006 (wrap-model).
+// Préfixes : SIM moteur, ENT entités, RC ressources, PROD production (routes, machine), GAM gammes, CTL réplications,
+// GRA graines et aléa, STAT statistiques en ligne, RND trace, UI rendu web, VV vérification-validation, NFR non
+// fonctionnelles.
 
 // -----------------------------------------------------------------------------
 // Moteur de simulation à événements discrets
@@ -16,65 +30,230 @@
 requirements "Moteur de simulation à événements discrets" scoped-to Simulation {
   prd-source "auto_sim.prd"
 
-  REQ-SIM-001 "Modèle construit par une map de paramètres et un registre" : event-driven
-    source "AC-001-01 ; src/cljc/auto_sim/simulation_engine/impl/model.cljc:build-model"
-    :: "Changer de modèle doit se faire par les données et le registre, sans toucher au moteur"
-    "Quand un utilisateur demande un modèle avec ses données (model-data) et un registre, auto-sim doit construire
-     le modèle de simulation (instantané initial, middlewares, ordre, registre, critères d'arrêt)."
+  REQ-SIM-001 "Modèle décrit par une map" : ubiquitous
+    source "AC-001-01 ; engine/discrete_event.cljc:continue, initial-snapshot"
+    :: "Changer de modèle se fait par les données : un modèle est une valeur, pas un objet construit par le moteur"
+    "auto-sim doit exécuter un modèle décrit par une seule map qui porte le trieur d'événements, le registre
+     d'événements (map type d'événement -> fonction d'exécution), les définitions d'arrêt et l'instantané courant
+     (date, itération, état, événements passés, événements futurs)."
     priority must
 
+  // ÉCART : le nouveau moteur ne valide pas la map de modèle (plus de build-model ni de Malli) ; seul un trieur
+  // manquant est détecté (REQ-SIM-013). Pas d'issue identifiée.
   REQ-SIM-002 "Modèle validé avant exécution" : unwanted
     depends-on REQ-SIM-001
-    source "AC-001-02 ; src/cljc/auto_sim/simulation_engine.cljc (validation Malli)"
-    :: "Convention Automaton : une donnée mal formée ne produit rien et est signalée, pas d'échec obscur plus loin"
-    "Si model-data est invalide, alors auto-sim doit refuser le modèle en rendant des erreurs explicites, avant
-     toute exécution."
-    priority must
+    source "AC-001-02 ; à construire (pas d'issue identifiée)"
+    :: "Une donnée mal formée doit être signalée près de sa cause, pas échouer loin d'elle"
+    "À construire — Si la map de modèle est mal formée, alors auto-sim doit la refuser avec des erreurs explicites,
+     avant toute exécution d'événement."
+    priority should
 
-  REQ-SIM-003 "Ordonnancement et exécution des événements" : event-driven
+  REQ-SIM-009 "Instantané initial" : event-driven
     depends-on REQ-SIM-001
-    source "AC-002-01 ; src/cljc/auto_sim/simulation_engine/impl/scheduler.cljc"
+    source "AC-002-01 ; engine/discrete_event.cljc:initial-snapshot ; test: discrete_event_test.cljc:initial-snapshot-test"
+    :: "Toute exécution part d'un instantané complet et cohérent"
+    "Quand un utilisateur initialise un modèle avec une date, un état et des événements futurs, auto-sim doit poser
+     l'instantané initial à cette date, à l'itération 1, avec l'état fourni (une map vide s'il est vide), les
+     événements futurs dans l'ordre fourni et aucun événement passé."
+    priority must
+
+  REQ-SIM-010 "Démarrage avec valeurs par défaut" : event-driven
+    depends-on REQ-SIM-001
+    source "engine/discrete_event.cljc:run ; test: demo_entity_test.cljc:assembly-test"
+    "Quand un utilisateur lance un modèle (run) dont l'instantané est incomplet, auto-sim doit compléter la date (0),
+     l'itération (1), l'état (map vide) et les listes d'événements passés et futurs (vides), puis poursuivre
+     l'exécution."
+    priority should
+
+  REQ-SIM-003 "Exécution des événements dans l'ordre du trieur" : event-driven
+    depends-on REQ-SIM-001, REQ-SIM-005
+    source "AC-002-01 ; engine/discrete_event.cljc:continue, run-snapshot ; test: discrete_event_test.cljc:continue-test"
     :: "Un événement est indivisible et instantané, à une date"
-    "Quand l'ordonnanceur avance, auto-sim doit exécuter l'événement courant et produire un snapshot cohérent
-     (date, événements passés et futurs triés, itération)."
+    "Quand un utilisateur poursuit un modèle (continue), auto-sim doit trier les événements futurs avec le trieur du
+     modèle, exécuter le premier, avancer la date courante à la sienne, incrémenter l'itération, l'ajouter à la fin
+     des événements passés, et recommencer jusqu'à ce qu'un critère d'arrêt soit levé, puis rendre le dernier
+     instantané avec ses critères d'arrêt."
     priority must
 
-  REQ-SIM-004 "Sorties d'une exécution d'événement" : event-driven
+  REQ-SIM-004 "Sorties explicites d'une exécution d'événement" : ubiquitous
     depends-on REQ-SIM-003
-    source "src/cljc/auto_sim/simulation_engine/event.cljc, event_return.cljc"
-    "Quand un événement s'exécute, son handler doit RENDRE explicitement ses effets (la mise à jour d'état et la
-     liste des événements futurs) ; auto-sim doit ensuite appliquer ces effets au snapshot. La mise à jour d'état
-     produite par un événement est le cœur de la simulation, donc un résultat explicite, pas un effet de bord
-     implicite. Report et annulation ne sont pas des effets séparés : reporter = réinsérer l'événement à une autre
-     date dans la liste ; annuler = le retirer ou ne pas le réinsérer."
+    source "engine/discrete_event.cljc:run-snapshot (docstring du namespace) ; décision D-11 ; test: discrete_event_test.cljc:continue-test"
+    :: "La mise à jour d'état est le cœur de la simulation : un résultat explicite, pas un effet de bord"
+    "auto-sim doit appeler la fonction d'exécution d'un événement avec le retour d'événement (état courant et événements
+     futurs privés de l'événement courant), l'événement et sa date, puis prendre l'état et la liste d'événements futurs
+     qu'elle rend comme nouvel état et nouveaux événements futurs ; reporter un événement revient à le réinsérer à une
+     autre date, l'annuler à ne pas le réinsérer."
     priority must
 
-  REQ-SIM-005 "Ordre à égalité de date" : event-driven
+  REQ-SIM-011 "Arrêt demandé par un événement" : event-driven
+    depends-on REQ-SIM-004
+    source "engine/discrete_event.cljc:run-snapshot (::stopping-criteria du retour) ; déduit, non testé"
+    "Quand une fonction d'exécution rend un critère d'arrêt, auto-sim doit appliquer l'état et les événements futurs
+     rendus, compter l'événement comme exécuté et arrêter l'exécution en rendant ce critère."
+    priority should
+
+  // ÉCART (déduit) : si l'événement rend à la fois un critère d'arrêt et des erreurs, les erreurs sont ignorées
+  // (engine/discrete_event.cljc:run-snapshot, le critère d'arrêt est testé avant les erreurs).
+  REQ-SIM-012 "Erreur rendue par un événement" : unwanted
+    depends-on REQ-SIM-004
+    source "engine/discrete_event.cljc:run-snapshot (::error-happens) ; test: discrete_event_test.cljc:continue-test, demo_entity_test.cljc:assembly-test"
+    :: "La documentation de l'erreur est la responsabilité du concepteur de l'événement"
+    "Si une fonction d'exécution rend des erreurs, alors auto-sim doit appliquer l'état et les événements futurs rendus,
+     compter l'événement comme exécuté sans avancer la date courante, et arrêter l'exécution par un document
+     ::error-happens qui porte l'événement et ses erreurs."
+    priority must
+
+  REQ-SIM-006 "Cas limites signalés par des documents d'arrêt" : ubiquitous
+    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot, continue* ; décision DD-01"
+    :: "Un cas limite est une donnée rendue au client, pas une exception"
+    "auto-sim doit signaler chaque cas limite d'exécution par un document d'arrêt (identifiant, texte de documentation,
+     contexte) ajouté aux critères d'arrêt du dernier instantané, sans lever d'exception."
+    priority must
+
+  REQ-SIM-013 "Trieur manquant" : unwanted
+    depends-on REQ-SIM-006
+    source "AC-002-02 ; engine/discrete_event.cljc:continue* ; test: discrete_event_test.cljc:continue-test"
+    "Si le modèle ne porte pas de trieur d'événements, alors auto-sim doit n'exécuter aucun événement et rendre
+     l'instantané inchangé avec le document ::missing-sorter."
+    priority must
+
+  REQ-SIM-014 "Plus d'événement futur" : unwanted
+    depends-on REQ-SIM-006
+    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    "Si la liste des événements futurs est vide, alors auto-sim doit arrêter l'exécution et rendre l'instantané inchangé
+     avec le document ::no-future-events."
+    priority must
+
+  REQ-SIM-015 "Type d'événement inconnu" : unwanted
+    depends-on REQ-SIM-006
+    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    "Si le registre d'événements n'associe aucune fonction au type de l'événement à exécuter, alors auto-sim doit
+     déplacer l'événement dans les événements passés sans l'exécuter ni avancer l'itération, et arrêter par le
+     document ::execution-not-found qui cite le type inconnu et les types possibles."
+    priority must
+
+  REQ-SIM-016 "Causalité rompue" : unwanted
+    depends-on REQ-SIM-006
+    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    :: "On ne revient pas dans le passé : un événement daté avant la date courante trahit une erreur de modèle"
+    "Si l'événement à exécuter est daté avant la date courante, alors auto-sim doit le déplacer dans les événements
+     passés sans l'exécuter ni avancer l'itération, et arrêter par le document ::causality-broken qui cite les deux
+     dates."
+    priority must
+
+  REQ-SIM-017 "Échec d'exécution" : unwanted
+    depends-on REQ-SIM-006
+    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot (try/catch) ; test: discrete_event_test.cljc:continue-test"
+    "Si la fonction d'exécution d'un événement lève une exception, alors auto-sim doit conserver l'état précédent,
+     déplacer l'événement dans les événements passés en avançant l'itération, et arrêter par le document
+     ::failed-event-execution qui porte l'événement et l'exception."
+    priority must
+
+  REQ-SIM-007 "Arrêt sur définitions d'arrêt" : ubiquitous
+    source "AC-003-01, AC-003-02 ; engine/stopping_criteria.cljc:eval, add-to-stopping-definition ; engine/discrete_event.cljc:run-snapshot ; test: stopping_criteria_test.cljc:eval-test"
+    :: "Les définitions d'arrêt sont de simples fonctions instantané -> document ou nil, sans annuaire"
+    "auto-sim doit évaluer, avant chaque exécution d'événement, toutes les définitions d'arrêt du modèle sur
+     l'instantané courant, et arrêter l'exécution en rendant tous les documents d'arrêt obtenus (cause, texte,
+     contexte) dès qu'au moins une définition en rend un."
+    priority must
+
+  REQ-SIM-018 "Arrêt à une itération" : event-driven
+    depends-on REQ-SIM-007
+    source "AC-003-01 ; engine/stopping_criteria.cljc:stop-iteration, stop-iteration-sd ; engine/discrete_event.cljc:run-iteration ; test: discrete_event_test.cljc:run-iteration-test"
+    "Quand l'itération courante atteint ou dépasse l'itération demandée, auto-sim doit arrêter l'exécution par le
+     document ::iteration-stopping."
+    priority must
+
+  // ÉCART : la définition d'arrêt par date est évaluée sur la date du dernier événement exécuté, donc le moteur
+  // exécute le premier événement qui dépasse la date demandée avant de s'arrêter
+  // (engine/stopping_criteria.cljc:stop-bucket-sd ; test: discrete_event_test.cljc:run-to-test, run-to 5 s'arrête en 20).
+  REQ-SIM-019 "Arrêt à une date" : event-driven
+    depends-on REQ-SIM-007
+    source "AC-003-01 ; décision D-13, #24 ; engine/stopping_criteria.cljc:stop-bucket ; engine/discrete_event.cljc:run-to"
+    :: "Arrêter à une date, c'est ne rien exécuter au-delà"
+    "Quand l'utilisateur demande d'exécuter jusqu'à une date, auto-sim doit s'arrêter avant le premier événement dont la
+     date dépasse la date demandée, par le document ::bucket-stopping."
+    priority must
+
+  REQ-SIM-020 "Arrêt immédiat" : event-driven
+    depends-on REQ-SIM-007
+    source "AC-003-01 ; engine/stopping_criteria.cljc:stop-now, stop-now-sd ; test: stopping_criteria_test.cljc:stop-now-sd-test"
+    "Quand l'utilisateur pose l'arrêt immédiat, auto-sim doit arrêter avant l'exécution du prochain événement par le
+     document ::stop-now."
+    priority should
+
+  REQ-SIM-021 "Arrêt quand l'état contient une valeur" : event-driven
+    depends-on REQ-SIM-007
+    source "AC-003-01 ; décision D-12 ; engine/stopping_criteria.cljc:stop-state-contains, stop-state-contains-sd ; test: stopping_criteria_test.cljc:stop-state-contains-sd-test"
+    "Quand l'état courant contient une valeur non nulle sous le chemin demandé, auto-sim doit arrêter l'exécution par
+     un document state-contains qui porte cette valeur et l'état."
+    // NOTE : l'identifiant de ce document est qualifié par le namespace stopping-criteria, pas par auto-sim comme
+    // les autres (engine/stopping_criteria.cljc:stop-state-contains-sd).
+    priority should
+
+  REQ-SIM-022 "Reprise après un arrêt" : event-driven
     depends-on REQ-SIM-003
-    source "AC-002-03 ; src/cljc/auto_sim/simulation_engine/ordering.cljc, orderings.cljc"
-    "Quand plusieurs événements partagent une date, auto-sim doit les exécuter selon l'ordre (ordering) choisi dans
-     le registre."
+    source "engine/discrete_event.cljc:clear-stopping-definition, clear-stopping-criteria, continue ; déduit, non testé (TODO dans discrete_event_test.cljc)"
+    :: "Les critères d'arrêt s'accumulent d'un appel à l'autre ; il faut les effacer pour reprendre"
+    "Quand l'utilisateur efface les définitions d'arrêt ou les critères d'arrêt d'un instantané, auto-sim doit pouvoir
+     poursuivre l'exécution depuis cet instantané."
+    priority should
+
+  REQ-SIM-005 "Ordre des événements par comparateurs composés" : ubiquitous
+    source "AC-002-03 ; engine/event_ordering.cljc:sorter, fields, types, hashes ; test: ordering_test.cljc, event_ordering_test.cljc"
+    :: "Un ordre total et répétable rend le déroulement reproductible, y compris pour les événements simultanés"
+    "auto-sim doit trier les événements futurs par une suite ordonnée de comparateurs choisie par l'utilisateur
+     (valeur d'un champ, type selon une liste de priorités, hash), chaque comparateur ne départageant que les égalités
+     du précédent."
     priority must
 
-  REQ-SIM-006 "Cas limites documentés" : unwanted
-    depends-on REQ-SIM-003
-    source "AC-002-02 ; src/cljc/auto_sim/simulation_engine/impl/built_in_sd/*"
-    "Si une causalité est rompue, une exécution est introuvable, une exécution échoue, ou il n'y a plus d'événement
-     futur, alors auto-sim doit le documenter par un standard document dédié plutôt que d'échouer silencieusement."
+  // ÉCART : fields et types rendent 666 dès que la première valeur manque, même si la seconde manque aussi ;
+  // comparer deux événements sans valeur n'est pas antisymétrique, ce qui viole le contrat d'un comparateur
+  // (engine/event_ordering.cljc:fields, types).
+  REQ-SIM-023 "Valeur absente triée en dernier" : unwanted
+    depends-on REQ-SIM-005
+    source "engine/event_ordering.cljc:fields, types ; test: ordering_test.cljc:fields-test, types-test ; #21"
+    "Si la valeur comparée manque sur un événement, alors auto-sim doit le placer après les événements qui la portent,
+     et tenir pour égaux deux événements où elle manque."
     priority must
 
-  REQ-SIM-007 "Arrêt sur critères choisis" : event-driven
-    source "AC-003-01 ; src/cljc/auto_sim/simulation_engine/impl/stopping_definition/registry.cljc"
-    "Quand un critère d'arrêt choisi (itération n, maintenant, tranche, l'état contient) est atteint, auto-sim doit
-     arrêter la simulation et dire la cause, le critère et la définition dans la réponse."
-    // DOUTE (audit V-01) : « l'état contient » (state-contains) n'est peut-être pas dans l'annuaire d'arrêt par
-    // défaut ; à confirmer au recâblage spec↔code. Le fichier state_contains.cljc existe mais son enregistrement par défaut reste à vérifier.
+  // ÉCART : un type absent de la liste de priorités a la position -1 (.indexOf) et passe donc avant tous les types
+  // connus (engine/event_ordering.cljc:types).
+  REQ-SIM-024 "Type non listé après les types connus" : unwanted
+    depends-on REQ-SIM-005
+    source "décision D-15, #21 ; engine/event_ordering.cljc:types"
+    "Si le type d'un événement est absent de la liste de priorités, alors auto-sim doit le placer après les événements
+     dont le type est listé."
     priority must
 
+  // ÉCART : le départage final par hash ne donne pas le même ordre en clj et en cljs (engine/event_ordering.cljc:hashes ;
+  // question Q-03) ; les événements portant un identifiant d'entité UUID temporel (engine/entity.cljc:create-id)
+  // n'ont pas non plus le même hash d'une exécution à l'autre (déduit).
+  REQ-SIM-025 "Départage identique d'une plateforme à l'autre" : ubiquitous
+    depends-on REQ-SIM-005
+    source "question Q-03, #21 ; engine/event_ordering.cljc:hashes"
+    :: "Le départage des simultanés ne doit pas casser la reproductibilité JVM/JS (REQ-NFR-001)"
+    "auto-sim doit départager les événements simultanés de la même façon sur la JVM et en JavaScript, et d'une
+     exécution à l'autre, à données et graine identiques."
+    priority must
+
+  // État actuel : le trieur retrie toute la liste des événements futurs à chaque itération
+  // (engine/discrete_event.cljc:run-snapshot, engine/event_ordering.cljc:sorter).
+  REQ-SIM-026 "File des événements futurs en priority-map" : ubiquitous
+    depends-on REQ-SIM-005
+    source "décision D-14, #8 ; auto-core#25"
+    "À construire (#8) — auto-sim doit tenir les événements futurs dans la priority-map immuable d'auto-core, sans
+     retrier toute la liste à chaque itération."
+    priority should
+
+  // ÉCART : les middlewares gardent l'ancienne signature (f current-event state future-events) alors que le moteur
+  // appelle (f event-return event bucket) ; wrap-rendering lit :state non qualifié ; le moteur n'applique lui-même
+  // aucun middleware (engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering).
   REQ-SIM-008 "Middlewares autour de l'exécution" : optional
-    source "AC-004-01 ; src/cljc/auto_sim/simulation_engine/impl/middleware/registry.cljc"
-    "Là où l'utilisateur en insère, auto-sim doit exécuter les middlewares choisis dans le registre (validation de
-     requête/réponse, rendu d'état, tapping) autour de l'exécution, sans modifier le moteur."
+    source "AC-004-01 ; engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering ; test: middleware_test.cljc"
+    "Là où l'utilisateur enveloppe une fonction d'exécution d'événement de middlewares (tap de la requête, tap de la
+     réponse, rendu de l'état), auto-sim doit les exécuter autour de l'exécution, dans l'ordre fourni, sans modifier le
+     moteur."
     priority should
 }
 
@@ -86,52 +265,102 @@ requirements "Entités" scoped-to Entites {
   prd-source "auto_sim.prd"
 
   REQ-ENT-001 "Entité créée à une date" : event-driven
-    source "AC-005-01 ; src/cljc/auto_sim/entity.cljc:create"
-    "Quand un utilisateur crée une entité nommée avec ses données à une date, auto-sim doit la faire vivre dans
-     l'état avec son cycle de vie démarré à cette date."
+    source "AC-005-01 ; engine/entity.cljc:create ; test: entity_test.cljc:create-test"
+    "Quand un modèle crée une entité (identifiant, nom, données) à une date, auto-sim doit l'enregistrer dans l'état avec
+     ses données et un cycle de vie créé et vivant à cette date."
     priority must
 
   REQ-ENT-002 "Création en double signalée" : unwanted
     depends-on REQ-ENT-001
-    source "AC-005-02 ; src/cljc/auto_sim/entity.cljc:create, errors"
-    "Si une entité déjà créée est recréée, alors auto-sim doit documenter une erreur, et rendre les erreurs par
-     entité (une map associant un nom d'entité à ses erreurs)."
+    source "AC-005-02 ; engine/entity.cljc:create, errors, entity-errors ; test: entity_test.cljc:create-test, errors-test"
+    "Si une entité déjà créée est recréée, alors auto-sim doit garder sa date de création et ses données, et lui ajouter
+     une erreur ::already-created, les erreurs étant lisibles par entité (map identifiant -> erreurs)."
     priority must
 
   REQ-ENT-003 "Entité qui évolue et dont on lit l'état" : event-driven
     depends-on REQ-ENT-001
-    source "AC-018-01, AC-018-02 ; src/cljc/auto_sim/entity.cljc:update, state"
-    "Quand un utilisateur fait évoluer une entité (update) ou lit son état (state), auto-sim doit appliquer la
-     mise à jour à la valeur de l'entité et rendre son état courant."
+    source "AC-018-01, AC-018-02 ; engine/entity.cljc:update, state ; test: entity_test.cljc:update-test, state-test"
+    "Quand un événement fait évoluer son entité avec une fonction et ses arguments, auto-sim doit appliquer la fonction
+     aux données de l'entité, marquer l'entité vivante à la date courante, et rendre ces données à la lecture."
     priority must
 
-  REQ-ENT-004 "Entité détruite (dispose)" : event-driven
+  // NOTE (déduit) : la mise à jour est appliquée même sur une entité détruite ; seule une erreur est ajoutée.
+  REQ-ENT-008 "Mise à jour anormale signalée" : unwanted
+    depends-on REQ-ENT-003
+    source "décision DD-05 ; engine/entity.cljc:update ; test: entity_test.cljc:update-test"
+    :: "Une anomalie d'entité est une donnée ; l'arrêt sur anomalie est un choix séparé (REQ-ENT-006)"
+    "Si la mise à jour vise une entité détruite, une entité jamais créée, ou lève une exception, alors auto-sim doit
+     ajouter à l'entité l'erreur correspondante (::updating-a-disposed-entity, ::updating-a-not-created-entity,
+     ::exception-during-update) sans arrêter la simulation, et laisser l'état inchangé en cas d'exception."
+    priority must
+
+  REQ-ENT-004 "Entité détruite" : event-driven
     depends-on REQ-ENT-001
-    source "AC-019-01 ; src/cljc/auto_sim/entity.cljc:dispose"
-    "Quand un utilisateur détruit une entité (dispose), auto-sim doit retirer ses données et marquer son cycle de
-     vie détruit (::disposed) à la date courante."
+    source "AC-019-01 ; engine/entity.cljc:dispose ; test: entity_test.cljc:dispose-test"
+    "Quand un événement détruit son entité, auto-sim doit marquer son cycle de vie détruit à la date courante et retirer
+     ses données."
     priority must
 
-  REQ-ENT-005 "Cycle de vie interrogeable (deux états)" : event-driven
+  REQ-ENT-009 "Destruction avec historique" : optional
     depends-on REQ-ENT-004
-    source "AC-020-01 ; src/cljc/auto_sim/entity.cljc:lifecycle-status, is-living?, is-disposed?"
+    source "engine/entity.cljc:dispose-with-history, evt-sink"
+    "Là où le modèle demande de garder l'historique, auto-sim doit marquer l'entité détruite à la date courante en
+     conservant ses données."
+    // NOTE : l'événement puits evt-sink garde les données par défaut, à l'inverse de dispose (ambigu).
+    priority should
+
+  REQ-ENT-010 "Destruction anormale signalée" : unwanted
+    depends-on REQ-ENT-004
+    source "engine/entity.cljc:dispose* ; test: entity_test.cljc:evt-sink-test, dispose-test"
+    "Si l'entité à détruire est déjà détruite ou n'a jamais été créée, alors auto-sim doit ajouter l'erreur
+     ::already-disposed ou ::disposing-a-not-created-entity à l'entité, sans arrêter la simulation."
+    priority must
+
+  // ÉCART assumé (décision D-17, audit E-06) : le code expose trois marqueurs (::created, ::living, ::disposed) et
+  // is-created? ; create pose ::created et ::living à la même date (engine/entity.cljc:lifecycle-status, is-created?).
+  REQ-ENT-005 "Cycle de vie interrogeable à deux états métier" : event-driven
+    depends-on REQ-ENT-004
+    source "AC-020-01 ; engine/entity.cljc:lifecycle-status, is-living?, is-disposed? ; test: entity_test.cljc:assembly-tests"
     :: "Deux états métier seulement : vivant ou détruit"
-    "Quand un utilisateur interroge le cycle de vie d'une entité, auto-sim doit répondre par l'un de ses DEUX états
-     métier — vivant ou détruit (::disposed).
-     ÉCART assumé (audit E-06) : le code expose en plus ::created ; sans valeur métier, non retenu au spécif."
+    "Quand on interroge le cycle de vie d'une entité, auto-sim doit répondre par vivant (avec la date de dernière
+     évolution) ou détruit (avec la date de destruction), et par rien pour une entité inconnue."
     priority must
 
-  REQ-ENT-006 "Cycle de vie corrompu arrêtable" : unwanted
-    depends-on REQ-ENT-005
-    source "AC-020-02 ; src/cljc/auto_sim/entity.cljc:lifecycle-corrupted, stopping-definition"
-    "Si un cycle de vie est corrompu (p. ex. faire évoluer une entité détruite), alors auto-sim doit le détecter
-     (lifecycle-corrupted) et une définition d'arrêt dédiée doit pouvoir arrêter la simulation."
+  // État actuel : les anomalies sont enregistrées (REQ-ENT-008, REQ-ENT-010) mais aucune définition d'arrêt ne les lit.
+  REQ-ENT-006 "Arrêt sur cycle de vie corrompu" : unwanted
+    depends-on REQ-ENT-008, REQ-SIM-007
+    source "AC-020-02 ; décision DD-05 ; #23"
+    "À construire (#23) — Si une entité porte une erreur de cycle de vie et que le modèle l'a demandé, alors auto-sim doit
+     arrêter la simulation par une définition d'arrêt dédiée qui cite l'entité et ses erreurs."
+    priority should
+
+  REQ-ENT-011 "Événement rattaché à l'entité qui agit" : ubiquitous
+    source "engine/entity.cljc:assign-event, copy-entity-id, schedule, schedule-events, schedule-new-entity ; test: entity_test.cljc:schedule-test, schedule-events-test, schedule-new-entity-test"
+    "auto-sim doit permettre de planifier un ou plusieurs événements à une date pour l'entité de l'événement courant, ou
+     pour l'entité qu'il vient de créer, en y reportant l'identifiant de cette entité."
     priority must
 
-  REQ-ENT-007 "Comportement d'entité installé par enveloppe de modèle" : event-driven
-    source "AC-020-03 ; src/cljc/auto_sim/entity.cljc:wrap-model"
-    "Quand un utilisateur l'installe, auto-sim doit poser le comportement d'entité dans un modèle via wrap-model."
+  REQ-ENT-012 "Planification incomplète signalée" : unwanted
+    depends-on REQ-ENT-011
+    source "engine/entity.cljc:schedule* ; test: entity_test.cljc:schedule-test, schedule-new-entity-test"
+    "Si la date de l'événement à planifier ou l'identifiant d'entité manque, alors auto-sim doit ne pas le planifier et
+     ajouter au retour d'événement l'erreur :new-bucket-missing ou :no-entity-id-to-pick."
     priority must
+
+  REQ-ENT-013 "Création périodique d'entités" : event-driven
+    depends-on REQ-ENT-001
+    source "AC-025-01 ; engine/entity.cljc:schedule-entity-every, create-entities-evt ; test: entity_test.cljc:schedule-entity-every-test"
+    "Quand l'événement de création périodique s'exécute, auto-sim doit créer une entité du nom donné et replanifier ce
+     même événement au délai d'attente suivant, tant que le nombre maximal d'entités n'est pas atteint."
+    // NOTE (déduit) : l'identifiant d'entité est un UUID temporel (engine/entity.cljc:create-id), différent d'une
+    // exécution à l'autre.
+    priority must
+
+  REQ-ENT-014 "Événement puits" : event-driven
+    depends-on REQ-ENT-009
+    source "AC-013-01 ; engine/entity.cljc:evt-sink ; test: entity_test.cljc:evt-sink-test"
+    "Quand l'événement puits s'exécute, auto-sim doit détruire l'entité de l'événement sans planifier d'autre événement."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
@@ -141,144 +370,199 @@ requirements "Entités" scoped-to Entites {
 requirements "Ressources et consommateurs" scoped-to Ressources {
   prd-source "auto_sim.prd"
 
-  REQ-RC-001 "Saisie et libération avec file d'attente" : event-driven
-    source "AC-006-01 ; src/cljc/auto_sim/rc.cljc:seize, rc/impl/resource/queue.cljc"
-    :: "Une ressource a une capacité d'items homogènes ; sans item disponible, le consommateur attend en file"
-    "Quand un consommateur saisit une ressource sans item disponible, auto-sim doit le mettre en file d'attente, et
-     le servir quand un item se libère."
+  REQ-RC-007 "Ressource définie avec valeurs par défaut" : event-driven
+    source "engine/rc.cljc:define-resource ; engine/rc/resource.cljc:defaulting-values ; test: rc_test.cljc:define-resource-test"
+    "Quand un modèle définit une ressource nommée, auto-sim doit l'enregistrer dans l'état avec une capacité de 1, aucune
+     consommation, une file vide et le marqueur renouvelable à vrai, sauf valeurs fournies."
     priority must
 
-  REQ-RC-002 "Politique de déblocage choisie" : event-driven
+  REQ-RC-014 "Items consommés et disponibles" : ubiquitous
+    source "engine/rc.cljc:nb-consumed-resources, nb-available-resources ; engine/rc/resource.cljc ; test: resource_test.cljc:nb-available-resources-test"
+    "auto-sim doit calculer les items disponibles d'une ressource comme sa capacité moins la somme des quantités
+     consommées, sans descendre sous zéro."
+    priority must
+
+  REQ-RC-001 "Saisie d'une ressource disponible" : event-driven
+    depends-on REQ-RC-007
+    source "AC-006-01 ; engine/rc.cljc:seize ; engine/rc/resource.cljc:seize ; engine/rc/resource/consumption.cljc:start ; test: rc_test.cljc:seize-test"
+    :: "Une ressource a une capacité d'items homogènes"
+    "Quand un consommateur saisit une quantité d'une ressource qui en a assez de disponibles, auto-sim doit enregistrer
+     une consommation (entité, quantité, priorité) dans la ressource et planifier l'événement en attente à la date
+     courante pour cette entité."
+    priority must
+
+  REQ-RC-008 "Attente en file faute d'items" : event-driven
     depends-on REQ-RC-001
-    source "AC-006-02 ; src/cljc/auto_sim/rc/impl/unblocking_policy/registry.cljc"
-    "Quand un item se libère, auto-sim doit débloquer la file selon la politique de déblocage choisie dans le
-     registre + fabrique ; deux règles livrées par défaut : :FIFO (premier arrivé, premier servi) et :LIFO (dernier
-     arrivé, premier servi)."
+    source "AC-006-01 ; engine/rc/resource.cljc:seize ; engine/rc/resource/queue.cljc:queue-event ; test: rc_test.cljc:seize-test, queue_test.cljc"
+    "Quand un consommateur saisit une quantité qui dépasse les items disponibles, auto-sim doit mettre l'événement en
+     attente dans la file de la ressource, avec sa quantité, sa priorité et l'entité qui attend, sans le planifier."
     priority must
 
-  REQ-RC-003 "Politique de préemption choisie" : event-driven
-    source "AC-007-01, AC-007-02 ; src/cljc/auto_sim/rc/impl/preemption_policy/registry.cljc"
-    :: "Deux politiques : aucune préemption (défaut) et preemptive-repeat"
-    "Quand une préemption est demandée, auto-sim doit l'appliquer selon la politique choisie dans le registre +
-     fabrique : ::no-preemption (défaut, le job en cours finit avant que le suivant soit servi) ou preemptive-repeat
-     (le job en cours est interrompu puis relancé de zéro plus tard).
-     ÉCART spécif↔code (AC-007-03) : seule ::no-preemption est livrée ; preemptive-repeat est spécifiée mais pas
-     encore implémentée (à construire)."
+  REQ-RC-009 "Ressource inconnue" : unwanted
+    source "engine/rc.cljc:seize, dispose, update-capacity ; test: rc_test.cljc"
+    "Si un consommateur saisit, libère ou change la capacité d'une ressource non définie, alors auto-sim doit laisser
+     l'état inchangé et ajouter au retour d'événement l'erreur :resource-not-found."
     priority must
 
+  REQ-RC-010 "Consommation mal formée" : unwanted
+    depends-on REQ-RC-001
+    source "engine/rc/resource/consumption.cljc:start ; engine/rc/resource/queue.cljc:queue-event ; test: consumption_test.cljc, queue_test.cljc"
+    "Si l'événement de saisie ne porte pas d'entité, si la quantité n'est pas un entier strictement positif, ou si
+     l'événement à mettre en file est vide, alors auto-sim doit ne rien consommer ni mettre en file et rendre l'erreur
+     correspondante."
+    priority must
+
+  // NOTE (déduit) : la libération retire des consommations par ordre de priorité, sans lien avec l'entité qui libère.
+  REQ-RC-011 "Libération d'une quantité" : event-driven
+    depends-on REQ-RC-001
+    source "AC-006-01 ; engine/rc.cljc:dispose ; engine/rc/resource.cljc:dispose ; test: rc_test.cljc:dispose-test, resource_test.cljc:dispose-test"
+    "Quand un consommateur libère une quantité d'une ressource, auto-sim doit retirer cette quantité des consommations
+     prises dans l'ordre de priorité fourni, en réduisant partiellement la dernière si besoin."
+    priority must
+
+  REQ-RC-012 "Libération impossible" : unwanted
+    depends-on REQ-RC-011
+    source "engine/rc/resource.cljc:dispose ; test: rc_test.cljc:dispose-test"
+    "Si la quantité à libérer dépasse les items consommés, si la capacité n'est pas un entier strictement positif, ou si
+     une consommation est mal formée, alors auto-sim doit laisser la ressource inchangée et rendre l'erreur
+     correspondante."
+    priority must
+
+  REQ-RC-002 "Déblocage de la file selon une politique" : event-driven
+    depends-on REQ-RC-008, REQ-RC-011
+    source "AC-006-02 ; engine/rc/resource.cljc:unqueue-attempts ; engine/rc/resource/queue.cljc:unqueue-event ; engine/rc/unqueueing_policy.cljc:fifo, lifo ; test: rc_test.cljc:dispose-test, queue_test.cljc"
+    :: "Les politiques de déblocage sont de simples fonctions file -> [élu, reste] ; FIFO et LIFO livrées"
+    "Quand des items se libèrent, auto-sim doit sortir de la file, dans l'ordre de la politique de déblocage fournie, les
+     événements tant que leur quantité tient dans les items disponibles, démarrer leur consommation et les planifier à
+     la date de libération, en s'arrêtant au premier qui ne tient pas."
+    priority must
+
+  // ÉCART (déduit, non testé) : à la hausse, engine/rc.cljc:update-capacity planifie les éléments de file eux-mêmes
+  // (enveloppe ::event/::priority) via entity/schedule-events, avec l'entité de l'événement déclencheur, au lieu de
+  // l'événement en attente et de son entité comme le fait la libération (engine/rc.cljc:schedule-now).
+  REQ-RC-005 "Hausse de capacité" : event-driven
+    depends-on REQ-RC-002
+    source "AC-021-01 ; engine/rc.cljc:update-capacity ; engine/rc/resource.cljc:update-capacity ; test: rc_test.cljc:update-capacity-test, resource_test.cljc:update-capacity-test"
+    "Quand un modèle augmente la capacité d'une ressource, auto-sim doit enregistrer la nouvelle capacité et débloquer
+     la file selon la politique de déblocage fournie."
+    priority must
+
+  // ÉCART : à la baisse, engine/rc/resource.cljc:update-capacity rend {:preempts …} sans :resource ; la nouvelle
+  // capacité est perdue et la ressource reste inchangée (cas non testé).
+  REQ-RC-013 "Baisse de capacité" : event-driven
+    depends-on REQ-RC-003
+    source "AC-021-01 ; engine/rc/resource.cljc:update-capacity"
+    "Quand un modèle baisse la capacité d'une ressource, auto-sim doit enregistrer la nouvelle capacité et appliquer la
+     politique de préemption fournie aux consommations en excès."
+    priority must
+
+  // État actuel : seule no-preemption existe ; ses préemptions sont ignorées par engine/rc.cljc:update-capacity (_preempt).
+  REQ-RC-003 "Politique de préemption" : event-driven
+    source "AC-007-01 ; décision D-19 ; engine/rc/preemption_policy.cljc:no-preemption"
+    :: "Les politiques de préemption sont de simples fonctions ; no-preemption est le défaut"
+    "Quand la capacité d'une ressource passe sous sa consommation, auto-sim doit appliquer la politique de préemption
+     fournie ; avec no-preemption, les consommations en cours se terminent avant que le suivant soit servi."
+    priority must
+
+  REQ-RC-015 "Préemption avec reprise de zéro" : event-driven
+    depends-on REQ-RC-003
+    source "AC-007-02, AC-007-03 ; décision D-19 ; #13"
+    "À construire (#13) — Quand la politique preemptive-repeat est choisie et qu'une préemption survient, auto-sim doit
+     annuler l'événement de fin du job interrompu et le remettre en file, pour qu'il soit relancé de zéro plus tard."
+    priority should
+
+  // ÉCART : renewable? est stocké (engine/rc/resource.cljc:defaulting-values) mais jamais appliqué à la libération ;
+  // la docstring du namespace engine/rc.cljc l'inverse (« when true, the disposing is not giving back the values »).
   REQ-RC-004 "Ressource renouvelable ou non" : event-driven
-    depends-on REQ-RC-001
-    source "AC-023-01 ; src/cljc/auto_sim/rc/impl/resource.cljc (renewable?)"
-    :: "Par défaut, toutes les ressources sont renouvelables"
-    "Quand une ressource est libérée, auto-sim doit la rendre disponible si elle est renouvelable, et la consommer
-     sans la rendre si elle ne l'est pas.
-     DOUTE (AC-023-02) : docstring l.10 vs l.100 ambiguë, sens exact à confirmer à l'audit."
+    depends-on REQ-RC-011
+    source "AC-023-01 ; décision D-18 ; #43 ; engine/rc/resource.cljc:defaulting-values"
+    :: "Par défaut, une ressource est renouvelable"
+    "Quand une ressource est libérée, auto-sim doit rendre ses items disponibles si elle est renouvelable, et les
+     consommer sans les rendre si elle ne l'est pas."
     priority must
 
-  REQ-RC-005 "Capacité d'une ressource modifiable" : event-driven
-    depends-on REQ-RC-001
-    source "AC-021-01 ; src/cljc/auto_sim/rc.cljc:resource-update"
-    "Quand un utilisateur change la capacité (resource-update), auto-sim doit mettre à jour la quantité d'items
-     disponibles de la ressource."
-    priority must
+  REQ-RC-016 "Stock discret" : event-driven
+    source "#10 ; énoncé proposé, à valider sur l'issue"
+    "À construire (#10) — Quand un modèle dépose ou retire une quantité entière d'un stock discret, auto-sim doit mettre
+     à jour le niveau du stock et mettre en attente un retrait qui dépasse le niveau disponible."
+    priority could
 
-  REQ-RC-006 "Comportement ressource installé par enveloppe de modèle" : event-driven
-    source "AC-022-01 ; src/cljc/auto_sim/rc.cljc:wrap-model"
-    "Quand un utilisateur l'installe, auto-sim doit poser le comportement ressource/consommateur dans un modèle via
-     wrap-model."
-    priority must
+  REQ-RC-017 "Stock continu" : event-driven
+    source "#11 ; énoncé proposé, à valider sur l'issue"
+    "À construire (#11) — Quand un modèle dépose ou retire une quantité continue d'un stock, auto-sim doit mettre à jour
+     son niveau et mettre en attente un retrait qui dépasse le niveau disponible."
+    priority could
+
+  REQ-RC-018 "Saisie de l'une ou de toutes les ressources" : event-driven
+    depends-on REQ-RC-001
+    source "#12 ; énoncé proposé ; démo test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc (machines alternatives, données seules)"
+    "À construire (#12) — Quand un consommateur saisit un ensemble de ressources, auto-sim doit lui attribuer la première
+     disponible (any-of) ou toutes à la fois (all-of) selon le mode demandé, et le mettre en attente sinon."
+    priority could
 }
 
 // -----------------------------------------------------------------------------
-// Pilotage et exécution (réplications)
+// Production : routes et machine
 // -----------------------------------------------------------------------------
 
-requirements "Pilotage et exécution" scoped-to Pilotage {
+requirements "Production" scoped-to Production {
   prd-source "auto_sim.prd"
 
-  REQ-CTL-001 "Pilotage d'une simulation" : event-driven
-    source "AC-008-01 ; src/cljc/auto_sim/control.cljc"
-    "Quand un utilisateur pilote une simulation, auto-sim doit déplacer un pointeur d'itération : jouer (play!),
-     mettre en pause (pause!), déplacer (move-x!), avancer jusqu'à l'arrêt (fast-forward!) et rembobiner (rewind!).
-     Pas de next! : on déplace un pointeur, on n'itère pas pas-à-pas en aveugle."
+  REQ-PROD-001 "Entité qui suit une route" : event-driven
+    depends-on REQ-ENT-001
+    source "production/route.cljc:entity-data ; démo: test/demo/cljc/auto_sim/demo_machine_route.cljc:assembly-test"
+    "Quand un modèle crée une entité pour une route, auto-sim doit lui donner l'identifiant de la route et la suite de
+     ses opérations."
     priority must
 
-  REQ-CTL-002 "Réponses aux questions sur la simulation" : event-driven
-    depends-on REQ-CTL-001
-    source "AC-008-02 ; src/cljc/auto_sim/control/computation.cljc (Computation)"
-    "Quand on l'interroge, la computation doit rendre le snapshot d'une itération donnée, dire si l'on peut encore
-     avancer, et dire quels critères de fin de modèle existent."
+  REQ-PROD-002 "Passage à l'opération suivante" : event-driven
+    depends-on REQ-PROD-001, REQ-ENT-003
+    source "production/route.cljc:next-op, get-route, current-operation ; démo: demo_machine_route.cljc, demo_resource.cljc"
+    "Quand une entité passe à l'opération suivante, auto-sim doit faire de la première opération restante son opération
+     courante et la retirer de la route restante."
     priority must
 
-  REQ-CTL-003 "Deux implémentations d'exécution au registre" : event-driven
-    depends-on REQ-CTL-002
-    source "AC-009-01 ; src/cljc/auto_sim/control/computation/impl/{direct,chunk}.cljc"
-    "Quand l'utilisateur choisit l'implémentation, auto-sim doit calculer et stocker l'exécution soit en direct
-     (naïf), soit par blocs (chunk, pré-chargement d'un bloc de réponses)."
+  REQ-PROD-003 "Fin de route" : state-driven
+    depends-on REQ-PROD-002
+    source "production/route.cljc:get-route ; démo: demo_machine_route.cljc (événement :PT)"
+    "Tant que la route restante d'une entité est vide, auto-sim doit répondre qu'il n'y a plus de route, pour que le
+     modèle la dirige vers sa sortie."
     priority must
 
-  REQ-CTL-004 "Réplications d'une simulation" : event-driven
-    depends-on REQ-CTL-003
-    source "AC-010-02..06 ; hephaistox#35 (à construire)"
-    :: "Séquence paresseuse de graines, exécution déléguée à auto-opti, arrêt libre"
-    "Quand un assembleur fournit une SÉQUENCE PARESSEUSE de graines (une réplication = une graine, pas de nombre
-     figé d'avance), auto-sim doit DÉFINIR la réplication (un résultat par graine, agrégation en distribution et
-     série de convergence) mais CONFIER son exécution au moteur d'exécution d'auto-opti, sans recoder d'exécuteur.
-     L'ARRÊT est libre : auto-sim doit permettre de consommer des graines tant qu'une règle fournie par le client
-     (évaluée sur les résultats déjà obtenus) n'est pas remplie.
-     REMARQUE : la vue d'UNE réplication n'est pas spécifiée — laissée à la charge du client (bibliothèque, pas framework)."
-    priority must
-}
-
-// -----------------------------------------------------------------------------
-// Représentation et trace
-// -----------------------------------------------------------------------------
-
-requirements "Représentation et trace" scoped-to Representation {
-  prd-source "auto_sim.prd"
-
-  REQ-RND-001 "Projection filtrée de l'état" : event-driven
-    source "AC-012-01 ; src/cljc/auto_sim/transformation.cljc"
-    :: "Produit l'état FILTRÉ (données) ; l'état et le snapshot COMPLETS restent dans le moteur"
-    "Quand l'utilisateur veut une vue, auto-sim doit produire un état filtré en filtrant par un prédicat l'état, les
-     événements, les ressources, les entités et les causes d'arrêt d'un snapshot, et en lisant une valeur sous un
-     chemin, sans dépendre d'aucune technologie de rendu."
-    priority must
-
-  REQ-RND-002 "Delta entre états pour la trace" : optional
-    source "AC-012-02 ; src/cljc/auto_sim/transformation/delta.cljc"
-    "Là où l'utilisateur TRACE l'exécution, auto-sim doit pouvoir rendre le delta (via editscript) entre les états
-     COMPLETS de deux snapshots, pour voir ce qui a changé sans relire tout l'état. Ce n'est PAS un mécanisme de
-     rendu : une UI recalcule le rendu depuis l'état complet de façon idempotente."
+  REQ-PROD-004 "Événement qui garde l'opération courante" : ubiquitous
+    depends-on REQ-ENT-011
+    source "production/route.cljc:schedule, add-current-operation"
+    "auto-sim doit pouvoir planifier un événement pour l'entité courante en y recopiant l'identifiant de route et
+     l'opération courante de l'entité."
     priority should
 
-  REQ-RND-003 "Filtres de trace à la demande" : optional
-    source "src/cljc/auto_sim/transformation.cljc (keep-snapshots-state)"
-    "Là où l'utilisateur le demande, auto-sim doit fournir des filtres de trace, dont « ne garder que les snapshots
-     distincts » (ceux qui diffèrent sur l'état filtré)."
+  REQ-PROD-005 "Machine à capacité infinie" : event-driven
+    depends-on REQ-PROD-002
+    source "production/machine.cljc:infinite-capacity ; démo: demo_machine_route.cljc, demo_resource.cljc"
+    "Quand une entité entre sur une machine à capacité infinie, auto-sim doit planifier l'événement de fin à la date
+     courante plus la durée lue dans l'opération courante."
+    priority must
+
+  REQ-PROD-006 "Durée de machine incalculable" : unwanted
+    depends-on REQ-PROD-005
+    source "production/machine.cljc:infinite-capacity"
+    "Si l'entité n'a pas d'opération courante, ou si la durée ou la date n'est pas un nombre strictement positif, alors
+     auto-sim doit ne rien planifier et ajouter l'erreur :current-operation-is-nil ou :buckets-cant-be-calculated."
+    priority must
+
+  // ÉCART : deux formats de routes coexistent — production/route.cljc:machines lit ::routes comme map route-id ->
+  // liste d'opérations (machines distinctes, non triées), auto_opti/routings.cljc:machines lit ::opti/routes comme
+  // map route-id -> {:operations … :probability …} (machines triées).
+  REQ-PROD-007 "Machines d'un modèle" : ubiquitous
+    source "production/route.cljc:machines"
+    "auto-sim doit lister les machines distinctes citées par les routes d'un modèle."
+    priority could
+
+  REQ-PROD-008 "Routes derrière un port d'opérations possibles" : ubiquitous
+    source "décision D-31, #16 ; question Q-02"
+    "À construire (#16) — auto-sim doit faire demander au modèle la prochaine opération d'une entité par un port
+     « opérations possibles », la route à séquence fixe n'en étant qu'une implémentation hors du noyau."
     priority should
-
-  REQ-RND-004 "Trace complète par défaut, jamais de filtrage implicite" : ubiquitous
-    :: "Principe bibliothèque : aucune décision que l'utilisateur n'a pas explicitement demandée"
-    "auto-sim doit livrer la trace COMPLÈTE par défaut et ne JAMAIS filtrer de lui-même ; tout filtrage (dont les
-     snapshots distincts) n'est appliqué qu'à la demande explicite de l'utilisateur."
-    priority must
-}
-
-// -----------------------------------------------------------------------------
-// Prédicats
-// -----------------------------------------------------------------------------
-
-requirements "Prédicats" scoped-to Predicats {
-  prd-source "auto_sim.prd"
-
-  REQ-PRE-001 "Langage de requête (prédicats)" : ubiquitous
-    source "AC-011-01 ; src/cljc/auto_sim/predicates.cljc, predicates/**"
-    "auto-sim doit fournir un langage de requête : un prédicat s'écrit [:mot-clé params…], traduit en fonction par
-     un registre extensible (chaque entrée = pred-fn requis, validation-fn et doc optionnels), et rend vrai, faux ou
-     nil. Mots-clés par défaut : égalité (is?, one-of?, contains?, >, <, …) et composition (not/and/or, dont les
-     paramètres sont d'autres prédicats). Sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle."
-    priority must
 }
 
 // -----------------------------------------------------------------------------
@@ -288,21 +572,70 @@ requirements "Prédicats" scoped-to Predicats {
 requirements "Gammes" scoped-to Gammes {
   prd-source "auto_sim.prd"
 
-  REQ-GAM-001 "Gammes décrites et tirées" : event-driven
-    source "AC-014-01, AC-014-02 ; specs/gammes-depuis-auto-opti.md ; src/cljc/auto_opti/routings.cljc (à renommer)"
-    :: "À construire : namespace auto-opti.routings à renommer, dépendance à auto-opti.proba-dist à réintégrer proprement"
-    "Quand un modèle utilise des gammes, auto-sim doit décrire des suites ordonnées d'opérations (machine + durée
-     constante ou aléatoire) et les tirer selon leur probabilité."
+  // NOTE : namespace auto-opti.routings à renommer vers auto-sim ; dépend encore d'auto-opti.proba-dist (#16, #37).
+  REQ-GAM-001 "Gammes décrites et démarrées" : event-driven
+    source "AC-014-01, AC-014-02 ; src/cljc/auto_opti/routings.cljc:start, machines ; test: test/unit/cljc/auto_opti/routings_test.cljc:start-test, machines-test"
+    :: "Une gamme est une suite ordonnée d'opérations (machine, durée constante ou loi) tirée avec une probabilité"
+    "Quand un modèle de gammes est démarré avec un générateur, auto-sim doit transformer la durée de chaque opération en
+     loi (une constante restant une constante), poser la loi catégorielle des gammes selon leurs probabilités (1 par
+     défaut) et lister les machines distinctes triées."
+    // DOUTE (déduit) : seule la loi catégorielle reçoit explicitement le générateur ; les lois des durées sont
+    // construites sans lui (auto_opti/routings.cljc:start), contrairement à la docstring.
     priority must
 
-  REQ-GAM-002 "Exécution d'une gamme (aléa encapsulé)" : event-driven
+  REQ-GAM-002 "Gamme tirée selon sa probabilité" : event-driven
     depends-on REQ-GAM-001
-    source "AC-028-01..03 ; src/cljc/auto_opti/routings.cljc (à renommer)"
-    :: "Aléa encapsulé et répétable à graine fixée"
-    "Quand on exécute une gamme, auto-sim doit répondre : quelle gamme (tirage pondéré par la probabilité), quelle
-     prochaine opération, est-ce la dernière, et quelle durée (en tirant la ValeurAleatoire — constante ou loi — via
-     le port Alea). L'aléa est encapsulé et RÉPÉTABLE à graine fixée. ValeurAleatoire est un type d'auto-opti
-     (issue auto-opti#91)."
+    source "AC-028-01 ; src/cljc/auto_opti/routings.cljc:pick-route-id ; test: routings_test.cljc:pick-route-id-test"
+    "Quand un modèle demande la gamme d'un nouveau produit, auto-sim doit tirer un identifiant de gamme selon la loi
+     catégorielle des gammes."
+    priority must
+
+  REQ-GAM-003 "Exécution d'une gamme à aléa encapsulé" : event-driven
+    depends-on REQ-GAM-002, REQ-GRA-002
+    source "AC-028-01, AC-028-02, AC-028-04 ; décision D-30 ; #16"
+    :: "Une fois la durée tirée, l'aval ne voit plus l'aléa"
+    "À construire (#16) — Quand un modèle exécute une gamme, auto-sim doit répondre quelle est la prochaine opération,
+     si c'est la dernière, et quelle est sa durée, tirée au moment voulu si c'est une loi, de sorte que l'aval ne
+     manipule qu'un temps et une opération."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Réplications, graines et aléa
+// -----------------------------------------------------------------------------
+
+requirements "Réplications et aléa" scoped-to Replications {
+  prd-source "auto_sim.prd"
+
+  REQ-CTL-004 "Réplications déléguées à auto-opti" : event-driven
+    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; décision D-21 ; #39 ; auto-opti REQ-EXE-002"
+    :: "Séquence paresseuse de graines, exécution déléguée, arrêt libre"
+    "À construire (#39) — Quand un assembleur fournit une séquence paresseuse de graines et une règle d'arrêt, auto-sim
+     doit définir une réplication par graine et en confier l'exécution au port d'exécution d'auto-opti, en consommant
+     des graines tant que la règle, évaluée sur les résultats déjà obtenus, n'est pas remplie."
+    priority must
+
+  REQ-CTL-005 "Agrégation des réplications" : event-driven
+    depends-on REQ-CTL-004
+    source "AC-010-03 ; #39"
+    "À construire (#39) — Quand des réplications ont rendu leurs résultats, auto-sim doit rendre le résultat par graine,
+     leur distribution (moyenne, dispersion, intervalle de confiance) et leur série de convergence."
+    priority should
+
+  REQ-GRA-001 "Graines par adresse" : ubiquitous
+    source "AC-028-03 ; #40 ; auto-opti REQ-GRA ; coherence-auto-opti.md R-3"
+    :: "On s'appuie sur la gestion des graines d'auto-opti au lieu de la redéfinir"
+    "À construire (#40) — auto-sim doit obtenir la graine de chaque réplication auprès d'auto-opti, par adresse
+     (expérience, scénario, réplication), pour qu'une réplication soit entièrement répétable."
+    priority must
+
+  // État actuel : le noyau ne tire aucun aléa ; les démos appellent auto-opti.proba-dist et auto-opti.prng directement
+  // (demo_resource.cljc, demo_machine_route.cljc, demo_entity_test.cljc) et three_machines_infinite_stock.cljc tire
+  // par rand-nth, hors graine.
+  REQ-GRA-002 "Façade d'aléa vers auto-opti" : ubiquitous
+    source "AC-015-01, AC-015-03 ; décision D-02 ; #38"
+    "À construire (#38) — auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les
+     lois d'auto-opti, sans recoder l'aléa ni utiliser l'aléa natif de la plateforme."
     priority must
 }
 
@@ -314,15 +647,138 @@ requirements "Statistiques en ligne" scoped-to StatistiquesEnLigne {
   prd-source "auto_sim.prd"
 
   REQ-STAT-001 "Indicateurs en ligne sur tb-var d'auto-opti" : event-driven
-    source "AC-027-01..03 ; à construire"
-    :: "Pas d'accumulateur maison : on réutilise les tb-var d'auto-opti"
-    "À construire — Quand un mécanisme (p. ex. une ressource) a besoin d'un indicateur au fil de la simulation
-     (nombre de passages, longueur de file pondérée par le temps, taux d'occupation), auto-sim doit le calculer
-     comme une tb-var d'auto-opti PRÉCONFIGURÉE (additive pour les passages, « dernière valeur » pour file et
-     occupation), sans recoder d'accumulateur, et n'ajouter que le branchement des événements sur la tb-var (les
-     dates de simulation SONT des tranches entières, correspondance directe). Consommé par d'autres mécanismes,
-     pas par l'utilisateur final."
+    source "AC-027-01, AC-027-02, AC-027-03 ; décision D-22 ; #14"
+    :: "Pas d'accumulateur maison : les dates de simulation sont des tranches entières de tb-var"
+    "À construire (#14) — Quand un mécanisme (par exemple une ressource) a besoin d'un indicateur au fil de la
+     simulation (nombre de passages, longueur de file pondérée par le temps, taux d'occupation), auto-sim doit le
+     calculer comme une tb-var d'auto-opti préconfigurée, en n'ajoutant que le branchement des événements sur la
+     tb-var."
     priority must
+}
+
+// -----------------------------------------------------------------------------
+// Trace
+// -----------------------------------------------------------------------------
+
+requirements "Trace" scoped-to Representation {
+  prd-source "auto_sim.prd"
+
+  REQ-RND-004 "Trace complète par défaut" : ubiquitous
+    source "décision D-26 ; engine/discrete_event.cljc:run-snapshot (événements passés) ; test: discrete_event_test.cljc:continue-test"
+    :: "Principe bibliothèque : aucune décision non demandée"
+    "auto-sim doit conserver tous les événements exécutés, dans l'ordre d'exécution, dans les événements passés de
+     l'instantané, et ne jamais filtrer de lui-même."
+    priority must
+
+  REQ-RND-003 "Filtres de trace à la demande" : optional
+    depends-on REQ-RND-004
+    source "AC-012-03 ; décision D-27 ; #48"
+    "À construire (#48) — Là où l'utilisateur le demande, auto-sim doit appliquer à la trace les filtres choisis, dont
+     « ne garder que les instantanés distincts » sur l'état filtré."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Rendu web (cljs) et composants d'interface
+// -----------------------------------------------------------------------------
+
+requirements "Rendu web" scoped-to RenduWeb {
+  prd-source "auto_sim.prd"
+
+  // ÉCART (déduit) : les boutons retour rapide, pause et avance rapide n'ont pas d'action
+  // (src/cljs/auto_sim/control_bar.cljs:simulation-control-bar).
+  REQ-UI-001 "Barre de pilotage par itération" : event-driven
+    source "AC-017-02 ; src/cljs/auto_sim/control_bar.cljs:simulation-control-bar"
+    "Quand l'utilisateur actionne la barre de pilotage (retour, lecture, avance, stop), auto-sim doit décrémenter,
+     incrémenter ou remettre à zéro l'itération affichée, la borner entre 0 et la dernière itération, désactiver les
+     boutons sans effet à la borne, et libeller les boutons en français ou en anglais."
+    priority should
+
+  REQ-UI-002 "Saisie directe de l'itération" : event-driven
+    source "src/cljs/auto_sim/control_bar.cljs:iteration-input ; src/cljs/auto_sim/modal.cljs:simulation-control-panel"
+    "Quand l'utilisateur saisit un numéro d'itération, auto-sim doit en faire l'itération affichée."
+    priority should
+
+  REQ-UI-003 "Réglage de vitesse" : event-driven
+    source "ui/speed.cljc:time-speed"
+    "Quand l'utilisateur déplace le curseur de vitesse, auto-sim doit choisir la valeur correspondante dans la liste
+     fournie, bornée à la liste, en partant de la valeur courante, sinon de la valeur par défaut, sinon de la première."
+    priority could
+
+  REQ-UI-004 "Sélecteur de date borné" : event-driven
+    source "AC-017-02 ; ui/time_picker.cljc:time-picker, get-time"
+    "Quand l'utilisateur change la date du sélecteur (pas, pas rapide, curseur), auto-sim doit borner la date entre le
+     minimum et le maximum, ce maximum étant fixe ou découvert par une fonction, et désactiver le sélecteur tant
+     qu'aucun maximum n'est connu."
+    priority should
+
+  // NOTE : le temps est écrit sous [::time-picker :animation :time] quel que soit l'identifiant d'animation k (ambigu).
+  REQ-UI-005 "Animation dans le temps" : event-driven
+    source "src/cljs/auto_sim/animation.cljs:start, stop, iterate"
+    "Quand l'utilisateur démarre une animation, auto-sim doit faire avancer le temps affiché selon le temps écoulé et la
+     vitesse, à intervalle régulier, et arrêter toute animation précédente du même identifiant ou arrêtée."
+    priority should
+
+  // ÉCART : src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory inverse le rapport ((t-dst - t-src)/(t - t-src)),
+  // associe sur le nombre t-src et n'ajoute pas la position de départ ; animation.cljs:trajectory est correcte mais
+  // divise par zéro si les deux dates sont égales (déduit).
+  REQ-UI-006 "Trajectoire interpolée" : ubiquitous
+    source "src/cljs/auto_sim/animation.cljs:trajectory ; src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory"
+    "auto-sim doit placer un élément animé, entre une position de départ et une position d'arrivée datées, par
+     interpolation linéaire selon la date, à sa position de départ avant et à sa position d'arrivée après."
+    priority should
+
+  REQ-UI-007 "Disposition des éléments à l'échelle du canevas" : event-driven
+    source "AC-017-01 ; src/cljs/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; src/cljs/auto_sim/canvas2.cljs:set-render-items, size-target-basis"
+    "Quand des éléments à afficher sont fournis ou que le canevas change de taille, auto-sim doit les placer dans le
+     canevas par une transformation affine de leur repère vers celui du canevas, l'ajustement automatique recentrant
+     l'ensemble."
+    priority should
+
+  REQ-UI-008 "Sélection d'éléments" : event-driven
+    source "src/cljs/auto_sim/canvas.cljs:select-render-element, clear-selection ; src/cljs/auto_sim/canvas2.cljs:select-render-element"
+    "Quand l'utilisateur clique un élément, auto-sim doit le sélectionner seul, ou l'ajouter à la sélection en mode
+     multi-sélection, et vider la sélection sur un clic hors élément."
+    priority could
+
+  REQ-UI-009 "Déplacement d'éléments et du repère" : state-driven
+    source "src/cljs/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; src/cljs/auto_sim/canvas2.cljs"
+    "Tant que le mode déplacement est actif, auto-sim doit déplacer à la souris l'élément saisi, ou tout le repère quand
+     on saisit le fond, et cesser au relâchement ou à la sortie du canevas."
+    priority could
+
+  REQ-UI-010 "Disposition sauvegardée localement" : event-driven
+    source "src/cljs/auto_sim/canvas2.cljs:save-to-ls, load-from-ls, set-canvas"
+    "Quand l'utilisateur sauvegarde ou recharge la disposition du canevas, auto-sim doit l'écrire dans le stockage local
+     du navigateur ou l'en relire."
+    priority could
+
+  REQ-UI-011 "Graphiques accessibles" : ubiquitous
+    source "src/cljs/auto_sim/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart"
+    "auto-sim doit dessiner des graphiques en barres, bulles, anneau, courbe et polaire à partir d'une map de données,
+     chacun dans un canevas porteur d'un rôle image et d'un libellé accessible."
+    priority could
+
+  REQ-UI-012 "Panneau de détail repliable" : event-driven
+    source "src/cljs/auto_sim/modal.cljs:simulation-control-panel, toggle-close-modal, select, unselect"
+    "Quand l'utilisateur ouvre le panneau de détail, auto-sim doit montrer la saisie d'itération et, si un élément est
+     sélectionné, son identifiant, ses entrées et ses sorties, et le replier au clic suivant."
+    priority could
+
+  REQ-UI-013 "Trois niveaux de vue" : ubiquitous
+    source "AC-029-01, AC-029-02, AC-029-03"
+    "À construire — auto-sim doit séparer la vue d'une réplication, laissée au client, des indicateurs génériques d'une
+     réplication et des vues génériques inter-réplications (moyennes, convergence)."
+    priority should
+
+  REQ-UI-014 "Démonstrateur Monte-Carlo" : event-driven
+    depends-on REQ-CTL-004, REQ-CTL-005
+    source "US-016, AC-016-01, AC-016-02, AC-016-03 ; #47"
+"À construire (#47) — Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
+     dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter les réplications
+     et afficher les tirages, l'estimation courante et la courbe de convergence. L'intégration dans une page de la
+     landing (bundle JavaScript externe servi de la même origine) vient plus tard, hors phase 1 (D-34)."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
@@ -333,12 +789,11 @@ requirements "Vérification et validation" scoped-to VerificationEtValidation {
   prd-source "auto_sim.prd"
 
   REQ-VV-001 "Vérification et validation assemblées depuis les briques" : ubiquitous
-    source "FEAT-011 ; préoccupation transverse"
+    source "FEAT-011, AC-031-01 ; décision D-23"
     :: "Pas de mécanisme ni d'interface générique : la démarche est au client"
-    "auto-sim ne doit PAS fournir d'interface générique « vérifier »/« valider » (ce qu'on vérifie et valide dépend
-     trop du modèle). Il doit fournir les BRIQUES qui rendent la démarche possible — exécution déterministe à graine
-     fixée et rejeu (CTL), réplications et leur agrégation (CTL), prédicats pour bornes et propriétés (PRE), trace
-     filtrable (RND) — que le client assemble lui-même."
+    "auto-sim ne doit pas fournir d'interface générique de vérification ou de validation ; il doit fournir les briques
+     que le client assemble : exécution déterministe d'un modèle et documents d'arrêt (SIM), trace complète (RND), et,
+     à construire, réplications et leur agrégation (CTL) et filtres de trace (RND)."
     priority must
 }
 
@@ -349,42 +804,51 @@ requirements "Vérification et validation" scoped-to VerificationEtValidation {
 requirements "Exigences non fonctionnelles" scoped-to NFR {
   prd-source "auto_sim.prd"
 
+  // ÉCARTS vers cette exigence : départage par hash différent clj/cljs (REQ-SIM-025), identifiants d'entité et de
+  // consommation en UUID temporel (engine/entity.cljc:create-id, engine/rc/resource/consumption.cljc:start, déduit),
+  // aléa non encore centralisé (REQ-GRA-002).
   REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
-    source "AC-015-01, AC-015-02 ; README.org ; PRD auto-opti"
-    :: "À vérifier au fil de l'usage (hephaistox#35)"
-    "auto-sim doit être écrit en cljc et, à graine fixée, rendre les mêmes résultats sur la JVM et en JavaScript,
-     en consommant l'aléa et les lois d'auto-opti par un port, sans recoder l'aléa."
+    source "AC-015-01, AC-015-02, AC-015-04 ; décision D-07 ; src/cljc/auto_sim/engine/** (tout en cljc)"
+    "auto-sim doit écrire son noyau en cljc et, à graine fixée et avec un générateur portable, rendre les mêmes résultats
+     sur la JVM et en JavaScript."
     priority must
 
-  REQ-NFR-002 "Registres ouverts (motif Automaton)" : ubiquitous
-    source "src/cljc/auto_sim/** (registres : events, stopping, middleware, ordering, computation, rc policies)"
-    :: "Convention Automaton : un nom absent du registre ne lève pas d'erreur, le constructeur rend nil"
-    "auto-sim doit exposer ses familles (événements, critères d'arrêt, middlewares, orderings, computations,
-     politiques de ressource) par des registres que l'utilisateur peut enrichir ou remplacer."
-    priority must
+  REQ-NFR-002 "Fonctions dans le moteur, annuaire seulement pour un choix en données" : ubiquitous
+    source "décision en attente, #42/#48"
+    :: "Statut proposé : recommandation en cours ; les annuaires de l'ancien moteur ont disparu"
+    "auto-sim doit exposer ses mécanismes (définitions d'arrêt, politiques de préemption et de déblocage, comparateurs
+     d'ordre) comme de simples fonctions dans le moteur, et ne fournir un annuaire nom -> fonction que là où un choix
+     doit s'exprimer en données (interface, scénario sauvegardé, génération)."
+    priority should
 
+  // NOTE : ui/speed.cljc et ui/time_picker.cljc sont du rendu (hiccup, auto-web) rangé dans src/cljc ; le moteur
+  // (engine/**, production/**) ne requiert que auto-core.uuid.
   REQ-NFR-003 "Noyau indépendant du rendu" : ubiquitous
-    source "PRD auto_sim non-goals ; hephaistox#35"
-    "auto-sim (noyau cljc) ne doit dépendre d'aucune technologie de rendu : le dessin vit dans la couche Rendu web
-     (cljs) du même projet, qui consomme les transformations d'état."
+    source "décision D-05 ; requires de engine/** et production/**"
+    "auto-sim ne doit faire dépendre son noyau (moteur, entités, ressources, production, gammes) d'aucune technologie de
+     rendu ; le dessin vit dans la couche de rendu (auto-sim.ui, src/cljs)."
     priority must
 
-  REQ-NFR-004 "Conformité spec↔code à auditer" : ubiquitous
+  REQ-NFR-004 "Conformité spec-code à auditer" : ubiquitous
     source "hephaistox#35 (règle transverse)"
-    "auto-sim doit faire confronter chaque module existant au spécif (conforme / diverge / manque) au fil de
-     l'usage, le code n'ayant pas encore été vérifié contre une spécification."
+    "auto-sim doit confronter chaque module existant à la spécification (conforme, diverge, manque) au fil de l'usage."
     priority must
 
   REQ-NFR-005 "Bibliothèque, pas framework" : ubiquitous
-    source "PRD auto_sim non-goals (Être un framework)"
-    "auto-sim doit rester une bibliothèque : le client assemble et contrôle (inversion of control côté client) ;
-     auto-sim ne pilote pas l'application et n'applique AUCUNE décision non demandée explicitement. Ce qui n'est pas
-     spécifié (p. ex. la vue d'une réplication, la démarche de vérification/validation) est laissé à la charge du client."
+    source "décision D-04 ; engine/discrete_event.cljc:continue, run (fonctions appelées par le client)"
+    "auto-sim doit rester une bibliothèque de fonctions appelées par le client, qui assemble et contrôle l'exécution ;
+     auto-sim n'applique aucune décision non demandée explicitement."
     priority must
 
-  REQ-NFR-006 "Sens de dépendance auto-sim -> auto-opti" : ubiquitous
-    source "AC-010-05 ; PRD auto-opti"
-    "auto-sim doit dépendre d'auto-opti (aléa, lois, exécution, tb-var, ValeurAleatoire) ; auto-opti ne doit PAS
-     dépendre d'auto-sim (il ne le connaît qu'à l'exécution). La mécanique d'exécution n'existe qu'à un seul endroit."
+  REQ-NFR-006 "Sens de dépendance auto-sim vers auto-opti" : ubiquitous
+    source "AC-010-05 ; décision D-03 ; deps.edn (auto-opti déclaré)"
+    "auto-sim doit dépendre d'auto-opti (aléa, lois, exécution, tb-var) et auto-opti ne doit pas dépendre d'auto-sim."
     priority must
+
+  REQ-NFR-007 "Instantané en valeur, sans effet de bord" : ubiquitous
+    source "engine/discrete_event.cljc:continue ; engine/entity.cljc ; engine/rc.cljc (fonctions pures sur des maps) ; déduit"
+    :: "Un instantané immuable se rejoue et se compare ; exception actuelle : la génération d'UUID temporels"
+    "auto-sim doit rendre chaque instantané comme une nouvelle valeur immuable, sans modifier l'instantané d'entrée ni
+     dépendre d'un état global."
+    priority should
 }

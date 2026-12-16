@@ -1,5 +1,7 @@
 # Cohérence du spécif auto-sim ↔ auto-opti — 2026-12-14
 
+> **Note du 2026-12-16** : comparaison faite sur les specs de l'ancien moteur. Les points de frontière (réplications, graines, tb-var, port d'exécution) restent valables pour le nouveau moteur ; les mentions de `simulation_engine/**`, d'annuaires ou de `control` ne le sont plus (voir `decisions.md`).
+
 Comparaison du spécif d'auto-sim (branche `specy`) avec celui d'auto-opti (branche `specy`), demandée pour
 vérifier que les deux se tiennent. Globalement très cohérents ; quelques points à réconcilier.
 
