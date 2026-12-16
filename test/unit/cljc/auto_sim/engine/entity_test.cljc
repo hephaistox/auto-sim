@@ -323,7 +323,25 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                            :foo
                                            {})
                 ::sim/future-events))
-      "The number of entities has reached the maximum already."))
+      "The number of entities has reached the maximum already.")
+  (is
+   (= [1 2 2]
+      (let [er1 (sut/schedule-entity-every {}
+                                           #::sim{:max-nb-entity 3
+                                                  :waiting-time 7}
+                                           0
+                                           :foo
+                                           {})
+            er2 (sut/schedule-entity-every er1
+                                           #::sim{:max-nb-entity 3
+                                                  :waiting-time 7}
+                                           7
+                                           :foo
+                                           {})]
+        [(::sim/entity-id er1)
+         (::sim/entity-id er2)
+         (get-in er2 [::sim/state ::sim/last-entity-id])]))
+   "Entity ids come from a counter kept in the state, the same on every execution and platform (D-40)"))
 
 (deftest schedule-new-entity-test
   (is (= [#::sim{:event :data

@@ -3,17 +3,17 @@
 
   - It starts when the `resource` has enough items available for the entity with the `start` event.
   - It ends with an event called `ended` which happens when a `resource` is disposed by its entity.
-  - A consumption is identified with `consumption-uuid`.
+  - A consumption is identified with `consumption-uuid`, taken from a counter kept in the resource
+    (`::sim-engine/last-consumption-id`), so ids are the same on every execution and platform (decision D-40).
   - All related informations are stored in the `resource` under the `::sim-engine/consumption` key."
   (:require
-   [auto-core.uuid :as uuid-gen]
-   [auto-sim       :as-alias sim-engine]))
+   [auto-sim :as-alias sim-engine]))
 
 (defn start
   "The `resource` consumes `quantity` items, store these informations in the `:auto-sim/consumption` attribute of the resource.
 
   Returns a map with:
-     * `consumption-uuid` - an uuid generated
+     * `consumption-uuid` - the next id of the counter of the resource
      * `resource` with `consumption` updated with an entry under `consumption-uuid` entry with a map consisting in the following entries:
         * `event` the event that has triggered a seizing, it should be an entity and have an `entity-id`
         * `quantity` number consumed.
@@ -29,13 +29,14 @@
        :errors [#::sim-engine{:why :consumption-quantity-wrong
                               :resource resource
                               :consumption-quantity quantity}]}
-      :else (let [consumption-uuid (uuid-gen/time-based-uuid)]
+      :else (let [consumption-uuid (inc (get resource ::sim-engine/last-consumption-id 0))]
               {:consumption-uuid consumption-uuid
-               :resource (assoc-in resource
-                          [::sim-engine/consumption consumption-uuid]
-                          #::sim-engine{:entity-id entity-id
-                                        :priority priority
-                                        :consumption-quantity quantity})}))))
+               :resource
+               (assoc-in (assoc resource ::sim-engine/last-consumption-id consumption-uuid)
+                [::sim-engine/consumption consumption-uuid]
+                #::sim-engine{:entity-id entity-id
+                              :priority priority
+                              :consumption-quantity quantity})}))))
 
 (defn ended
   "Remove the seizing informations matching `consumption-uuid` for that resource.
@@ -67,8 +68,11 @@
       :else 0)))
 
 (defn consumption-by-priority
-  "Returns `consumptions` from a `resource` ordered with their priority thanks to `priority-comparator`"
+  "Returns `consumptions` from a `resource` ordered with their priority thanks to `priority-comparator`; at equal
+  priority, the first started comes first (its id is lower)."
   [resource priority-comparator]
   (->> (::sim-engine/consumption resource)
-       (sort-by (comp ::sim-engine/priority second) priority-comparator)
+       (sort (fn [[id1 c1] [id2 c2]]
+               (let [c (priority-comparator (::sim-engine/priority c1) (::sim-engine/priority c2))]
+                 (if (zero? c) (compare id1 id2) c))))
        vec))

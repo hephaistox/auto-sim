@@ -42,10 +42,11 @@
         (not= te1 te2) (- (.indexOf evt-type-priorities te1) (.indexOf evt-type-priorities te2))
         :else 0))))
 
-(defn hashes
-  "Compares two events with their hash value"
+(defn- sequences
+  "Compares two events with their sequence number `::sim/seq`, given when they enter the queue (D-40): at equal date
+  and priority, the first one queued comes first, identically on the JVM and in JavaScript."
   []
-  (fn [e1 e2] (compare (hash e1) (hash e2))))
+  (fn [e1 e2] (compare (::sim/seq e1) (::sim/seq e2))))
 
 (defn- orders
   "Orders events by date."
@@ -56,6 +57,10 @@
 (defn sorter
   "A `sorter` returns a function to sort events. The comparison is done in the order of elements in `order-fns`.
 
+  The sequence number of the events (D-40) is always the last comparison, so the order is total and the same on
+  every platform.
+
   Returns a function with two events as parameters and returning the comparison of them, according to event-orderings."
   [& order-fns]
-  (fn [events] (sort (fn [e1 e2] (orders order-fns e1 e2)) events)))
+  (let [order-fns (concat order-fns [(sequences)])]
+    (fn [events] (sort (fn [e1 e2] (orders order-fns e1 e2)) events))))

@@ -1,17 +1,21 @@
 (ns auto-sim.engine.entity
   "An entity is a part of the model that lives in the `state` with its lifecycle managed.
 
-  Entities are identified with `uuid` automatically generated."
+  Entities created by `schedule-entity-every` are identified by a counter kept in the `state` (`::sim/last-entity-id`),
+  so ids are the same from one execution to the other and on every platform (decision D-40)."
   (:refer-clojure :exclude [update])
   (:require
-   [auto-core.uuid :as uuid-gen]
-   [auto-sim       :as-alias sim]))
+   [auto-sim :as-alias sim]))
 
 ;; ********************************************************************************
 ;; Internals
 ;; ********************************************************************************
 
-(defn- create-id [] (uuid-gen/time-based-uuid))
+(defn- next-id
+  "Returns `[entity-id state]`: the next entity id from the counter of `state`, and `state` with that counter updated."
+  [state]
+  (let [entity-id (inc (get state ::sim/last-entity-id 0))]
+    [entity-id (assoc state ::sim/last-entity-id entity-id)]))
 
 (defn create
   "Updates the `state` with a new entity added.
@@ -255,7 +259,7 @@
   * `::sim/future-events` with events to create next entities in `waiting-time` buckets"
   [event-return event bucket entity-name entity-data]
   (let [{::sim/keys [state future-events]} event-return
-        entity-id (create-id)
+        [entity-id state-with-id] (next-id state)
         {::sim/keys [nb-entity max-nb-entity waiting-time]
          :or {nb-entity 0
               max-nb-entity 1}}
@@ -264,7 +268,7 @@
       (let [nb-entity (inc nb-entity)]
         (assoc event-return
                ::sim/entity-id entity-id
-               ::sim/state (create state bucket entity-name entity-id entity-data)
+               ::sim/state (create state-with-id bucket entity-name entity-id entity-data)
                ::sim/future-events (cond-> future-events
                                      (< nb-entity max-nb-entity)
                                      (conj (assoc event

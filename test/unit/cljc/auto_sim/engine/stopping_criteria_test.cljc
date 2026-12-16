@@ -10,20 +10,24 @@
 ;; *********************************************
 
 (deftest stop-bucket-sd-test
-  (is (nil? ((sut/stop-bucket-sd 2) #::sim{:bucket 1}))
-      "A bucket in the future doesn't trigger the stopping criteria")
-  (is (= #::sim{:doc ["Stops at bucket %d as required" 2]
+  (is (nil? ((sut/stop-bucket-sd 2)
+             #::sim{:bucket 1
+                    :future-events [#::sim{:bucket 2}]}))
+      "The next event is dated at the required bucket: it is executed, no stop")
+  (is (nil? ((sut/stop-bucket-sd 2)
+             #::sim{:bucket 1
+                    :future-events []}))
+      "Without next event, the bucket criterion does not stop (no-future-events does)")
+  (is (= #::sim{:doc ["Stops before bucket %d, as bucket %d is required" 3 2]
                 :id ::sim/bucket-stopping
                 :context {:stopping-bucket 2
-                          :snapshot-bucket 2}}
-         ((sut/stop-bucket-sd 2) #::sim{:bucket 2}))
-      "When the bucket is reached, the stopping criteria is triggered")
-  (is (= #::sim{:doc ["Stops at bucket %d (requiring %d)" 3 2]
-                :id ::sim/bucket-stopping
-                :context {:stopping-bucket 2
-                          :snapshot-bucket 3}}
-         ((sut/stop-bucket-sd 2) #::sim{:bucket 3}))
-      "When a bucket is exceeded, the stopping criteria is triggered"))
+                          :snapshot-bucket 2
+                          :next-bucket 3}}
+         ((sut/stop-bucket-sd 2)
+          #::sim{:bucket 2
+                 :future-events [#::sim{:bucket 3}]}))
+      "The next event is dated after the required bucket: stops before it (D-13)")
+  (is (some? ((sut/stop-bucket-sd nil) #::sim{:bucket 2})) "A `nil` bucket stops immediately"))
 
 (deftest stop-iteration-sd
   (is (nil? ((sut/stop-iteration-sd 12) #::sim{::sim/iteration 10}))

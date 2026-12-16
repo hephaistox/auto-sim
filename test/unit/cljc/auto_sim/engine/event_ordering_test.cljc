@@ -21,18 +21,31 @@
   (is (neg? ((sut/types [:a :b :c]) {::sim/type :a} {}))
       "second not defined is considered like infinity"))
 
-(deftest hashes-test
-  (is (= ((sut/hashes)
-          {::sim/type :a
-           :foo 1}
-          {::sim/type :b
-           :foo 2})
-         (- ((sut/hashes)
-             {::sim/type :b
-              :foo 2}
-             {::sim/type :a
-              :foo 1})))
-      "If hash says that a before b, so it says b is after a"))
+(deftest sequences-test
+  (is (= [#::sim{:type :a
+                 :seq 1}
+          #::sim{:type :a
+                 :seq 2}
+          #::sim{:type :a
+                 :seq 3}]
+         ((sut/sorter (sut/types [:a]))
+          [#::sim{:type :a
+                  :seq 3}
+           #::sim{:type :a
+                  :seq 1}
+           #::sim{:type :a
+                  :seq 2}]))
+      "At equal priority, the sequence number decides: the first queued comes first (D-40)")
+  (is (= [#::sim{:type :a
+                 :seq 3}
+          #::sim{:type :b
+                 :seq 1}]
+         ((sut/sorter (sut/types [:a :b]))
+          [#::sim{:type :b
+                  :seq 1}
+           #::sim{:type :a
+                  :seq 3}]))
+      "The sequence number comes after the other comparisons"))
 
 (deftest sorter-test
   (is (= [{::sim/type :a

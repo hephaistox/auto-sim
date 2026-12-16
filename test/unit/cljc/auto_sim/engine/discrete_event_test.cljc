@@ -12,6 +12,26 @@
 
 (def order-stub (sim-ordering/sorter (sim-ordering/fields :foo) (sim-ordering/types [:a :b :c])))
 
+(defn- strip-seq
+  "Removes the sequence numbers (D-40), tested on their own in `sequence-test`."
+  [snapshot]
+  (let [strip (fn [events] (mapv #(dissoc % ::sim/seq) events))
+        strip-doc (fn [doc]
+                    (cond-> doc
+                      (::sim/event doc) (update ::sim/event dissoc ::sim/seq)
+                      (::sim/current-event doc) (update ::sim/current-event dissoc ::sim/seq)
+                      (::sim/doc doc)
+                      (update ::sim/doc (fn [d] (mapv #(if (map? %) (dissoc % ::sim/seq) %) d)))))]
+    (cond-> (dissoc snapshot ::sim/next-seq)
+      (contains? snapshot ::sim/past-events) (update ::sim/past-events strip)
+      (contains? snapshot ::sim/future-events) (update ::sim/future-events strip)
+      (contains? snapshot ::sim/stopping-criteria) (update ::sim/stopping-criteria
+                                                           #(mapv strip-doc %)))))
+
+(defn- continue [model] (strip-seq (sut/continue model)))
+
+(defn- run-to [model bucket] (strip-seq (sut/run-to model bucket)))
+
 (deftest initial-snapshot-test
   (is (= #::sim{:iteration 1
                 :bucket 10
@@ -38,7 +58,7 @@
                 :future-events []}
          (-> {}
              (sut/initial-snapshot 0 {} nil)
-             sut/continue))
+             continue))
       "A missing sorter is a stopping criteria")
   (is
    (= #::sim{:stopping-criteria [#::sim{:id ::sim/no-future-events
@@ -51,7 +71,7 @@
              :future-events []}
       (-> #::sim{:sorter order-stub}
           (sut/initial-snapshot 0 {} nil)
-          sut/continue))
+          continue))
    "When there are no future events, the stopping criteria is raised, no modification is made on the snapshot")
   (is
    (=
@@ -73,7 +93,7 @@
            :future-events []}
     (-> #::sim{:sorter order-stub}
         (sut/initial-snapshot 0 {} [#::sim{:type :a}])
-        sut/continue))
+        continue))
    "When no event execution is found, the stopping criteria is raised, no modification is made on the snapshot")
   (is
    (= #::sim{:iteration 2
@@ -92,7 +112,7 @@
                                 {}
                                 [#::sim{:type :a
                                         :bucket 2}])
-          sut/continue
+          continue
           (dissoc ::sim/sorter ::sim/event-registry)))
    "A simple event execution advances id and iteration, bucket is advanced to the event bucket, state is modified. Execution stops with no future events as no more event are existing.")
   (is
@@ -116,36 +136,37 @@
                                             :bucket 2}
                                      #::sim{:type :a
                                             :bucket 5}])
-              sut/continue)
+              continue)
           (dissoc ::sim/sorter ::sim/event-registry)))
    "A doubled execution of the same event advances twice id and iteration. State is modified twice also. Past events are stored in the execution order.")
-  (is (= #::sim{:bucket 0
-                :future-events [#::sim{:type :a
-                                       :bucket 5}]
-                :iteration 2
-                :state {}
-                :past-events [#::sim{:type :a
-                                     :bucket 2}]
-                :stopping-criteria [#::sim{:id ::sim/error-happens
-                                           :doc
-                                           ["Errors has been documented during event execution: %s"
-                                            [{::sim/why :test}]]
-                                           :current-event #::sim{:type :a
-                                                                 :bucket 2}
-                                           :errors [{::sim/why :test}]}]}
-         (-> #::sim{:sorter order-stub
-                    :event-registry {:a (fn [event-return _ _]
-                                          (-> event-return
-                                              (assoc ::sim/errors [#::sim{:why :test}])))}}
-             (sut/initial-snapshot 0
-                                   {}
-                                   [#::sim{:type :a
-                                           :bucket 2}
-                                    #::sim{:type :a
-                                           :bucket 5}])
-             sut/continue
-             (dissoc ::sim/sorter ::sim/event-registry)))
-      "When an event returns an `error`, a stopping criteria is added, the event execution stops")
+  (is
+   (= #::sim{:bucket 2
+             :future-events [#::sim{:type :a
+                                    :bucket 5}]
+             :iteration 2
+             :state {}
+             :past-events [#::sim{:type :a
+                                  :bucket 2}]
+             :stopping-criteria [#::sim{:id ::sim/error-happens
+                                        :doc
+                                        ["Errors has been documented during event execution: %s"
+                                         [{::sim/why :test}]]
+                                        :current-event #::sim{:type :a
+                                                              :bucket 2}
+                                        :errors [{::sim/why :test}]}]}
+      (-> #::sim{:sorter order-stub
+                 :event-registry {:a (fn [event-return _ _]
+                                       (-> event-return
+                                           (assoc ::sim/errors [#::sim{:why :test}])))}}
+          (sut/initial-snapshot 0
+                                {}
+                                [#::sim{:type :a
+                                        :bucket 2}
+                                 #::sim{:type :a
+                                        :bucket 5}])
+          continue
+          (dissoc ::sim/sorter ::sim/event-registry)))
+   "When an event returns an `error`, a stopping criteria is added, the event execution stops; the event is executed, so the current bucket advances to its own (D-49)")
   (is
    (= #::sim{:iteration 3
              :bucket 10
@@ -171,7 +192,7 @@
                                 {}
                                 [#::sim{:type :b
                                         :bucket 2}])
-          sut/continue
+          continue
           (dissoc ::sim/sorter ::sim/event-registry)))
    "An event creating an event is working. Each state update is executed. Past-events are stored in the execution order.")
   (is
@@ -200,10 +221,10 @@
                               {}
                               [#::sim{:type :a
                                       :bucket 2}])
-        sut/continue
+        continue
         (dissoc ::sim/sorter ::sim/event-registry)))
    "When causality is broken, there is no advancement on `id` and `iteration`. The faulty event is moved to `past-events`")
-  (is (= #::sim{:bucket 1
+  (is (= #::sim{:bucket 2
                 :future-events []
                 :iteration 2
                 :state {}
@@ -220,7 +241,7 @@
                                    {}
                                    [#::sim{:type :a
                                            :bucket 2}])
-             sut/continue
+             continue
              (select-keys [::sim/id
                            ::sim/iteration
                            ::sim/bucket
@@ -246,11 +267,11 @@
                                            :bucket 30}
                                     #::sim{:type :a
                                            :bucket 40}])
-             (sut/run-to 0)
+             (run-to 0)
              (select-keys [::sim/iteration ::sim/bucket])))
       "Run to a bucket before the current one, no event is executed")
-  (is (= #::sim{:iteration 2
-                :bucket 20}
+  (is (= #::sim{:iteration 1
+                :bucket 1}
          (-> #::sim{:sorter order-stub
                     :event-registry {:a (fn [event-return _ _]
                                           (-> event-return
@@ -263,9 +284,9 @@
                                            :bucket 30}
                                     #::sim{:type :a
                                            :bucket 40}])
-             (sut/run-to 5)
+             (run-to 5)
              (select-keys [::sim/iteration ::sim/bucket])))
-      "Run to a bucket when no event occur, stops at the first event after")
+      "Run to a bucket when no event occur, stops before the first event after (D-13)")
   (is (= #::sim{:iteration 3
                 :bucket 30}
          (-> #::sim{:sorter order-stub
@@ -280,26 +301,27 @@
                                            :bucket 30}
                                     #::sim{:type :a
                                            :bucket 40}])
-             (sut/run-to 30)
+             (run-to 30)
              (select-keys [::sim/iteration ::sim/bucket])))
       "Run to a bucket when an event occur")
-  (is (= #::sim{:iteration 3
-                :bucket 30}
-         (-> #::sim{:sorter order-stub
-                    :event-registry {:a (fn [event-return _ _]
-                                          (-> event-return
-                                              (update-in [::sim/state :foo] (fnil inc 0))))}}
-             (sut/initial-snapshot 1
-                                   {}
-                                   [#::sim{:type :a
-                                           :bucket 20}
-                                    #::sim{:type :a
-                                           :bucket 30}
-                                    #::sim{:type :a
-                                           :bucket 40}])
-             (sut/run-to 25)
-             (select-keys [::sim/iteration ::sim/bucket])))
-      "Run to a bucket when no event occur, stops at the first event after"))
+  (is
+   (= #::sim{:iteration 2
+             :bucket 20}
+      (-> #::sim{:sorter order-stub
+                 :event-registry {:a (fn [event-return _ _]
+                                       (-> event-return
+                                           (update-in [::sim/state :foo] (fnil inc 0))))}}
+          (sut/initial-snapshot 1
+                                {}
+                                [#::sim{:type :a
+                                        :bucket 20}
+                                 #::sim{:type :a
+                                        :bucket 30}
+                                 #::sim{:type :a
+                                        :bucket 40}])
+          (run-to 25)
+          (select-keys [::sim/iteration ::sim/bucket])))
+   "Run to a bucket between two events: the first is executed, the run stops before the second (D-13)"))
 
 (deftest run-iteration-test
   (is (= 2
@@ -342,7 +364,7 @@
 (deftest event-stopping-criteria-test
   (is
    (= #::sim{:iteration 2
-             :bucket 0
+             :bucket 2
              :state {:foo 1}
              :past-events [#::sim{:type :a
                                   :bucket 2}]
@@ -363,9 +385,9 @@
                                 {}
                                 [#::sim{:type :a
                                         :bucket 2}])
-          sut/continue
+          continue
           (dissoc ::sim/sorter ::sim/event-registry)))
-   "An event returning a stopping criteria: its state and future events are applied, it is counted as executed without advancing the current bucket (as for errors), the run stops with that criteria"))
+   "An event returning a stopping criteria: its state and future events are applied, it is counted as executed and the current bucket advances to its own (D-49), the run stops with that criteria"))
 
 (deftest resume-test
   (let [model (-> #::sim{:sorter order-stub
@@ -393,4 +415,92 @@
             sut/continue
             (select-keys [::sim/iteration ::sim/bucket ::sim/state ::sim/stopping-criteria])))
      "Once the stopping definition and criteria are cleared, the execution continues from that snapshot")))
+
+(deftest sequence-test
+  (let [model (-> #::sim{:sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket))
+                         :event-registry {:a (fn [event-return _ _] event-return)
+                                          :spawn (fn [event-return _ bucket]
+                                                   (update event-return
+                                                           ::sim/future-events
+                                                           conj
+                                                           #::sim{:type :a
+                                                                  :bucket bucket
+                                                                  :name :spawned}))
+                                          :reschedule (fn [event-return _ _]
+                                                        (update event-return
+                                                                ::sim/future-events
+                                                                (fn [events]
+                                                                  (mapv #(if (= :late
+                                                                                (::sim/name %))
+                                                                           (assoc % ::sim/bucket 5)
+                                                                           %)
+                                                                        events))))}}
+                  (sut/initial-snapshot 0
+                                        {}
+                                        [#::sim{:type :a
+                                                :bucket 3
+                                                :name :late}
+                                         #::sim{:type :spawn
+                                                :bucket 1
+                                                :name :spawn}
+                                         #::sim{:type :a
+                                                :bucket 5
+                                                :name :first-at-5}
+                                         #::sim{:type :reschedule
+                                                :bucket 2
+                                                :name :reschedule}
+                                         #::sim{:type :a
+                                                :bucket 1
+                                                :name :also-at-1}])
+                  sut/continue)]
+    (is
+     (=
+      [[:spawn 1 2] [:also-at-1 1 5] [:spawned 1 6] [:reschedule 2 4] [:first-at-5 5 3] [:late 5 7]]
+      (mapv (juxt ::sim/name ::sim/bucket ::sim/seq) (::sim/past-events model)))
+     "Initial events are numbered in their order; at equal date, the first queued runs first; a new event gets the next number; a rescheduled event gets a new number, so it runs after the events already queued at its new date (D-40)")
+    (is (= 8 (::sim/next-seq model)) "The counter is kept in the snapshot")))
+
+(deftest errors-with-stopping-criteria-test
+  (is (= [::stop-asked ::sim/error-happens]
+         (-> #::sim{:sorter order-stub
+                    :event-registry {:a (fn [event-return _ _]
+                                          (assoc event-return
+                                                 ::sim/stopping-criteria [#::sim{:id ::stop-asked}]
+                                                 ::sim/errors [#::sim{:why :test}]))}}
+             (sut/initial-snapshot 0
+                                   {}
+                                   [#::sim{:type :a
+                                           :bucket 2}])
+             sut/continue
+             ::sim/stopping-criteria
+             (->> (mapv ::sim/id))))
+      "An event returning both a stopping criteria and errors keeps its errors (N-07)"))
+
+(deftest temporary-stop-test
+  (let [model (-> #::sim{:sorter order-stub
+                         :event-registry {:a (fn [event-return _ _] event-return)}}
+                  (sut/initial-snapshot 0
+                                        {}
+                                        [#::sim{:type :a
+                                                :bucket 2}
+                                         #::sim{:type :a
+                                                :bucket 5}]))]
+    (is (not (contains? (sut/run-to model 3) ::sim/stopping-definition))
+        "`run-to` leaves no stopping criterion in the returned snapshot (N-08)")
+    (is (not (contains? (sut/run-iteration model 2) ::sim/stopping-definition))
+        "`run-iteration` leaves no stopping criterion in the returned snapshot (N-08)")
+    (is (= [::sim/no-future-events]
+           (->> (-> model
+                    (sut/run-to 3)
+                    sut/continue
+                    ::sim/stopping-criteria)
+                (mapv ::sim/id)))
+        "Continuing after `run-to` runs to the end, the causes of the previous stop are not kept")
+    (is (= 1
+           (-> model
+               (assoc ::sim/stopping-definition [(fn [_] nil)])
+               (sut/run-to 3)
+               ::sim/stopping-definition
+               count))
+        "The stopping definition of the model is given back")))
 

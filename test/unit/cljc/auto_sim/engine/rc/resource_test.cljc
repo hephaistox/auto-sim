@@ -217,6 +217,7 @@
 (deftest dispose-seize-test
   (is (= {:resource #::sim{:consumption {}
                            :capacity 1
+                           :last-consumption-id 1
                            :queue [#::sim{:event #::sim{:a :b2
                                                         :entity-id :entity-uuid}
                                           :priority :high
