@@ -8,65 +8,64 @@
 
   Why stock number of slots are not modelled: As in practise, situations where a machine is stuck as there is no place"
   (:require
-   [auto-sim.engine.discrete-event :as sim-engine]))
+   [auto-sim :as-alias sim]))
 
 (def model-data
-  #::sim-engine{:starting-bucket 0
-                :max-nb-entity 4
-                :waiting {:time 100
-                          :type :exponential}
-                :products {:parts-1 {:route [{:m [:tvm-1 :tvm-2 :tvm-3]
-                                              :is 2
-                                              :os 2
-                                              :pt {:law :normal
-                                                   :location 12
-                                                   :scale 2}}
-                                             {:m :orc
-                                              :is 2
-                                              :os 2
-                                              :pt {:law :normal
-                                                   :location 12
-                                                   :scale 2}}
-                                             {:m [:lvt-1 :lvt-2 :lvt-3]
-                                              :is 2
-                                              :os 2
-                                              :pt {:law :normal
-                                                   :location 12
-                                                   :scale 2}}]
-                                     :quantity 100}
-                           :parts-2 {:route
-                                     [{:m [:cn5-1 :cn5-2 :cn5-3 :cn5-4 :cn5-5 :cn5-6 :cn5-7 :cn5-8]
+  #::sim{:starting-bucket 0
+         :max-nb-entity 4
+         :waiting {:time 100
+                   :type :exponential}
+         :products {:parts-1 {:route [{:m [:tvm-1 :tvm-2 :tvm-3]
+                                       :is 2
+                                       :os 2
+                                       :pt {:law :normal
+                                            :location 12
+                                            :scale 2}}
+                                      {:m :orc
+                                       :is 2
+                                       :os 2
+                                       :pt {:law :normal
+                                            :location 12
+                                            :scale 2}}
+                                      {:m [:lvt-1 :lvt-2 :lvt-3]
+                                       :is 2
+                                       :os 2
                                        :pt {:law :normal
                                             :location 12
                                             :scale 2}}]
-                                     :quantity 100}
-                           :parts-3 {:route [{:m [:phib-1 :phib2]
-                                              :pt {:law :normal
-                                                   :location 12
-                                                   :scale 2}}
-                                             {:m :hf
-                                              :pt {:law :normal
-                                                   :location 12
-                                                   :scale 2}}
-                                             {:m :psk
-                                              :pt {:law :normal
-                                                   :location 12
-                                                   :scale 2}}]
-                                     :quantity 100}
-                           :csp {:route [{:m [:lvt :tfm]
-                                          :pt {:law :normal
-                                               :location 12
-                                               :scale 2}}
-                                         {:m [:dmc-1 :dmc-2]
-                                          :pt {:law :normal
-                                               :location 12
-                                               :scale 2}}
-                                         {:m :hf
-                                          :pt {:law :normal
-                                               :location 12
-                                               :scale 2}}]
-                                 :quantity 100}}
-                ::seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"})
+                              :quantity 100}
+                    :parts-2 {:route [{:m [:cn5-1 :cn5-2 :cn5-3 :cn5-4 :cn5-5 :cn5-6 :cn5-7 :cn5-8]
+                                       :pt {:law :normal
+                                            :location 12
+                                            :scale 2}}]
+                              :quantity 100}
+                    :parts-3 {:route [{:m [:phib-1 :phib2]
+                                       :pt {:law :normal
+                                            :location 12
+                                            :scale 2}}
+                                      {:m :hf
+                                       :pt {:law :normal
+                                            :location 12
+                                            :scale 2}}
+                                      {:m :psk
+                                       :pt {:law :normal
+                                            :location 12
+                                            :scale 2}}]
+                              :quantity 100}
+                    :csp {:route [{:m [:lvt :tfm]
+                                   :pt {:law :normal
+                                        :location 12
+                                        :scale 2}}
+                                  {:m [:dmc-1 :dmc-2]
+                                   :pt {:law :normal
+                                        :location 12
+                                        :scale 2}}
+                                  {:m :hf
+                                   :pt {:law :normal
+                                        :location 12
+                                        :scale 2}}]
+                          :quantity 100}}
+         ::seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"})
 
 {:max-nb-entity 4
  :routes {:anneau [{:is 2 ;; Number of stock slots

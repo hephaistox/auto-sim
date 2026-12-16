@@ -2,7 +2,7 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-opti.distribution         :as opt-distribution]
+   [auto-opti.proba-dist           :as opt-dstb]
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]))
@@ -29,24 +29,17 @@
             {:m :m1
              :pt 3}]})
 
-(-> {:seed seed
-     :params {:category-probabilities (keys routes)}
-     :dstb-name :categorical-equiproba}
-    opt-distribution/distribution
-    opt-distribution/draw)
-
 (defn demo-model
   [{::keys [routes seed]}]
   (let [route-proba (->> routes
                          keys
                          count
                          (/ 1.))
-        route-prob-distribution (opt-distribution/distribution
-                                 {:seed seed
-                                  :params {:category-probabilities (-> routes
-                                                                       (update-vals (constantly
-                                                                                     route-proba)))}
-                                  :dstb-name :categorical})]
+        route-prob-distribution (opt-dstb/distribution
+                                 #:auto-opti{:dstb-name :categorical
+                                             :seed seed
+                                             :category-probabilities
+                                             (update-vals routes (constantly route-proba))})]
     (->
       model-data
       (assoc ::sim/future-events [#::sim{:type :init
@@ -63,8 +56,7 @@
                           :else (update-in [::sim/state ::nb] (fnil inc 0))
                           :else (update ::sim/future-events
                                         (fnil conj [])
-                                        (let [route-kw (opt-distribution/draw
-                                                        route-prob-distribution)
+                                        (let [route-kw (opt-dstb/draw route-prob-distribution)
                                               route (get routes route-kw)]
                                           {::sim/bucket bucket
                                            ::route-kw route-kw
