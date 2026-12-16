@@ -3,7 +3,6 @@
    [auto-opti.prng                          :as opt-prng]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-opti.proba-dist                    :as opt-dstb]
    [auto-sim                                :as-alias sim]
    [auto-sim.engine.discrete-event          :as sim-engine]
    [auto-sim.engine.entity                  :as sim-entity]
@@ -12,7 +11,8 @@
    [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
    [auto-sim.engine.rc.unqueueing-policy    :refer [fifo]]
    [auto-sim.production.machine             :as sim-machine]
-   [auto-sim.production.route               :as sim-route]))
+   [auto-sim.production.route               :as sim-route]
+   [auto-sim.production.routings            :as sim-routings]))
 
 (def model-data
   #::sim{:starting-bucket 0
@@ -22,34 +22,27 @@
                            :m4 {}}
          :waiting-time 0
          :max-nb-entity 2
-         :routes {:blue [{:m :m4
-                          :pt 1}
-                         {:m :m2
-                          :pt 3}
-                         {:m :m1
-                          :pt 2}]
-                  :purple [{:m :m4
-                            :pt 1}
-                           {:m :m3
-                            :pt 3}
-                           {:m :m1
-                            :pt 1}]}
+         :routes {:blue {:operations [{:m :m4
+                                       :pt 1}
+                                      {:m :m2
+                                       :pt 3}
+                                      {:m :m1
+                                       :pt 2}]}
+                  :purple {:operations [{:m :m4
+                                         :pt 1}
+                                        {:m :m3
+                                         :pt 3}
+                                        {:m :m1
+                                         :pt 1}]}}
          ::seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"})
 
 (defn event-types
   [model-data prng]
   (let [#::sim{:keys [routes]} model-data
-        colors (-> routes
-                   keys
-                   vec)
         prio (sim-rc-consumption/compare-by-order [:high])
-        color-distribution (opt-dstb/distribution #:auto-opti{:dstb-name :uniform-int
-                                                              :prng prng
-                                                              :a 0
-                                                              :b (count colors)})]
+        routings (sim-routings/start routes prng)]
     {:CE (fn [event-return event bucket]
-           (let [product-data (->> (nth colors (opt-dstb/draw color-distribution))
-                                   (sim-route/entity-data routes))]
+           (let [product-data (sim-routings/draw routings)]
              (-> event-return
                  (sim-entity/schedule-entity-every event bucket ::product product-data)
                  (sim-entity/schedule-new-entity event bucket #::sim{:type :PS} bucket))))
@@ -101,17 +94,19 @@
                                                                                model-data)})))))
 
 (deftest assembly-test
-  (is (= (let [{::sim/keys [routes max-nb-entity]} model-data
-               nb-operations (-> routes
-                                 first
-                                 second
-                                 count)
-               nb-events-for-operations (* 4 nb-operations) ;; Each operation has IS, MP, OS and MT
-               w-starting-and-ending (+ 2 nb-events-for-operations 1) ;; Each entity starts with CE and a MT and ends with PT
-              ]
-           (* max-nb-entity w-starting-and-ending))
-         (-> (-> model-data
-                 create-model
-                 sim-engine/run)
-             ::sim/past-events
-             count))))
+  (is
+   (= (let [{::sim/keys [routes max-nb-entity]} model-data
+            nb-operations (-> routes
+                              first
+                              second
+                              :operations
+                              count)
+            nb-events-for-operations (* 4 nb-operations) ;; Each operation has IS, MP, OS and MT
+            w-starting-and-ending (+ 2 nb-events-for-operations 1) ;; Each entity starts with CE and a MT and ends with PT
+           ]
+        (* max-nb-entity w-starting-and-ending))
+      (-> (-> model-data
+              create-model
+              sim-engine/run)
+          ::sim/past-events
+          count))))

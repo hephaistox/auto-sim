@@ -2,7 +2,7 @@
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // specy:architecture-extract-from-code le 2026-12-16. Remplace l'architecture de l'ancien moteur
 // (simulation_engine/**, control/computation, transformation/delta, prédicats, annuaires), absent du code.
-// Périmètre lu : src/cljc/auto_sim/{engine,production,ui}/**, src/cljc/auto_opti/routings.cljc, src/cljs/auto_sim/**,
+// Périmètre lu : src/cljc/auto_sim/{engine,production,ui}/**, src/cljc/auto_sim/production/routings.cljc, src/cljs/auto_sim/**,
 // env/devcards/** (seul hôte actuel du rendu), test/unit/**, test/demo/**, deps.edn, shadow-cljs.edn, package.json,
 // bb.edn, .github/workflows/commit_validation.yml.
 // auto-sim n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn, :git/sha), dans
@@ -274,21 +274,24 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         returns RetourDEvenement :: "Machine à capacité infinie [machine/infinite-capacity]"
     }
 
-    // source: auto_sim.domain (spi OperationsPossibles), decisions.md D-31 — aucun code
-    interface OperationsPossibles :: "Port « opérations possibles » : le noyau demandera à une gamme les opérations suivantes d'une entité — à construire (#16)" meta { aConstruire = true issue = "#16" } satisfies [REQ-PROD-008, REQ-GAM-003] realizes interface OperationsPossibles {
-      safe operationsPossibles(1: required MapLibre entite) returns list<OperationDeRoute>
+    // source: src/cljc/auto_sim/production/operations.cljc (D-31, D-46, #16)
+    interface OperationsPossibles :: "auto-sim.production.operations : port « opérations possibles », hors noyau ; la séquence fixe (production.route/fixed-sequence) en est une implémentation" satisfies [REQ-PROD-008, REQ-GAM-003] realizes interface OperationsPossibles {
+      safe operationsPossibles(1: required MapLibre entite) returns list<OperationDeRoute> :: "[possible, possible-operations]"
+      safe commencee(1: required MapLibre entite, 2: required OperationDeRoute operation) returns MapLibre :: "[started, start-operation]"
+      safe terminee(1: required MapLibre entite, 2: required OperationDeRoute operation) returns MapLibre :: "[ended, end-operation]"
     }
 
-    // source: src/cljc/auto_opti/routings.cljc (namespace auto-opti.routings dans ce dépôt, #37)
-    interface TirerLesGammes :: "auto-opti.routings : lister les machines, démarrer un modèle de gammes (durées en lois), tirer une gamme" satisfies [REQ-GAM-001, REQ-GAM-002] realizes interface TirerLesGammes {
+    // source: src/cljc/auto_sim/production/routings.cljc (D-39, #37)
+    interface TirerLesGammes :: "auto-sim.production.routings : lister les machines, démarrer un modèle de gammes (durées en lois sur le générateur), tirer une gamme et ses durées" satisfies [REQ-GAM-001, REQ-GAM-002] realizes interface TirerLesGammes {
       safe machines(1: required ModeleDeGammes model) returns list<MotCle> :: "Machines triées [machines]"
       start(1: required ModeleDeGammes model, 2: required MapLibre prng) returns ModeleDeGammes :: "Transforme durées et probabilités en lois sur prng [start]"
       pickRouteId(1: required ModeleDeGammes model) returns MotCle :: "Tire un identifiant de gamme (avance le générateur) [pick-route-id]"
+      draw(1: required ModeleDeGammes model) returns MapLibre :: "Tire une gamme et les durées de ses opérations ; rend les données d'entité de production.route [draw]"
     }
 
     // SPI du domaine (module MoteurAEvenementsDiscrets) : aujourd'hui fourni directement par auto-opti.proba-dist,
     // sans façade ; la façade auto-sim.alea, seul point de require d'auto-opti, est à construire (#38, D-02).
-    // source: src/cljc/auto_opti/routings.cljc (opt-dstb/distribution, opt-dstb/resolve), test/demo/cljc/auto_sim/*.cljc (opt-dstb/draw, opt-prng/prng)
+    // source: src/cljc/auto_sim/production/routings.cljc (opt-dstb/distribution, opt-dstb/resolve), test/demo/cljc/auto_sim/*.cljc (opt-dstb/draw, opt-prng/prng)
     interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible" satisfies [REQ-GRA-002] realizes interface AleaEtLois {
       distribution(1: required MapLibre parametres) returns LoiDeProbabilite :: "[auto-opti.proba-dist/distribution]"
       draw(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/draw]"
@@ -434,7 +437,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // Conteneur 1 — le noyau portable (cljc)
     // =========================================================================
 
-    // source: deps.edn (:paths ["src/cljc" "resources"]), src/cljc/auto_sim/{engine,production}/**, src/cljc/auto_opti/routings.cljc
+    // source: deps.edn (:paths ["src/cljc" "resources"]), src/cljc/auto_sim/{engine,production}/**, src/cljc/auto_sim/production/routings.cljc
     container NoyauPortable :: "Noyau portable : moteur à événements discrets, entités, ressources, production et gammes ; fonctions pures sur des maps :auto-sim/*, sans aucune dépendance de rendu (engine/ et production/ ne requièrent que auto-core.uuid)" technology "Clojure/ClojureScript (.cljc), bibliothèque deps.edn consommée par :git/sha" satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-003, REQ-NFR-007, REQ-RND-004, REQ-VV-001] {
 
       // source: src/cljc/auto_sim/engine/discrete_event.cljc
@@ -478,8 +481,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires FaireVivreLesEntites
       }
 
-      // source: src/cljc/auto_opti/routings.cljc (namespace auto-opti.* à renommer, #37, Q-02)
-      component Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées et choix transformés en lois d'auto-opti ; seconde représentation des gammes, sans passerelle avec Production (S-12)" satisfies [REQ-GAM-001, REQ-GAM-002] realizes module Gammes {
+      // source: src/cljc/auto_sim/production/routings.cljc (D-39, #37)
+      component Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées et choix transformés en lois d'auto-opti sur le générateur du modèle ; la gamme tirée est exécutée par Production" satisfies [REQ-GAM-001, REQ-GAM-002] realizes module Gammes {
         provides TirerLesGammes
         requires AleaEtLois
       }
@@ -557,7 +560,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
 
     // source: deps.edn (alias :test-clj, :test-demo), shadow-cljs.edn (build :ltest, :browser-test), bb.edn (gha)
     container DemosEtTests :: "Tests unitaires (test/unit/cljc) et démos-tests (test/demo/cljc), lancés en CI sur la JVM puis sous Node.js ; non livrés" technology "cognitect test-runner (JVM), shadow-cljs :node-test / :browser-test" satisfies [REQ-VV-001] {
-      // source: test/unit/cljc/auto_sim/engine/**, test/unit/cljc/auto_opti/routings_test.cljc
+      // source: test/unit/cljc/auto_sim/engine/**, test/unit/cljc/auto_sim/production/routings_test.cljc
       component TestsUnitaires :: "Tests des briques du noyau, une namespace -test par namespace testée"
       // source: test/demo/cljc/auto_sim/{demo_entity_test,demo_machine_route,demo_resource,three_machines_infinite_stock}.cljc
       // NOTE: demo_stock_dimensionning.cljc n'est que des données ; three_machines_infinite_stock tire par rand-nth, hors graine.
@@ -607,7 +610,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Entites.IdentifiantsUuid -> AutoCore.IdentifiantsUuid over "Appel de fonction" sync
     // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc:start
     connect RessourcesEtConsommateurs.IdentifiantsUuid -> AutoCore.IdentifiantsUuid over "Appel de fonction" sync
-    // source: src/cljc/auto_opti/routings.cljc (require auto-opti.proba-dist)
+    // source: src/cljc/auto_sim/production/routings.cljc (require auto-opti.proba-dist)
     connect Gammes.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "require direct d'auto-opti.proba-dist, sans façade (écart à D-02)"
     // source: decisions.md D-02 (#38) — à construire
     connect FacadeAlea.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "à construire (#38)"
