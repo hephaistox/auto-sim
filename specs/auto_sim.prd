@@ -648,7 +648,7 @@ product "auto-sim" {
           AC-010-04 "La séquence de graines est paresseuse, produite au fur et à mesure, sans borne a priori"
           AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (D-03, D-21, auto-opti REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
           AC-010-06 "L'arrêt des réplications est libre : on itère tant qu'une règle du client, évaluée sur les résultats déjà obtenus, n'est pas remplie (seuil de variance, nombre fixe ou autre)"
-          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA)"
+          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA) ; en R1, une graine par réplication tirée d'une graine maîtresse suffit (D-50)"
         }
       }
     }
@@ -1113,8 +1113,8 @@ product "auto-sim" {
   }
 
   risk "Démonstrateur π bloqué par le câblage d'auto-opti" {
-    statement "Le démonstrateur dépend de la façade d'aléa, des réplications et des graines par adresse (#38, #39, #40),
-               encore à câbler"
+    statement "Le démonstrateur dépend de la façade d'aléa et des réplications (#38, #39), encore à câbler ; les
+               graines par adresse (#40) sont reportées après R1 (D-50)"
     likelihood medium
     impact medium
     mitigation mitigate

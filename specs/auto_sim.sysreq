@@ -641,6 +641,8 @@ requirements "Réplications et aléa" scoped-to Replications {
      d'arrêt temporaire dans le modèle."
     priority must
 
+  // NOTE (D-50, 2026-12-16) : en R1, chaque réplication reçoit une graine tirée d'une graine maîtresse, dans l'ordre
+  // des réplications (#39) ; les graines par adresse viennent après R1, quand auto-opti les aura codées (auto-opti#31).
   REQ-GRA-001 "Graines par adresse" : ubiquitous
     source "AC-028-03 ; #40 ; auto-opti REQ-GRA ; coherence-auto-opti.md R-3"
     :: "On s'appuie sur la gestion des graines d'auto-opti au lieu de la redéfinir"
