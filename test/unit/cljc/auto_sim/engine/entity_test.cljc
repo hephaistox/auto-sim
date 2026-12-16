@@ -160,6 +160,19 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
              (sut/dispose {::sim/entity-id :foo-entity} 10)))
       "Disposing an already disposed entity reports an error."))
 
+(deftest dispose-with-history-test
+  (is (= #::sim{:entity {:foo-entity #::sim{:entity-state {:data :of
+                                                           :an :entity}
+                                            :created 3
+                                            :living 5
+                                            :disposed 10}}}
+         (-> #::sim{:entity {:foo-entity #::sim{:entity-state {:data :of
+                                                               :an :entity}
+                                                :created 3
+                                                :living 5}}}
+             (sut/dispose-with-history {::sim/entity-id :foo-entity} 10)))
+      "Disposing with history marks the entity disposed at the current bucket and keeps its data"))
+
 (deftest lifecycle-status-test
   (is (-> {}
           (sut/lifecycle-status :an-non-created-entity)

@@ -9,7 +9,10 @@
   * `capacity` (default 1) total number of available resources, note that this number may evolve over time.
   * `consumption` (default []) list of events currently consumption this resource, is useful to track them and enabling preemption and failures. The postponable-event contains the information on the waiting entity.
   * `queue` (default []) list of blocked entities.
-  * `renewable?` (default true) when true, the disposing is not giving back the values."
+  * `renewable?` (default true) when true, disposing gives the items back; when false, they are consumed. Not applied
+    yet, see hephaistox/auto-sim#43 (REQ-RC-004).
+
+  Specification: `specs/auto_sim.sysreq` (REQ-RC-*)."
   (:require
    [auto-sim                    :as-alias sim-engine]
    [auto-sim.engine.entity      :as sim-entity]

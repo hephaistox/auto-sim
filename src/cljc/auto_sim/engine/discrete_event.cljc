@@ -4,11 +4,12 @@
   The `initial-snapshot` function updates the model with a snapshot to start with.
   Then, `continue` allows to execute this `model`. It is starting with a snapshot that can be coming from an `initial-snapshot` or another `continue` execution.
 
-  An event execution has three parameters `(event-execution current-event event-bucket state new-future-events)`:
+  An event execution is a function `(f event-return event bucket)`:
 
-  - `current-event` which is the current event to execute
-  - `state` which is the state value before the event execution
-  - `new-future-events` which is the list of future events without the current event
+  - `event-return` is a map with `::sim/state`, the state before the execution, and `::sim/future-events`, the
+    future events without the current one
+  - `event` is the current event to execute
+  - `bucket` is the date of that event
 
 
   Some `stopping-definition` are built-in:
@@ -20,18 +21,13 @@
   - `::sim/no-future-events` when simulation stops due to lack of future-events
   - `::sim/error-happens` when an event execution has returned an error
 
-  Events are functions 
-
-  - with `(fn [event-return event bucket])`
-  - returning a map with 
+  Events return a map with
      - `::sim/errors` if an error occur. This will generate `::sim/error-happens`. The documentation of that error is the responsability of the event designer.
      - `::sim/future-events` with the updated future-events
      - `::sim/state` with the updated state
      - `::sim/stopping-criteria` if a stopping criteria is met
   
-  The returned value is a map with `state` and `future-events` keys.
-
-  "
+  Specification: `specs/auto_sim.sysreq` (REQ-SIM-*), decisions in `specs/decisions.md`."
   (:require
    [auto-sim                          :as-alias sim]
    [auto-sim.engine.stopping-criteria :as sim-sc]))
@@ -175,7 +171,7 @@
   Model should contain:
 
   - `#::sim/sorter` the result of an execution of function `auto-sim.event-ordering/sorter`
-  - `#::sim/event-registry` a map associating the `::sim/type` to a function: `(f current-event state future-events)`
+  - `#::sim/event-registry` a map associating the `::sim/type` to a function: `(f event-return event bucket)`
 
   Note that users can enrich its execution by:
 

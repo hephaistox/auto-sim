@@ -83,8 +83,7 @@
 (defn eval
   "Evaluates the `stopping-fns` on `snapshot`.
 
-  Returns `nil` if `stopping-evaluation` is not defined.
-  Returns a map with `stop?` and `context`."
+  Returns the vector of the stopping causes returned by the `stopping-fns`, empty when none is met."
   [stopping-fns snapshot]
   (reduce (fn [res stopping-fn]
             (if-let [v (stopping-fn snapshot)]

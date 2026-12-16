@@ -48,7 +48,8 @@
   * `unqueued` events,
   * and the updated `resource` without these events in the queue anymore.
 
-  Note that unqueued events are not executed instantaneously, so event priority may lead to a situation where the availability changes before that event is actually executed."
+  The consumption of an unqueued event starts when it leaves the queue: its items are reserved before it is executed
+  (decision DD-16 in `specs/decisions.md`)."
   [resource available-capacity unqueueing-policy-fn]
   (let [{::sim/keys [queue]} resource]
     (if (empty? queue)

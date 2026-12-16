@@ -646,7 +646,7 @@ product "auto-sim" {
           AC-010-02 "L'entrée est une séquence de graines, une réplication par graine, plutôt qu'un nombre de réplications et une graine générée en interne : on maîtrise exactement les graines jouées"
           AC-010-03 "Les résultats sont rendus par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence"
           AC-010-04 "La séquence de graines est paresseuse, produite au fur et à mesure, sans borne a priori"
-          AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (D-03, D-21, auto-opti REQ-EXE-002)"
+          AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (D-03, D-21, auto-opti REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
           AC-010-06 "L'arrêt des réplications est libre : on itère tant qu'une règle du client, évaluée sur les résultats déjà obtenus, n'est pas remplie (seuil de variance, nombre fixe ou autre)"
           AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA)"
         }
@@ -1307,10 +1307,10 @@ product "auto-sim" {
     }
     exit-criteria {
       "Le démonstrateur π se lance par sa commande dédiée et joue les quatre temps du récit en fr et en en"
-      "Les réplications passent par le port d'exécution d'auto-opti, avec des graines par adresse"
+      "Les réplications passent par l'interface de réplication (boucle séquentielle locale en R1, D-21 précisée), à graines reproductibles"
       "L'écran ne porte aucune logique de pas ni de critère d'arrêt : il appelle la couche de pilotage du noyau"
       "À même graine, le démonstrateur rend la même suite de tirages en clj et en cljs"
-      "Écarts N-06, N-07 et N-08 corrigés (nécessaires au pilotage)"
+      "Écarts N-06, N-07 et N-08 corrigés et départage par séquence (D-40) en place, nécessaires au pilotage (#63)"
     }
   }
 
