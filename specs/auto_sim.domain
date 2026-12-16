@@ -1,0 +1,435 @@
+// Modèle de domaine d'auto-sim, extrait du code existant (src/cljc/auto_sim/**), première version.
+// Spécif rétro-écrit : la conformité spec↔code reste à auditer au fil de l'usage (hephaistox#35).
+// auto-sim est une bibliothèque, pas un service : ses briques sont des fonctions et des enregistrements Clojure
+// (cljc), appelés dans le processus de l'utilisateur, sur la JVM comme en JavaScript. Pas de commande, ni dépôt :
+// le comportement est porté par des valeurs, quelques entités à cycle de vie et des services du domaine.
+// Langage ubiquitaire : celui du document de conception d'Automaton (wiki hephaistox). Le nom du code est rappelé
+// dans chaque description, entre crochets : [auto-sim.simulation-engine]. Identifiants Specy en ASCII, textes en français.
+// On dit « map » (jamais « carte »), et l'environnement de test est « la LA » (jamais « recette »).
+// Motif récurrent : un annuaire (registre : mot-clé → constructeur/fabrique) et un constructeur qui lit une map de
+// paramètres ; un nom absent de l'annuaire ne lève pas d'erreur, le constructeur renvoie nil (convention Automaton).
+// Hors périmètre : l'optimisation (critères, comparateurs, optimiseurs, chaîne) relève d'auto-opti ; l'aléa et les
+// lois viennent d'auto-opti par un port ; le rendu lui-même vit dans la couche Rendu web (cljs), pas dans ce noyau.
+
+organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
+
+  // Le cœur : un moteur de simulation à événements discrets, portable JVM/JS.
+  subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements indivisibles et instantanés : construire un modèle, l'ordonnancer, exécuter les événements, produire des snapshots cohérents, et s'arrêter sur des critères"
+  // Ressources partagées et contention (files, préemption, déblocage).
+  subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de préemption et de déblocage, ressources renouvelables ou non renouvelables"
+  // Pilotage de l'exécution et génération des réplications.
+  subdomain PilotageEtExecution supporting :: "Piloter une simulation (jouer, mettre en pause, déplacer, avancer au bout, revenir au début) au-dessus de l'ordonnanceur, exécuter/stocker les réponses (direct ou par blocs), et définir les réplications d'une simulation pour l'étude statistique — leur exécution étant confiée au moteur d'auto-opti"
+  // Entités vivant dans l'état, avec cycle de vie.
+  subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie géré à deux états (vivant, détruit — créé = vivant, pas d'état distinct) : naissance à une date, évolution, destruction (dispose), erreurs par entité"
+  // Préparer l'état pour le rendu et la trace de vérification humaine.
+  subdomain RepresentationEtTrace supporting :: "Transformer l'état et les snapshots de la simulation pour le rendu et pour la trace : lecture sous chemin ; filtrage par prédicat de l'état, des événements, des ressources, des entités et des causes d'arrêt ; sélection des snapshots distincts (qui diffèrent sur l'état filtré) ; deltas entre états (via editscript) ; le noyau reste indépendant du rendu"
+  // Prédicats composables, servant aux conditions et aux critères d'arrêt.
+  subdomain PredicatsDuModele generic :: "Un langage de requête : un prédicat s'écrit comme un vecteur [:mot-clé params…], traduit en fonction par un registre extensible, et rend vrai, faux ou nil ; sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle"
+  // Gammes industrielles, rapatriées d'auto-opti.
+  subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires) et les exécuter via une interface qui répond : quelle gamme, quelle prochaine opération, quelle durée (en tirant la variable aléatoire au besoin, aléa encapsulé) ; rapatriées d'auto-opti, à réintégrer"
+
+  // Statistiques en ligne : accumulateurs temporels consommés par d'autres mécanismes.
+  subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation sans rejouer l'historique : compteurs de passages, longueur de file pondérée par le temps, taux d'occupation. Calculés à la volée et consommés par d'autres mécanismes (ressources notamment), pas directement par l'utilisateur final ; à construire, à rapprocher des variables temporelles (tb-var) d'auto-opti"
+
+  // Vérification et validation du modèle : préoccupation TRANSVERSE, sans module dédié.
+  // Ce qu'on vérifie/valide dépend trop du modèle pour une interface générique « vérifier »/« valider ».
+  // Auto-sim, bibliothèque, ne fournit pas de démarche : il fournit les BRIQUES qui la rendent possible.
+  subdomain VerificationEtValidation supporting :: "Éprouver un modèle : vérifier que sa mécanique produit les sorties connues pour des entrées connues (le comment), et valider qu'il sert l'intention en observant des propriétés et des bornes sous transformation des entrées, réplications et visualisation. Préoccupation TRANSVERSE, sans module ni interface dédiés : la démarche est au client, qui l'assemble à partir des briques existantes — exécution déterministe à graine fixée et rejeu (Pilotage), réplications et leur agrégation (Pilotage), prédicats pour exprimer bornes et propriétés (Predicats), trace filtrable (RepresentationEtTrace)"
+
+  context AutoSim (sim) :: "La bibliothèque auto-sim : un artefact deps.edn, cljc, exécutée dans le processus de l'utilisateur sur la JVM comme en JavaScript. Les clés sont qualifiées par sous-contexte (auto-sim.simulation-engine, auto-sim.rc, …) ; l'aléa et les lois sont injectés depuis auto-opti par un port" {
+    models SimulationAEvenementsDiscrets, RessourcesEtConsommateurs, PilotageEtExecution, EntitesDuModele, RepresentationEtTrace, PredicatsDuModele, Gammes, StatistiquesEnLigne, VerificationEtValidation
+
+    // #########################################################################
+    // Moteur de simulation à événements discrets
+    // #########################################################################
+    module Simulation :: "Moteur de simulation à événements discrets : modèle, événements, ordonnanceur, snapshots, arrêt [auto-sim.simulation-engine]" {
+      exposes { FaireTournerLaSimulation }
+      requires { AleaEtLois }
+
+      // source: src/cljc/auto_sim/simulation_engine.cljc, simulation_engine/impl/model.cljc
+      api interface FaireTournerLaSimulation :: "Ce que l'utilisateur appelle pour construire un modèle et le faire tourner" {
+        exposes ModeleDeSimulation.construire
+        exposes ModeleDeSimulation.valider
+        exposes Ordonnanceur.avancer
+        exposes AnnuaireDesEvenements.enregistrer
+      }
+
+      // source: src/cljc/auto_opti (port) — l'aléa et les lois viennent d'auto-opti
+      spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : tirer de l'aléa reproductible et des lois, injecté par un port" {
+        describes AutoOpti
+        tirer(generateur: Generateur) : decimal
+        tirerLoi(loi: LoiDeProbabilite) : decimal
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/impl/stopping_definition/registry.cljc
+      enum DefinitionDArret :: "Définitions d'arrêt de l'annuaire par défaut [stopping-definition]" {
+        iterationNth :: "S'arrêter à la n-ième itération [iteration-nth]"
+        now :: "S'arrêter à la date courante [now]"
+        bucket :: "S'arrêter sur une tranche de temps [bucket]"
+        stateContains :: "S'arrêter quand l'état contient un motif donné [state-contains]"
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/impl/middleware/registry.cljc
+      enum Middleware :: "Middlewares de l'annuaire par défaut, branchés autour de l'exécution [middleware]" {
+        validationDeRequete :: "Valide la requête avant exécution [request-validation]"
+        validationDeReponse :: "Valide la réponse après exécution [response-validation]"
+        renduDEtat :: "Rend/projette l'état [state-rendering]"
+        tapping :: "Observe sans modifier (tap) [tapping]"
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/impl/built_in_sd/registry.cljc
+      enum DocumentStandard :: "Cas limites documentés par l'ordonnanceur [built-in standard documents]" {
+        causaliteRompue :: "Un événement voudrait se placer dans le passé [causality-broken]"
+        executionIntrouvable :: "Aucune exécution pour le type d'événement [execution-not-found]"
+        echecDExecution :: "L'exécution d'un événement a échoué [failed-event-execution]"
+        plusDEvenementsFuturs :: "Il n'y a plus d'événement futur à exécuter [no-future-events]"
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/impl/model.cljc
+      value ModeleDeSimulation :: "Tout ce qu'il faut pour faire tourner une simulation [model]" {
+        fields {
+          instantaneInitial : Snapshot required :: "Snapshot de départ [initial-snapshot]"
+          middlewares : list<Middleware> ordered :: "Middlewares à exécuter avec le modèle"
+          donneesDuModele : map required :: "Version données du modèle [model-data]"
+          ordre : Ordering required :: "Ordre des événements à date égale [ordering]"
+          annuaire : map required :: "Annuaire des exécutions d'événements [registry]"
+          criteresDArret : list<CritereDArret> :: "Définissent la fin du modèle [stopping-criterias]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/event.cljc
+      value Evenement :: "Un fait indivisible et instantané, à une date, dont l'exécution dépend de son type [event]" {
+        fields {
+          type : string required :: "Type d'événement, trouvé dans l'annuaire par priorité [:type]"
+          date : instant required :: "Date de l'événement [:date]"
+        }
+      }
+
+      // La mise à jour d'état faite par un événement est le cœur de la simulation :
+      // modélisée explicitement, pas laissée en commentaire.
+      value EffetsDEvenement :: "Ce que produit l'exécution d'un événement : la mise à jour de l'état et la liste des événements futurs [event execution result]" {
+        fields {
+          majEtat : map required :: "La mise à jour de l'état produite par l'événement [state update]"
+          evenementsFuturs : list<Evenement> ordered :: "La liste des événements futurs après exécution"
+        }
+        // Report et annulation ne sont PAS des effets séparés : reporter = réinsérer l'événement à une
+        // autre date dans la liste ; annuler = le retirer / ne pas le réinsérer. Tout passe par cette liste.
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/snapshot.cljc
+      value Snapshot :: "Jeu de données cohérent de l'ordonnanceur à une date [snapshot]" {
+        fields {
+          identifiant : string required :: "Identifie le snapshot [id]"
+          date : instant required :: "La date du snapshot"
+          etat : map required :: "L'état de la simulation [state]"
+          evenementsPasses : list<Evenement> ordered :: "Événements passés, triés [past-events]"
+          evenementsFuturs : list<Evenement> ordered :: "Événements futurs, triés [future-events]"
+          iteration : int required :: "Numéro d'itération [iteration]"
+        }
+      }
+
+      // Contrat d'exécution d'un type d'événement (handler enregistré par le client dans
+      // l'annuaire) : handler(RequeteDOrdonnanceur) -> EffetsDEvenement. L'ordonnanceur
+      // applique ensuite ces effets au snapshot et produit la ReponseDOrdonnanceur.
+      // source: src/cljc/auto_sim/simulation_engine/request.cljc, response.cljc
+      value RequeteDOrdonnanceur :: "Entrée du handler d'un type d'événement : l'événement courant et le snapshot sur lequel il s'exécute [request]" {
+        fields {
+          evenementCourant : Evenement required
+          snapshot : Snapshot required
+        }
+      }
+      value ReponseDOrdonnanceur :: "Sortie de l'ordonnanceur : causes d'arrêt et snapshot [response]" {
+        fields {
+          causesDArret : list<CritereDArret> :: "[stopping-causes]"
+          snapshot : Snapshot required
+        }
+      }
+
+      value CritereDArret :: "Ce qui termine une simulation : une cause, un critère, une définition [stopping cause/criteria/definition]" {
+        fields { definition : DefinitionDArret required }
+      }
+
+      // source: src/cljc/auto_sim/simulation_engine/ordering.cljc, orderings.cljc
+      value Ordering :: "Ordre d'exécution des événements à égalité de date, choisi dans un annuaire [ordering]" {}
+
+      // Une exécution de simulation a une identité et un cycle de vie, distincte du
+      // modèle (value immuable) : initialisée, avancée pas à pas, puis terminée.
+      entity SimulationEnCours :: "Un déroulé de simulation en cours : son identité, son état de cycle de vie et où elle en est (itération et snapshot courants). Le modèle en est la définition immuable ; cette entité en est l'exécution vivante" {
+        fields {
+          modele : ModeleDeSimulation required :: "La définition qui fait tourner cette simulation"
+          snapshotCourant : Snapshot required :: "Le snapshot atteint à cet instant du déroulé"
+          iterationCourante : int required :: "Où en est le déroulé [iteration]"
+          cycleDeVie : CycleDeVieDeSimulation required :: "Initialisée, en cours, ou terminée"
+        }
+      }
+      enum CycleDeVieDeSimulation :: "États du déroulé d'une simulation" {
+        initialisee :: "Construite depuis le snapshot initial, pas encore avancée"
+        enCours :: "Avancée d'au moins une itération, pas encore arrêtée"
+        terminee :: "Arrêtée sur un critère d'arrêt"
+      }
+    }
+
+    // #########################################################################
+    // Entités du modèle
+    // #########################################################################
+    module Entites :: "Entités vivant dans l'état, à cycle de vie géré [auto-sim.entity]" {
+      // source: src/cljc/auto_sim/entity.cljc
+      entity Entite :: "Une partie du modèle qui vit dans l'état, dont le cycle de vie est géré [entity]" {
+        fields {
+          nom : string required :: "Nom de l'entité [:entity-name]"
+          donnees : map :: "Données de l'entité [entity-data]"
+          creeeLe : instant :: "Date de naissance [::created]"
+          detruiteLe : instant :: "Date de destruction, posée par dispose [::disposed]"
+          cycleDeVie : CycleDeVieDEntite required :: "Vivante ou détruite"
+        }
+        // La création d'une entité déjà créée, ou l'évolution d'une entité détruite (cycle de vie
+        // corrompu), documente une erreur ; les erreurs sont retournées par entité, pas comme un état.
+      }
+      enum CycleDeVieDEntite :: "États de vie d'une entité (créée = vivante : pas d'état distinct avant la vie active)" {
+        vivant :: "Vit dans l'état, peut évoluer"
+        detruit :: "Détruite par dispose, ne doit plus évoluer"
+      }
+    }
+
+    // #########################################################################
+    // Ressources et consommateurs
+    // #########################################################################
+    module Ressources :: "Consommateurs saisissant des ressources de capacité limitée, avec files et politiques [auto-sim.rc]" {
+      // source: src/cljc/auto_sim/rc/impl/preemption_policy/registry.cljc
+      enum PolitiqueDePreemption :: "Qui interrompt qui, choisie par annuaire + fabrique [preemption-policy]" {
+        nonPreemptive :: "Défaut : aucune préemption, le job en cours finit avant que le suivant soit servi [no-preemption]"
+        preemptionRedemarrage :: "Interrompt le job en cours et le relance de zéro plus tard (préemption-répétition) [preemptive-repeat]"
+      }
+      // Autre variante classique non implémentée : preemptive-resume (reprise là où le job s'était arrêté).
+      // source: src/cljc/auto_sim/rc/impl/unblocking_policy/registry.cljc
+      enum PolitiqueDeDeblocage :: "Comment la file se débloque, choisie par annuaire + fabrique [unblocking-policy]" {
+        fifo :: "Premier arrivé, premier servi [:FIFO]"
+        lifo :: "Dernier arrivé, premier servi [:LIFO]"
+      }
+
+      // source: src/cljc/auto_sim/rc.cljc, rc/impl/resource.cljc
+      value Ressource :: "Quantité limitée d'items homogènes et indistincts, saisis puis libérés par des entités [resource]" {
+        fields {
+          capacite : int required :: "Quantité totale d'items disponibles [capacity]"
+          renouvelable? : boolean required :: "Renouvelable : rend ses items à la libération ; non renouvelable : se consomme et ne les rend pas"
+          politiqueDePreemption : PolitiqueDePreemption :: "Défaut nonPreemptive"
+          politiqueDeDeblocage : PolitiqueDeDeblocage
+        }
+      }
+      // source: src/cljc/auto_sim/rc/impl/resource/queue.cljc
+      value FileDAttente :: "Où patiente un consommateur quand aucun item n'est disponible [queue]" {}
+      // source: src/cljc/auto_sim/rc/impl/resource/consumption.cljc
+      value Consommation :: "La saisie d'items d'une ressource par un consommateur [consumption]" {
+        fields {
+          ressource : Ressource required :: "La ressource dont des items sont saisis"
+          quantite : int required :: "Nombre d'items saisis"
+        }
+      }
+    }
+
+    // #########################################################################
+    // Pilotage et exécution (réplications)
+    // #########################################################################
+    module Pilotage :: "Piloter la simulation et calculer/stocker ses réponses ; générer les réplications [auto-sim.control, auto-sim.control.computation]" {
+      exposes { PiloterLaSimulation }
+
+      // source: src/cljc/auto_sim/control.cljc
+      api interface PiloterLaSimulation :: "API de plus haut niveau : un pointeur sur une itération qu'on déplace" {
+        exposes EtatDeControle.jouer          // play!
+        exposes EtatDeControle.mettreEnPause  // pause!
+        exposes EtatDeControle.deplacer       // move-x! (va à l'itération x)
+        exposes EtatDeControle.avancerRapide  // fast-forward! (jusqu'à l'arrêt)
+        exposes EtatDeControle.rembobiner     // rewind! (retour au début)
+        // Pas de next! : on déplace un pointeur, on n'itère pas pas-à-pas en aveugle.
+      }
+
+      // source: src/cljc/auto_sim/control/computation.cljc (defprotocol Computation)
+      spi interface Computation :: "Exécution/stockage de l'ordonnanceur, pour répondre aux questions utiles au rendu" {
+        describes ComputationDirecte, ComputationParBlocs
+        reponseDOrdonnanceur(criteresDArret: list<CritereDArret>, iteration: int) : ReponseDOrdonnanceur
+        criteresDArret() : list<CritereDArret>
+      }
+
+      // source: src/cljc/auto_sim/control/computation/impl/{direct,chunk}.cljc
+      enum ImplementationDeComputation :: "Comment l'exécution est calculée et stockée [computation registry]" {
+        directe :: "Implémentation naïve [direct]"
+        parBlocs :: "Charge un bloc de réponses à l'avance [chunk]"
+      }
+
+      // source: src/cljc/auto_sim/control.cljc
+      value EtatDeControle :: "Un atome qui pointe une itération et porte l'information de rendu ; jouer/pause/déplacer/avance-rapide/rembobiner [control state]" {}
+
+      // Mécanisme de réplications : rejouer la simulation (variation de graine, le cas échéant des données),
+      // au-dessus des briques de computation. À positionner précisément dans le démonstrateur Monte-Carlo (hephaistox#35).
+      value Replication :: "Une étude répliquée d'une même simulation (même modèle, graine changée par réplication), pour l'étude statistique — s'appuie sur computation ; exécution déléguée à auto-opti" {
+        fields {
+          modele : ModeleDeSimulation required :: "Le modèle rejoué à chaque réplication"
+          graines : list required :: "Séquence PARESSEUSE de graines, une par réplication, consommée au besoin ; graines fournies par auto-opti (seeds-by-address, REQ-GRA). Pas de nombre de réplications figé d'avance"
+          conditionDArret : fn required :: "Règle LIBRE fournie par le client, évaluée sur les résultats déjà obtenus, qui décide s'il faut tirer une graine de plus"
+        }
+        // L'arrêt des réplications est libre : un nombre fixe, la variance d'un indicateur sous un seuil,
+        // ou toute autre règle du client. Rien n'est écrit en dur ; la consommation paresseuse des graines
+        // doit permettre de n'en tirer que le nombre nécessaire. Exécution confiée au moteur d'auto-opti
+        // (REQ-EXE-002) ; la vue par réplication est laissée à la charge du client (bibliothèque, pas framework).
+      }
+    }
+
+    // #########################################################################
+    // Représentation et trace (pour le rendu, hors du rendu lui-même)
+    // #########################################################################
+    module RepresentationEtTrace :: "Réduire l'état/snapshot à ce qu'on veut montrer ou tracer [auto-sim.transformation, transformation.delta, simulation-engine.snapshot]" {
+      exposes { FiltrerLEtat, TracerLesChangements, FiltrerLaTrace }
+
+      // Principe BIBLIOTHÈQUE : la trace complète est le défaut ; auto-sim ne filtre JAMAIS de
+      // lui-même. Il fournit des filtres que l'utilisateur applique explicitement s'il le veut.
+      api interface FiltrerLaTrace :: "Filtres de trace appliqués à la demande de l'utilisateur ; la trace complète reste le défaut" {
+        snapshotsDistincts(trace: list<Snapshot>, predicat: Predicat) : list<Snapshot> // ne garde que les snapshots qui diffèrent sur l'état (éventuellement filtré par le prédicat) [keep-snapshots-state]
+      }
+
+      // L'état et le snapshot COMPLETS restent dans le module Simulation. Ici on produit l'état
+      // FILTRÉ, qui relève de la représentation (UI, graphique ou textuelle). Le filtrage est
+      // une opération de l'API ; la value ne porte que des données (même découpage valeur/API
+      // que le reste du domain).
+      api interface FiltrerLEtat :: "Produire un état filtré (VueDEtat) à partir d'un snapshot complet, par prédicat ou sous chemin" {
+        filtrer(snapshot: Snapshot, predicat: Predicat) : VueDEtat
+        projeter(snapshot: Snapshot, chemin: path) : VueDEtat
+      }
+
+      // source: src/cljc/auto_sim/transformation.cljc
+      value VueDEtat :: "L'état FILTRÉ (distinct de l'état complet) : ce qu'on veut montrer ou tracer, côté représentation. Données seulement [transformation]" {
+        fields {
+          etatFiltre : map required :: "L'état réduit à ce qu'on montre"
+          evenementsFiltres : list<Evenement> ordered :: "Les événements retenus"
+          date : instant required :: "Date du snapshot d'origine"
+          iteration : int required :: "Itération du snapshot d'origine"
+        }
+      }
+      // Le delta n'est PAS un mécanisme de rendu : une UI (React) recalcule le rendu depuis l'état
+      // complet de façon idempotente et gère elle-même sa mise à jour minimale. Le delta sert à la
+      // TRACE : voir ce qui a changé d'un snapshot au suivant sans relire tout l'état.
+      api interface TracerLesChangements :: "Calculer, pour la trace, la différence entre les états complets de deux snapshots" {
+        delta(snapshotAvant: Snapshot, snapshotApres: Snapshot) : DeltaDEtat
+      }
+      // source: src/cljc/auto_sim/transformation/delta.cljc
+      value DeltaDEtat :: "Différence entre les états complets de deux snapshots, pour la trace/vérification — pas pour le rendu. Données seulement [delta]" {
+        fields {
+          iterationAvant : int required :: "Itération du snapshot d'avant"
+          iterationApres : int required :: "Itération du snapshot d'après"
+          operations : editscript required :: "Opérations de différence entre les deux états complets (via editscript)"
+        }
+      }
+    }
+
+    // #########################################################################
+    // Prédicats
+    // #########################################################################
+    module Predicats :: "Langage de requête : un prédicat s'écrit [:mot-clé params…], traduit en fonction par un registre extensible ; sert aux conditions d'arrêt, aux filtres d'état et aux conditions du modèle [auto-sim.predicates]" {
+      exposes { TraduireLaRequete }
+
+      // source: src/cljc/auto_sim/predicates.cljc
+      api interface TraduireLaRequete :: "Traduire une requête en fonction, et l'appliquer à une donnée" {
+        predicatVersFonction(predicat: Predicat) : fn        // predicate-lang->predicate-fn
+        appliquerRequete(predicat: Predicat, cible: map) : bool // apply-query ; rend vrai, faux ou nil (nil = comparaison impossible)
+      }
+
+      // source: src/cljc/auto_sim/predicates.cljc, predicates/{equality,composed}_predicates.cljc
+      value Predicat :: "Une expression de requête : un vecteur [:mot-clé params…], traduit par le registre ; rend vrai, faux ou nil [predicate]" {
+        fields {
+          motCle : keyword required :: "Mot-clé de tête, cherché dans le registre"
+          params : list :: "Paramètres qui suivent ; peuvent contenir d'autres Predicat (requêtes composées comme [:and […] […]])"
+        }
+      }
+
+      // Chaque mot-clé du registre pointe une entrée ; le client enrichit le registre.
+      value EntreeDeRegistre :: "Ce qu'un mot-clé associe dans le registre des requêtes [registry-value]" {
+        fields {
+          predFn : fn required :: "Fonction-prédicat : la cible satisfait-elle la requête [:pred-fn]"
+          validationFn : fn :: "Valide la requête elle-même (optionnel) [:validation-fn]"
+          doc : string :: "Documentation du mot-clé (optionnel) [:doc]"
+        }
+      }
+
+      // source: src/cljc/auto_sim/predicates/equality_predicates.cljc
+      enum MotCleDEgalite :: "Mots-clés d'égalité du registre par défaut" {
+        is :: "[is?]"
+        oneOf :: "[one-of?]"
+        isEmpty :: "[is-empty?]"
+        contient :: "[contains?]"
+        startsWith :: "[starts-with?]"
+        endsWith :: "[ends-with?]"
+        estVrai :: "[true?]"
+        estFaux :: "[false?]"
+        sup :: "[>]"
+        inf :: "[<]"
+        supEgal :: "[>=]"
+        infEgal :: "[<=]"
+      }
+      // source: src/cljc/auto_sim/predicates/composed_predicates.cljc
+      enum MotCleCompose :: "Mots-clés de composition — leurs params sont d'autres Predicat" {
+        non :: "[not]"
+        et :: "[and]"
+        ou :: "[or]"
+      }
+    }
+
+    // #########################################################################
+    // Gammes (rapatriées d'auto-opti — à réintégrer)
+    // #########################################################################
+    module Gammes :: "Suites ordonnées d'opérations sur des machines [auto-sim.routings — namespace auto-opti.routings à renommer]" {
+      depends on { Alea }
+      exposes { ExecuterLesGammes }
+
+      // ValeurAleatoire (entier constant ou paramètres d'une loi) n'est PAS définie ici : c'est une
+      // notion d'auto-opti, importée via le port Alea. À poser dans le spécif d'auto-opti.
+      // source: specs/gammes-depuis-auto-opti.md, src/cljc/auto_opti/routings.cljc
+      value OperationDeGamme :: "Une étape d'une gamme : une machine et une durée opératoire [:m, :pt]" {
+        fields {
+          machine : string required
+          dureeOperatoire : ValeurAleatoire required :: "Entier constant ou paramètres d'une loi (type d'auto-opti)"
+        }
+      }
+      value Gamme :: "Suite ordonnée d'opérations, tirée avec une probabilité [route]" {
+        fields {
+          identifiant : string required
+          probabilite : decimal default("1") :: "Poids de la gamme dans le tirage"
+          operations : list<OperationDeGamme> required ordered
+        }
+      }
+      value ModeleDeGammes :: "Les gammes d'un modèle, par identifiant [::opti/routes]" {
+        fields {
+          gammes : map required :: "Les gammes par identifiant"
+          machines : list<string> :: "Les machines citées par les gammes"
+        }
+      }
+
+      // Volet exécution : l'aléa (choix de gamme, durées) est encapsulé — tiré via le port Alea —
+      // et répétable à graine fixée.
+      api interface ExecuterLesGammes :: "Répond aux questions d'exécution d'une gamme ; aléa encapsulé et répétable à graine fixée" {
+        choisirGamme(modele: ModeleDeGammes) : Gamme                         // pick-route-id : tirage pondéré par probabilite
+        prochaineOperation(gamme: Gamme, apres: OperationDeGamme) : OperationDeGamme
+        estDerniereOperation?(gamme: Gamme, operation: OperationDeGamme) : boolean
+        dureeDe(operation: OperationDeGamme) : int                            // tire la ValeurAleatoire (constante ou loi)
+      }
+    }
+
+    // #########################################################################
+    // Statistiques en ligne (s'appuie sur les tb-var d'auto-opti — pas de duplication)
+    // #########################################################################
+    module StatistiquesEnLigne :: "Indicateurs calculés au fil de la simulation en s'appuyant sur les variables temporelles (tb-var) d'auto-opti — PAS de duplication ; n'ajoute que le branchement sur les événements de simulation et les indicateurs propres à la simulation. Consommés par d'autres mécanismes (ressources), pas par l'utilisateur final [auto-sim — à construire]" {
+      depends on { VariablesTemporelles }   // les tb-var d'auto-opti ; les dates de simulation SONT des tranches entières, correspondance directe
+      exposes { SuivreUnIndicateur }
+
+      api interface SuivreUnIndicateur :: "Brancher un indicateur de simulation sur une tb-var et le mettre à jour au fil des événements" {
+        brancher(indicateur: IndicateurDeSimulation) : VariableTemporelle
+        observer(variable: VariableTemporelle, snapshot: Snapshot) : VariableTemporelle // mesure à la tranche courante (= la date du snapshot)
+      }
+
+      // Les indicateurs propres à la simulation = des tb-var préconfigurées (sémantique + source).
+      enum IndicateurDeSimulation :: "Indicateurs de simulation, exprimés comme des tb-var préconfigurées" {
+        nbPassages           :: "Nombre de passages — tb-var additive"
+        longueurFilePonderee :: "Longueur de file pondérée par le temps — tb-var à sémantique 'derniere'"
+        tauxOccupation       :: "Taux d'occupation d'une ressource — tb-var à sémantique 'derniere'"
+      }
+    }
+  }
+}
