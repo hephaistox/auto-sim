@@ -44,6 +44,6 @@
               :main-opts ["-m" "cognitect.test-runner" "-r" ".*" "-d" "test/demo/cljc"]}}
  :deps {com.github.hephaistox/auto-core {:git/sha "4daad858b335bb19b3062bb9e3c3de29722f4e3e"
                                          :hephaistox/dir "../auto_core"}
-        com.github.hephaistox/auto-opti {:git/sha "778f7085605691f2100219b8b2f9e00d4698b53f"
+        com.github.hephaistox/auto-opti {:git/sha "8b600b2d7fea698068ae658fc02a789d01a29e7e"
                                          :hephaistox/dir "../auto_opti"}}
  :paths ["src/cljc" "resources"]}
