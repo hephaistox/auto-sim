@@ -72,7 +72,7 @@
           :task (-> (task-format/format level1-header "." (current-task))
                     exit)}
   gha {:doc "For github action tests"
-       :task (do (shell "bb clj-test test-clj -v") (shell "bb cljs-node-test all -v"))}
+       :task (do (shell "bb clj-test all -v") (shell "bb cljs-node-test all -v"))}
   heph-info {:doc "Hephaistox project info"
              :extra-paths ["env/dev/resources"]
              :requires [[auto-build.tasks.heph-info :as heph-info]

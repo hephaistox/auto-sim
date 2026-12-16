@@ -17,7 +17,8 @@
   },
   "dependencies": {
     "create-react-class": "15.6.3",
-    "react": "16.13.1",
-    "react-dom": "16.13.1"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "snabbdom": "3.6.4"
   }
 }
