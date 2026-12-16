@@ -573,7 +573,8 @@ requirements "Production" scoped-to Production {
 requirements "Gammes" scoped-to Gammes {
   prd-source "auto_sim.prd"
 
-  // NOTE : namespace auto-opti.routings à renommer vers auto-sim ; dépend encore d'auto-opti.proba-dist (#16, #37).
+  // ÉCART (D-39, #37) : namespace auto-opti.routings à renommer en auto-sim.production.routings, durées à tirer avec
+  // la graine (N-17) ; dépend encore d'auto-opti.proba-dist.
   REQ-GAM-001 "Gammes décrites et démarrées" : event-driven
     source "AC-014-01, AC-014-02 ; src/cljc/auto_opti/routings.cljc:start, machines ; test: test/unit/cljc/auto_opti/routings_test.cljc:start-test, machines-test"
     :: "Une gamme est une suite ordonnée d'opérations (machine, durée constante ou loi) tirée avec une probabilité"
@@ -786,7 +787,8 @@ requirements "Rendu web" scoped-to RenduWeb {
 "À construire (#47) — Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
      dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter les réplications
      et afficher les tirages, l'estimation courante et la courbe de convergence. L'intégration dans une page de la
-     landing (bundle JavaScript externe servi de la même origine) vient plus tard, hors phase 1 (D-34)."
+     landing (jar de ressources publié sur GitHub Packages, servi depuis le classpath de la landing, D-38) vient
+     plus tard, hors phase 1 (D-34)."
     priority should
 }
 
