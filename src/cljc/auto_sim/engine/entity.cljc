@@ -233,9 +233,9 @@
   [bucket n waiting-time type]
   {::sim/type type
    ::sim/bucket bucket
-   ::waiting-time waiting-time
-   ::nb-entity 0
-   ::max-nb-entity n})
+   ::sim/waiting-time waiting-time
+   ::sim/nb-entity 0
+   ::sim/max-nb-entity n})
 
 ;; ********************************************************************************
 ;; Public API

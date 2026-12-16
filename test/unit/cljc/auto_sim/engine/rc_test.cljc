@@ -62,7 +62,7 @@
                           :quantity 3}]}
     (->
       {}
-      (sut/dispose nil 7 ::non-existing-resource 3 (sim-rc-consumption/compare-by-order []) fifo)))
+      (sut/dispose nil 7 ::non-existing-resource 3 fifo (sim-rc-consumption/compare-by-order []))))
    "Disposing a non existing resource is noop")
   (is (= #::sim{:state #::sim{:resource {::test #::sim{:capacity 3
                                                        :consumption {}
@@ -75,7 +75,7 @@
                                 :quantity-to-dispose 3}]}
          (-> {}
              (sut/define-resource nil nil ::test {::sim/capacity 3})
-             (sut/dispose nil 7 ::test 3 (sim-rc-consumption/compare-by-order []) fifo)))
+             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))))
       "Disposing more than what is seized")
   (is (= #::sim{:state {::sim/resource {::test #::sim{:capacity 3
                                                       :consumption {}
@@ -87,17 +87,29 @@
          (-> {}
              (sut/define-resource nil nil ::test {::sim/capacity 3})
              (sut/seize {::sim/entity-id :entity-1} 0 ::test 3 {:event :a} :high)
-             (sut/dispose nil 7 ::test 3 (sim-rc-consumption/compare-by-order []) fifo)))
+             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))))
       "Disposing exactly what is seized")
   (is (= 2
          (-> {}
              (sut/define-resource nil nil ::test {::sim/capacity 5})
              (sut/seize {::sim/entity-id :entity-1} 0 ::test 5 {:event :a} :high)
-             (sut/dispose nil 7 ::test 3 (sim-rc-consumption/compare-by-order []) fifo)
+             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))
              (sut/nb-consumed-resources nil nil ::test)))
       "Disposing a part of what is seized")
-  ;;
-  (is "Disposing a resource with blocked events release them"))
+  (is (= [{:event :a
+           ::sim/entity-id :entity-1
+           ::sim/bucket 0}
+          {:event :b
+           ::sim/entity-id :entity-2
+           ::sim/bucket 7}]
+         (-> {}
+             (sut/define-resource nil nil ::test {::sim/capacity 5})
+             (sut/seize {::sim/entity-id :entity-1} 0 ::test 5 {:event :a} :high)
+             (sut/seize {::sim/entity-id :entity-2} 1 ::test 2 {:event :b} :high)
+             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))
+             ::sim/future-events
+             vec))
+      "Disposing a resource with blocked events release them, at the disposing bucket"))
 
 (deftest update-capacity-test
   (is (= {::sim/errors [#::sim{:why :resource-not-found

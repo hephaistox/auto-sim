@@ -59,15 +59,25 @@
 (defn- unqueue-attempts
   "Try to unqueue events regarding the newly available items.
 
+  Each unqueued event starts its consumption now, so the items are reserved for it until its entity disposes them.
+
   Returns a map with:
-  * `resource` updated
-  * `events` list of event to add in the `future-events` to try their execution again."
+  * `resource` updated, with a `consumption` for each unqueued event
+  * `events` list of event to add in the `future-events`, their resource being seized already
+  * `errors` if a consumption can't start"
   [resource unqueueing-policy-fn]
   (let [available-capacity (nb-available-resources resource)
         {:keys [resource unqueued]}
         (sim-rc-queue/unqueue-event resource available-capacity unqueueing-policy-fn)]
-    {:resource resource
-     :events unqueued}))
+    (reduce
+     (fn [acc {::sim-engine/keys [event priority consumption-quantity]}]
+       (let [{:keys [resource errors]}
+             (sim-rc-consumption/start (:resource acc) event (or consumption-quantity 1) priority)]
+         (cond-> (assoc acc :resource resource)
+           (seq errors) (update :errors (fnil into []) errors))))
+     {:resource resource
+      :events unqueued}
+     unqueued)))
 
 (defn dispose-consumption-uuid
   "Dispose a specific `consumption-uuid` in the `resource`.

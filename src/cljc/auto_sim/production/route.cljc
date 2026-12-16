@@ -58,12 +58,12 @@
            (select-keys (sim-entity/state state event) [::sim/route-id ::sim/current-operation]))))
 
 (defn schedule
-  "Schedules the execution of `new-event` at `bucket` with the same entity than `event`
+  "In the context of `event-return`, `event` and `bucket`, schedules the execution of `new-event` at `new-bucket`, with the same entity and current operation than `event`.
 
   Returns `event-return` with `future-events` updated."
-  [event-return event bucket new-event]
+  [event-return event bucket new-event new-bucket]
   (let [new-event (add-current-operation event-return event bucket new-event)]
-    (sim-entity/schedule event-return event bucket new-event)))
+    (sim-entity/schedule event-return event bucket new-event new-bucket)))
 
 (defn machines
   [model-data]

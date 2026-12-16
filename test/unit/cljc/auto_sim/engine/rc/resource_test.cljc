@@ -138,15 +138,23 @@
                           :consumption-uuid :foo}]}
          (sut/dispose-consumption-uuid {} fifo :foo))
       "A non existing consumption uuid documents an error")
-  (is (= {:resource #::sim{:queue []
-                           :capacity 14
-                           :consumption {}}
-          :events [#::sim{:event {:a :b}}]}
-         (-> #::sim{:queue [#::sim{:event {:a :b}}]
-                    :capacity 14
-                    :consumption {:uuid-stub #::sim{:consumption-quantity 12}}}
-             (sut/dispose-consumption-uuid fifo :uuid-stub)))
-      "Consumption is removed from the resource, events returned in the `events` keyword"))
+  (let [{:keys [resource events errors]}
+        (-> #::sim{:queue [#::sim{:event {:a :b
+                                          ::sim/entity-id :entity-2}}]
+                   :capacity 14
+                   :consumption {:uuid-stub #::sim{:consumption-quantity 12}}}
+            (sut/dispose-consumption-uuid fifo :uuid-stub))]
+    (is (= [#::sim{:event {:a :b
+                           ::sim/entity-id :entity-2}}]
+           events)
+        "Consumption is removed from the resource, events returned in the `events` keyword")
+    (is (= [#::sim{:entity-id :entity-2
+                   :priority nil
+                   :consumption-quantity 1}]
+           (vals (::sim/consumption resource)))
+        "The unqueued event seizes its items, 1 by default")
+    (is (= [] (::sim/queue resource)))
+    (is (nil? errors))))
 
 (deftest dispose-test
   (is (= {:errors [#::sim{:why :resource-dont-have-capacity
@@ -186,19 +194,25 @@
                     :queue []}
              (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 3)))
       "Dispose a part of a consumption, so a part of that consumption remains")
-  (is (= {:events [#::sim{:event {:a :b}
-                          :consumption-quantity 12}]
-          :resource #::sim{:capacity 20
-                           :consumption {}
-                           :queue []}}
-         (sut/dispose #::sim{:capacity 20
-                             :consumption {:consumption-stub #::sim{:consumption-quantity 13}}
-                             :queue [#::sim{:event {:a :b}
-                                            :consumption-quantity 12}]}
-                      (sim-rc-consumption/compare-by-order [])
-                      fifo
-                      13))
-      "Dispose an event, another in the queue is to be executed."))
+  (let [{:keys [resource events]}
+        (sut/dispose #::sim{:capacity 20
+                            :consumption {:consumption-stub #::sim{:consumption-quantity 13}}
+                            :queue [#::sim{:event {:a :b
+                                                   ::sim/entity-id :entity-2}
+                                           :consumption-quantity 12}]}
+                     (sim-rc-consumption/compare-by-order [])
+                     fifo
+                     13)]
+    (is (= [#::sim{:event {:a :b
+                           ::sim/entity-id :entity-2}
+                   :consumption-quantity 12}]
+           events)
+        "Dispose an event, another in the queue is to be executed.")
+    (is (= [#::sim{:entity-id :entity-2
+                   :priority nil
+                   :consumption-quantity 12}]
+           (vals (::sim/consumption resource)))
+        "The unqueued event seizes its items")))
 
 (deftest dispose-seize-test
   (is (= {:resource #::sim{:consumption {}
@@ -221,25 +235,31 @@
              :resource
              (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 1)))
       "Disposing 1 which is not enough for next event")
-  (is (= {:events [#::sim{:event #::sim{:a :b2
-                                        :entity-id :entity-uuid}
-                          :priority :high
-                          :consumption-quantity 2}]
-          :resource #::sim{:consumption {}
-                           :capacity 2
-                           :queue [#::sim{:event #::sim{:a :b3
-                                                        :entity-id :entity-uuid}
-                                          :priority :high
-                                          :consumption-quantity 3}]}}
-         (-> #::sim{:capacity 2}
-             (sut/seize #::sim{:entity-id :entity-uuid} 1 :high #::sim{:a :b1})
-             :resource
-             (sut/seize #::sim{:entity-id :entity-uuid} 2 :high #::sim{:a :b2})
-             :resource
-             (sut/seize #::sim{:entity-id :entity-uuid} 3 :high #::sim{:a :b3})
-             :resource
-             (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 1)))
-      "There is 1 capacity left, and 1 disposed, which is enough for the next one"))
+  (is
+   (= {:events [#::sim{:event #::sim{:a :b2
+                                     :entity-id :entity-uuid}
+                       :priority :high
+                       :consumption-quantity 2}]
+       :consumption [#::sim{:entity-id :entity-uuid
+                            :priority :high
+                            :consumption-quantity 2}]
+       :queue [#::sim{:event #::sim{:a :b3
+                                    :entity-id :entity-uuid}
+                      :priority :high
+                      :consumption-quantity 3}]}
+      (-> #::sim{:capacity 2}
+          (sut/seize #::sim{:entity-id :entity-uuid} 1 :high #::sim{:a :b1})
+          :resource
+          (sut/seize #::sim{:entity-id :entity-uuid} 2 :high #::sim{:a :b2})
+          :resource
+          (sut/seize #::sim{:entity-id :entity-uuid} 3 :high #::sim{:a :b3})
+          :resource
+          (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 1)
+          ((fn [{:keys [events resource]}]
+             {:events events
+              :consumption (vals (::sim/consumption resource))
+              :queue (vec (::sim/queue resource))}))))
+   "There is 1 capacity left, and 1 disposed, which is enough for the next one, which seizes its items"))
 
 (deftest update-capacity-test
   (is (= {:resource #::sim{:capacity 7
