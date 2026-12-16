@@ -623,6 +623,14 @@ requirements "Réplications et aléa" scoped-to Replications {
      leur distribution (moyenne, dispersion, intervalle de confiance) et leur série de convergence."
     priority should
 
+  REQ-CTL-006 "Pilotage pas à pas" : event-driven
+    source "décision D-37 ; #54 ; besoin de #39 et #47"
+    :: "Fonctions pures snapshot -> snapshot ; la minuterie reste dans l'interface"
+    "À construire (#54) — Quand l'appelant demande un pas, une avance jusqu'à une date ou une itération, ou un retour à
+     un pas antérieur, auto-sim doit rendre le snapshot correspondant par une fonction pure, sans laisser de critère
+     d'arrêt temporaire dans le modèle."
+    priority must
+
   REQ-GRA-001 "Graines par adresse" : ubiquitous
     source "AC-028-03 ; #40 ; auto-opti REQ-GRA ; coherence-auto-opti.md R-3"
     :: "On s'appuie sur la gestion des graines d'auto-opti au lieu de la redéfinir"

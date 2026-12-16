@@ -70,7 +70,8 @@ renvoient à `hephaistox/auto-sim`.
 
 | ID   | Décision | Statut | Source |
 |------|----------|--------|--------|
-| D-20 | ~~Verbes de pilotage `play!`, `pause!`, `move-x!`, `fast-forward!`, `rewind!`.~~ La couche `control` n'existe plus ; le moteur offre `run`, `continue`, `run-to`, `run-iteration` ; l'interface a sa barre de contrôle et son time-picker. | caduque → Q-09 | `engine/discrete_event.cljc` ; `src/cljs/auto_sim/control_bar.cljs` |
+| D-20 | ~~Verbes de pilotage `play!`, `pause!`, `move-x!`, `fast-forward!`, `rewind!`.~~ La couche `control` n'existe plus ; le moteur offre `run`, `continue`, `run-to`, `run-iteration` ; l'interface a sa barre de contrôle et son time-picker. | caduque → D-37 | `engine/discrete_event.cljc` ; `src/cljs/auto_sim/control_bar.cljs` |
+| D-37 | **Couche de pilotage pure dans le noyau.** Des fonctions cljc « snapshot → snapshot » : pas (`step`), avancer jusqu'à une date ou une itération, historique des snapshots pour revenir en arrière ; elles gèrent les critères d'arrêt temporaires (N-08). Ni atom ni minuterie dans le noyau : « jouer », « pause », la vitesse et la boucle d'animation restent dans l'interface, qui appelle ces fonctions. Tranche Q-09. | actée, non réalisée (2026-12-16) | #54 ; #39, #47 |
 | D-21 | auto-sim définit la réplication, auto-opti l'exécute (REQ-EXE-002) ; primitive = séquence paresseuse de résultats, `run-n` et pas-à-pas par-dessus ; graine(i) = mélange(graine maître, i). | actée, non réalisée | #39, #40 |
 | D-22 | Statistiques en ligne = tb-var d'auto-opti préconfigurées ; pas d'accumulateur maison. | actée, non réalisée | #14 ; `auto-opti.tb-var` disponible |
 | D-23 | Vérification et validation restent transverses : des briques assemblées par le client. | actée | REQ-VV-001 |
@@ -126,7 +127,7 @@ renvoient à `hephaistox/auto-sim`.
 | Q-06 | ~~#45 encore ouverte.~~ Fermée. | #45 |
 | Q-07 | ~~Java 22 contre 21.~~ Java 21 partout. | `.github/workflows/*.yml` |
 | Q-08 | ~~Annuaire ou fonctions (NFR-002).~~ Tranchée le 2026-12-16 : fonctions dans le moteur, annuaire seulement en bordure (D-36). | #42, #48 |
-| Q-09 | **Pilotage.** Faut-il une couche de pilotage au-dessus de `run` / `continue` (jouer, pause, pas à pas, avancer jusqu'à) dans le noyau, ou reste-t-elle dans l'interface ? Le démonstrateur π (#47) et le pas-à-pas des réplications (#39) en ont besoin. | D-20 ; #39, #47 |
+| Q-09 | ~~Pilotage.~~ Tranchée le 2026-12-16 : couche pure dans le noyau, minuterie dans l'interface (D-37). | #54 |
 | Q-10 | **Prédicats, filtres de trace, delta.** Absents du nouveau moteur. Lesquels reviennent, et quand ? (le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité) | D-24, D-25, D-27 ; #48 |
 | Q-11 | **Validation du modèle.** Plus aucune validation (Malli) : un modèle mal formé échoue à l'exécution (cause d'arrêt) ou silencieusement. Faut-il la réintroduire, et sous quelle forme ? | DD-10 ; ancien REQ-SIM-002 |
 | Q-12 | **`canvas` ou `canvas2` ?** `canvas` est réparé et utilisé par les devcards ; `canvas2` n'est requis nulle part et son interpolation de trajectoire est fausse. | #18 |
