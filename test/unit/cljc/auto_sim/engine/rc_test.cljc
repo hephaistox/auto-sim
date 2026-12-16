@@ -37,21 +37,19 @@
           (sut/seize {::sim/entity-id :entity-id-stub} 3 ::test 2 {:event :seizing} :high)))
    "Seizing an non-available resource postpones the event execution. So it is in the queue and not in the future-events")
   (is
-   (=
-    #::sim{:state {::sim/resource {::test #::sim{:capacity 3
-                                                 :consumption {:uuid #::sim{:entity-id :uuid-1
-                                                                            :consumption-quantity 2
-                                                                            :priority :high}}
-                                                 :queue []
-                                                 :renewable? true}}}
-           :future-events [#::sim{:type :a
-                                  :bucket 3
-                                  :entity-id :uuid-1}]}
-    (->
-      {}
-      (sut/define-resource nil nil ::test {::sim/capacity 3})
-      (sut/seize {::sim/entity-id :uuid-1} 3 ::test 2 #::sim{:type :a} :high)
-      (update-in [::sim/state ::sim/resource ::test ::sim/consumption] update-keys (fn [_] :uuid))))
+   (= #::sim{:state {::sim/resource {::test #::sim{:capacity 3
+                                                   :consumption {1 #::sim{:entity-id :uuid-1
+                                                                          :consumption-quantity 2
+                                                                          :priority :high}}
+                                                   :last-consumption-id 1
+                                                   :queue []
+                                                   :renewable? true}}}
+             :future-events [#::sim{:type :a
+                                    :bucket 3
+                                    :entity-id :uuid-1}]}
+      (-> {}
+          (sut/define-resource nil nil ::test {::sim/capacity 3})
+          (sut/seize {::sim/entity-id :uuid-1} 3 ::test 2 #::sim{:type :a} :high)))
    "When seizing an available resource, the state stores that consumption, and the event is scheduled now."))
 
 (deftest dispose-test
@@ -79,6 +77,7 @@
       "Disposing more than what is seized")
   (is (= #::sim{:state {::sim/resource {::test #::sim{:capacity 3
                                                       :consumption {}
+                                                      :last-consumption-id 1
                                                       :queue []
                                                       :renewable? true}}}
                 :future-events [{:event :a

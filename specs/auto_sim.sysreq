@@ -87,8 +87,6 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      autre date, l'annuler à ne pas le réinsérer."
     priority must
 
-  // ÉCART (D-49) : la date courante n'avance pas jusqu'à celle de l'événement (engine/discrete_event.cljc:run-snapshot ;
-  // test: discrete_event_test.cljc:event-stopping-criteria-test fige ce comportement). Issue : #63.
   REQ-SIM-011 "Arrêt demandé par un événement" : event-driven
     depends-on REQ-SIM-004
     source "engine/discrete_event.cljc:run-snapshot (::stopping-criteria du retour) ; test: discrete_event_test.cljc:event-stopping-criteria-test"
@@ -97,13 +95,9 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      ce critère."
     priority should
 
-  // ÉCART (déduit) : si l'événement rend à la fois un critère d'arrêt et des erreurs, les erreurs sont ignorées
-  // (engine/discrete_event.cljc:run-snapshot, le critère d'arrêt est testé avant les erreurs). Issue : #63 (N-07).
-  // ÉCART (D-49) : la date courante n'avance pas jusqu'à celle de l'événement (test: discrete_event_test.cljc:continue-test
-  // fige ce comportement). Issue : #63.
   REQ-SIM-012 "Erreur rendue par un événement" : unwanted
     depends-on REQ-SIM-004
-    source "engine/discrete_event.cljc:run-snapshot (::error-happens) ; test: discrete_event_test.cljc:continue-test, demo_entity_test.cljc:assembly-test"
+    source "engine/discrete_event.cljc:run-snapshot (::error-happens) ; décisions D-49 et N-07 réalisées par #63 ; test: discrete_event_test.cljc:continue-test, errors-with-stopping-criteria-test, demo_entity_test.cljc:assembly-test"
     :: "La documentation de l'erreur est la responsabilité du concepteur de l'événement"
     "Si une fonction d'exécution rend des erreurs, alors auto-sim doit appliquer l'état et les événements futurs rendus,
      compter l'événement comme exécuté, avancer la date courante à la sienne, et arrêter l'exécution par un document
@@ -171,12 +165,9 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      document ::iteration-stopping."
     priority must
 
-  // ÉCART : la définition d'arrêt par date est évaluée sur la date du dernier événement exécuté, donc le moteur
-  // exécute le premier événement qui dépasse la date demandée avant de s'arrêter
-  // (engine/stopping_criteria.cljc:stop-bucket-sd ; test: discrete_event_test.cljc:run-to-test, run-to 5 s'arrête en 20).
   REQ-SIM-019 "Arrêt à une date" : event-driven
     depends-on REQ-SIM-007
-    source "AC-003-01 ; décision D-13, #24 ; engine/stopping_criteria.cljc:stop-bucket ; engine/discrete_event.cljc:run-to"
+    source "AC-003-01 ; décision D-13, réalisée par #63 ; engine/stopping_criteria.cljc:stop-bucket-sd ; engine/discrete_event.cljc:run-to ; test: discrete_event_test.cljc:run-to-test, temporary-stop-test, stopping_criteria_test.cljc:stop-bucket-sd-test"
     :: "Arrêter à une date, c'est ne rien exécuter au-delà"
     "Quand l'utilisateur demande d'exécuter jusqu'à une date, auto-sim doit s'arrêter avant le premier événement dont la
      date dépasse la date demandée, par le document ::bucket-stopping."
@@ -233,12 +224,9 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      dont le type est listé."
     priority must
 
-  // ÉCART : le départage final par hash ne donne pas le même ordre en clj et en cljs (engine/event_ordering.cljc:hashes ;
-  // D-40 : numéro de séquence à la place du hash) ; les événements portant un identifiant d'entité UUID temporel (engine/entity.cljc:create-id)
-  // n'ont pas non plus le même hash d'une exécution à l'autre (déduit).
   REQ-SIM-025 "Départage identique d'une plateforme à l'autre" : ubiquitous
     depends-on REQ-SIM-005
-    source "décision D-40, #21 ; engine/event_ordering.cljc:hashes"
+    source "décision D-40, réalisée par #63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/discrete_event.cljc:number-events ; test: discrete_event_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
     :: "Le départage des simultanés ne doit pas casser la reproductibilité JVM/JS (REQ-NFR-001)"
     "auto-sim doit départager les événements simultanés de la même façon sur la JVM et en JavaScript, et d'une
      exécution à l'autre, à données et graine identiques."
@@ -826,11 +814,10 @@ requirements "Vérification et validation" scoped-to AutoSim {
 requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   prd-source "auto_sim.prd"
 
-  // ÉCARTS vers cette exigence : départage par hash différent clj/cljs (REQ-SIM-025), identifiants d'entité et de
-  // consommation en UUID temporel (engine/entity.cljc:create-id, engine/rc/resource/consumption.cljc:start, déduit),
-  // aléa non encore centralisé (REQ-GRA-002). Issues : #63, #38, #40.
+  // ÉCART vers cette exigence : aléa non encore centralisé (REQ-GRA-002). Issues : #38, #39 (D-50).
+  // Départage par séquence et identifiants par compteur réalisés par #63 (D-40).
   REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
-    source "AC-015-01, AC-015-02, AC-015-04 ; décision D-07 ; src/cljc/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; #63, #38, #40"
+    source "AC-015-01, AC-015-02, AC-015-04 ; décision D-07 ; src/cljc/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
     "auto-sim doit écrire son noyau en cljc et, à graine fixée et avec un générateur portable, rendre les mêmes résultats
      sur la JVM et en JavaScript."
     priority must

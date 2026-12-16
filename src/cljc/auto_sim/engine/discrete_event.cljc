@@ -27,6 +27,11 @@
      - `::sim/state` with the updated state
      - `::sim/stopping-criteria` if a stopping criteria is met
   
+  Each event entering the queue gets a sequence number `::sim/seq` from the counter `::sim/next-seq` of the snapshot;
+  the sorter uses it last, so simultaneous events run in the order they were queued (D-40). An executed event always
+  advances the current bucket to its own, even when it returns errors or a stopping criteria (D-49). Each `continue`
+  starts with no stopping cause; `run-to` and `run-iteration` leave no stopping criterion behind them.
+
   Specification: `specs/auto_sim.sysreq` (REQ-SIM-*), decisions in `specs/decisions.md`."
   (:require
    [auto-sim                          :as-alias sim]
@@ -36,14 +41,33 @@
 ;; Private API
 ;; ********************************************************************************
 
+(defn number-events
+  "Gives a sequence number `::sim/seq` to the `events` entering the queue (decision D-40).
+
+  An event keeps its number if it is identical to the event of that number in `previous-by-seq`, the queue given to
+  the execution; any other event (new, changed or rescheduled) gets the next number, in the order of `events`.
+
+  Returns `[numbered-events next-seq]`."
+  [events previous-by-seq next-seq]
+  (reduce (fn [[acc next-seq] event]
+            (let [n (::sim/seq event)]
+              (if (and (some? n) (= event (get previous-by-seq n)))
+                [(conj acc event) next-seq]
+                [(conj acc (assoc event ::sim/seq next-seq)) (inc next-seq)])))
+          [[] next-seq]
+          events))
+
+(defn- by-seq [events] (into {} (map (juxt ::sim/seq identity)) events))
+
 (defn run-snapshot
   [model sorter stopping-definition event-registry]
-  (let [{::sim/keys [bucket future-events iteration state past-events]} model]
+  (let [{::sim/keys [bucket future-events iteration state past-events next-seq]} model]
     (loop [future-events (sorter future-events)
            bucket bucket
            iteration-offset 0
            state state
-           past-events past-events]
+           past-events past-events
+           next-seq next-seq]
       (let [[current-event & rfuture-events] future-events
             on-previous-model (fn [stopping-criteria]
                                 (-> model
@@ -51,7 +75,8 @@
                                            ::sim/state state
                                            ::sim/iteration (+ iteration-offset iteration)
                                            ::sim/past-events past-events
-                                           ::sim/future-events future-events)
+                                           ::sim/future-events future-events
+                                           ::sim/next-seq next-seq)
                                     (update ::sim/stopping-criteria concat stopping-criteria)))
             on-next-event (fn [stopping-criteria]
                             (assoc (on-previous-model stopping-criteria)
@@ -91,52 +116,71 @@
                         current-event]
                        :current-bucket bucket
                        :event-bucket event-bucket}])
-              :else (let [iteration-offset (inc iteration-offset)
-                          event-return
-                          (try (event-execution #::sim{:state state
-                                                       :future-events rfuture-events}
-                                                current-event
-                                                event-bucket)
-                               (catch #?(:clj Exception
-                                         :cljs :default)
-                                 e
-                                 (on-next-event
+              :else
+              (let [iteration-offset (inc iteration-offset)
+                    rfuture-events (vec rfuture-events)
+                    event-return
+                    (try (event-execution #::sim{:state state
+                                                 :future-events rfuture-events}
+                                          current-event
+                                          event-bucket)
+                         (catch #?(:clj Exception
+                                   :cljs :default)
+                           e
+                           #::sim{:state state
+                                  :future-events rfuture-events
+                                  :stopping-criteria
                                   [#::sim{:id ::sim/failed-event-execution
                                           :doc ["Internal error - failed execution of event"]
                                           :current-event current-event
-                                          :exception e}])))
-                          {new-future-events ::sim/future-events
-                           new-state ::sim/state
-                           new-stopping-criteria ::sim/stopping-criteria
-                           new-errors ::sim/errors}
-                          event-return
-                          new-model-fn (fn [errors]
-                                         (-> (on-next-event (cond-> new-stopping-criteria
-                                                              errors (concat errors)))
-                                             (assoc ::sim/state new-state
-                                                    ::sim/iteration (+ iteration-offset iteration)
-                                                    ::sim/future-events new-future-events)))]
-                      (cond
-                        new-stopping-criteria (new-model-fn nil)
-                        new-errors
-                        (-> [#::sim{:id ::sim/error-happens
-                                    :doc ["Errors has been documented during event execution: %s"
+                                          :exception e}]}))
+                    {new-future-events ::sim/future-events
+                     new-state ::sim/state
+                     new-stopping-criteria ::sim/stopping-criteria
+                     new-errors ::sim/errors}
+                    event-return
+                    [new-future-events next-seq]
+                    (number-events new-future-events (by-seq rfuture-events) next-seq)
+                    stop (fn [stopping-criteria]
+                           ;; D-49: an executed event always advances the current bucket
+                           (-> model
+                               (assoc ::sim/bucket event-bucket
+                                      ::sim/state new-state
+                                      ::sim/iteration (+ iteration-offset iteration)
+                                      ::sim/past-events (conj past-events current-event)
+                                      ::sim/future-events (sorter new-future-events)
+                                      ::sim/next-seq next-seq)
+                               (update ::sim/stopping-criteria concat stopping-criteria)))
+                    errors-doc (when new-errors
+                                 [#::sim{:id ::sim/error-happens
+                                         :doc
+                                         ["Errors has been documented during event execution: %s"
                                           new-errors]
-                                    :current-event current-event
-                                    :errors new-errors}]
-                            new-model-fn)
-                        :else (recur (sorter new-future-events)
-                                     event-bucket
-                                     iteration-offset
-                                     new-state
-                                     (conj past-events current-event)))))))))))
+                                         :current-event current-event
+                                         :errors new-errors}])]
+                (if (or new-stopping-criteria new-errors)
+                  ;; N-07: errors are kept along with the stopping criteria
+                  (stop (concat new-stopping-criteria errors-doc))
+                  (recur (sorter new-future-events)
+                         event-bucket
+                         iteration-offset
+                         new-state
+                         (conj past-events current-event)
+                         next-seq))))))))))
 
 (defn- continue*
-  "Prepare run-snapshot execution."
+  "Prepare run-snapshot execution: the stopping causes of a previous run are cleared, events without a sequence
+  number get one."
   [model]
   (let [{::sim/keys [event-registry sorter stopping-definition]} model
+        [future-events next-seq] (number-events (::sim/future-events model)
+                                                (by-seq (::sim/future-events model))
+                                                (or (::sim/next-seq model) 1))
         model (-> model
-                  (update ::sim/iteration (fnil identity 0)))]
+                  (update ::sim/iteration (fnil identity 0))
+                  (assoc ::sim/stopping-criteria []
+                         ::sim/future-events future-events
+                         ::sim/next-seq next-seq))]
     (cond
       (not (fn? sorter)) (-> model
                              (update ::sim/stopping-criteria
@@ -205,21 +249,29 @@
     (nil? past-events) (assoc ::sim/past-events [])
     :else continue))
 
+(defn- with-temporary-stop
+  "Continues `model` with the stopping definition added by `add-stop`, then gives back its own stopping definition:
+  the temporary criterion is not left in the returned snapshot (N-08)."
+  [model add-stop]
+  (let [stopping-definition (::sim/stopping-definition model)]
+    (cond-> (-> model
+                add-stop
+                continue)
+      (nil? stopping-definition) (dissoc ::sim/stopping-definition)
+      (some? stopping-definition) (assoc ::sim/stopping-definition stopping-definition))))
+
 (defn run-to
-  "Run until time bucket `bucket`.
+  "Runs until bucket `bucket`: every event dated up to `bucket` is executed, none after (D-13). The stopping
+  criterion is temporary, it is not left in the returned snapshot.
 
   See [[continue]] for more informations on `model`."
   [model bucket]
-  (-> model
-      (sim-sc/stop-bucket bucket)
-      continue))
+  (with-temporary-stop model #(sim-sc/stop-bucket % bucket)))
 
 (defn run-iteration
-  "Run until iteration `iteration`"
+  "Runs until iteration `iteration`. The stopping criterion is temporary, it is not left in the returned snapshot."
   [model iteration]
-  (-> model
-      (sim-sc/stop-iteration iteration)
-      continue))
+  (with-temporary-stop model #(sim-sc/stop-iteration % iteration)))
 
 (defn clear-stopping-criteria
   "To start with a clean model."

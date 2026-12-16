@@ -14,16 +14,22 @@
       (update ::sim-engine/stopping-definition (fnil conj []) f)))
 
 (defn stop-bucket-sd
+  "Stops before the first event dated after `stopping-bucket` (D-13): the next event, head of the sorted future
+  events, is looked at, so every event dated up to `stopping-bucket` is executed and none after."
   [stopping-bucket]
   (fn [snapshot]
-    (let [{snapshot-bucket ::sim-engine/bucket} snapshot]
-      (when (or (nil? snapshot-bucket) (nil? stopping-bucket) (>= snapshot-bucket stopping-bucket))
-        #::sim-engine{:doc (if (= stopping-bucket snapshot-bucket)
-                             ["Stops at bucket %d as required" stopping-bucket]
-                             ["Stops at bucket %d (requiring %d)" snapshot-bucket stopping-bucket])
+    (let [{snapshot-bucket ::sim-engine/bucket
+           future-events ::sim-engine/future-events}
+          snapshot
+          next-bucket (::sim-engine/bucket (first future-events))]
+      (when (or (nil? stopping-bucket) (and (some? next-bucket) (> next-bucket stopping-bucket)))
+        #::sim-engine{:doc ["Stops before bucket %d, as bucket %d is required"
+                            next-bucket
+                            stopping-bucket]
                       :id ::sim-engine/bucket-stopping
                       :context {:stopping-bucket stopping-bucket
-                                :snapshot-bucket snapshot-bucket}}))))
+                                :snapshot-bucket snapshot-bucket
+                                :next-bucket next-bucket}}))))
 
 (defn stop-iteration-sd
   [iteration]
@@ -64,7 +70,7 @@
       (add-to-stopping-definition (stop-now-sd))))
 
 (defn stop-bucket
-  "Stops when the the `stopping-bucket` is reached, or after."
+  "Stops before the first event dated after `stopping-bucket`."
   [model stopping-bucket]
   (-> model
       (add-to-stopping-definition (stop-bucket-sd stopping-bucket))))

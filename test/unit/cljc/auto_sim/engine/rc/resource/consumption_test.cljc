@@ -18,21 +18,22 @@
          (sut/start nil {::sim/entity-id :entity-uuuid} nil :a))
       "A wrong consumption quantity is documented as an error")
   (is
-   (= {:consumption-uuid :uuid-stub
-       :resource #::sim{:consumption {:uuid-stub #::sim{:entity-id :entity-uuid
-                                                        :priority :a
-                                                        :consumption-quantity 1}}}}
-      (let [{:keys [consumption-uuid resource]} (sut/start {}
-                                                           #::sim{:a :b
-                                                                  :entity-id :entity-uuid}
-                                                           1
-                                                           :a)]
-        {:consumption-uuid :uuid-stub
-         :resource (update resource
-                           ::sim/consumption
-                           update-keys
-                           (fn [k] (if (= k consumption-uuid) :uuid-stub k)))}))
-   "The consumption stores `entity-id` and `consumption-quantity` under the generated `consumption-uuid`"))
+   (= {:consumption-uuid 1
+       :resource #::sim{:last-consumption-id 1
+                        :consumption {1 #::sim{:entity-id :entity-uuid
+                                               :priority :a
+                                               :consumption-quantity 1}}}}
+      (sut/start {}
+                 #::sim{:a :b
+                        :entity-id :entity-uuid}
+                 1
+                 :a))
+   "The consumption stores `entity-id` and `consumption-quantity` under the next id of the counter of the resource (D-40)")
+  (is (= [1 2]
+         (let [{:keys [resource]} (sut/start {} #::sim{:entity-id :e1} 1 :a)]
+           [(get resource ::sim/last-consumption-id)
+            (:consumption-uuid (sut/start resource #::sim{:entity-id :e2} 1 :a))]))
+      "Consumption ids follow the counter of the resource"))
 
 (deftest ended-test
   (is (= {:resource #::sim{:consumption {}}}
