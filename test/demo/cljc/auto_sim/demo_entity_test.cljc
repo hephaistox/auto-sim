@@ -2,8 +2,8 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-opti.proba-dist           :as opt-dstb]
    [auto-sim                       :as-alias sim]
+   [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]))
 
@@ -35,11 +35,11 @@
                          keys
                          count
                          (/ 1.))
-        route-prob-distribution (opt-dstb/distribution
+        route-prob-distribution (sim-alea/distribution
                                  #:auto-opti{:dstb-name :categorical
-                                             :seed seed
                                              :category-probabilities
-                                             (update-vals routes (constantly route-proba))})]
+                                             (update-vals routes (constantly route-proba))}
+                                 (sim-alea/prng seed))]
     (->
       model-data
       (assoc ::sim/future-events [#::sim{:type :init
@@ -56,7 +56,7 @@
                           :else (update-in [::sim/state ::nb] (fnil inc 0))
                           :else (update ::sim/future-events
                                         (fnil conj [])
-                                        (let [route-kw (opt-dstb/draw route-prob-distribution)
+                                        (let [route-kw (sim-alea/draw route-prob-distribution)
                                               route (get routes route-kw)]
                                           {::sim/bucket bucket
                                            ::route-kw route-kw

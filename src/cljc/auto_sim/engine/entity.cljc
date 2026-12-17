@@ -5,7 +5,8 @@
   so ids are the same from one execution to the other and on every platform (decision D-40)."
   (:refer-clojure :exclude [update])
   (:require
-   [auto-sim :as-alias sim]))
+   [auto-core.error :as auto-error]
+   [auto-sim        :as-alias sim]))
 
 ;; ********************************************************************************
 ;; Internals
@@ -98,46 +99,44 @@
   - `::sim/updating-a-not-created-entity` - the `event`'s entity does not exist already"
   [state event bucket f & args]
   (let [{::sim/keys [entity-id]} event]
-    (try
-      (update-in
-       state
-       [::sim/entity entity-id]
-       (fn [old-entity]
-         (let [updated-entity (-> old-entity
-                                  (assoc ::sim/living bucket)
-                                  (clojure.core/update ::sim/entity-state (partial apply f) args))]
-           (cond
-             (::sim/disposed old-entity)
-             (clojure.core/update
-              updated-entity
-              ::sim/errors
-              (fnil conj [])
-              (update-error entity-id old-entity f args bucket ::sim/updating-a-disposed-entity))
-             (not (::sim/created old-entity))
-             (-> updated-entity
-                 (assoc ::sim/created bucket)
-                 (clojure.core/update ::sim/errors
-                                      (fnil conj [])
-                                      (update-error entity-id
-                                                    old-entity
-                                                    f
-                                                    args
-                                                    bucket
-                                                    ::sim/updating-a-not-created-entity)))
-             :else updated-entity))))
-      (catch #?(:clj Exception
-                :cljs :default)
-        e
-        (-> state
-            (update-in [::sim/entity entity-id ::sim/errors]
-                       (fnil conj [])
-                       #::sim{:args args
-                              :bucket bucket
-                              :entity-id entity-id
-                              :exception e
-                              :function f
-                              :old-entity (get-in state [::sim/entity entity-id])
-                              :why ::sim/exception-during-update}))))))
+    (auto-error/try-all
+     (update-in
+      state
+      [::sim/entity entity-id]
+      (fn [old-entity]
+        (let [updated-entity (-> old-entity
+                                 (assoc ::sim/living bucket)
+                                 (clojure.core/update ::sim/entity-state (partial apply f) args))]
+          (cond
+            (::sim/disposed old-entity)
+            (clojure.core/update
+             updated-entity
+             ::sim/errors
+             (fnil conj [])
+             (update-error entity-id old-entity f args bucket ::sim/updating-a-disposed-entity))
+            (not (::sim/created old-entity))
+            (-> updated-entity
+                (assoc ::sim/created bucket)
+                (clojure.core/update ::sim/errors
+                                     (fnil conj [])
+                                     (update-error entity-id
+                                                   old-entity
+                                                   f
+                                                   args
+                                                   bucket
+                                                   ::sim/updating-a-not-created-entity)))
+            :else updated-entity))))
+     (fn [e]
+       (-> state
+           (update-in [::sim/entity entity-id ::sim/errors]
+                      (fnil conj [])
+                      #::sim{:args args
+                             :bucket bucket
+                             :entity-id entity-id
+                             :exception e
+                             :function f
+                             :old-entity (get-in state [::sim/entity entity-id])
+                             :why ::sim/exception-during-update}))))))
 
 (defn state
   "Returns the `state` value of the entity called `entity-id`."

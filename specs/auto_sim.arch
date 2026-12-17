@@ -39,8 +39,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
 
   // source: README.org, test/demo/cljc/auto_sim/*.cljc (modèles assemblés à la main)
   person Developpeur :: "Développeur d'un projet Automaton : modélise une simulation (événements, ressources, gammes) au REPL ou dans son code, et assemble une interface"
-  // source: auto_sim.sysreq REQ-UI-014, decisions.md D-34 (#47) — à construire
-  person Visiteur :: "Visiteur de la landing qui lancera le démonstrateur Monte-Carlo (estimation de pi) — à construire (#47)"
+  // source: auto_sim.sysreq REQ-UI-014, decisions.md D-34 (#47)
+  person Visiteur :: "Visiteur de la landing qui lancera le démonstrateur Monte-Carlo (estimation de pi) ; intégration à la landing par landing#269"
 
   // Code d'assemblage du développeur : il fournit le modèle et les exécutions d'événements que le moteur appelle,
   // et appelle les fonctions de la bibliothèque depuis ces exécutions.
@@ -61,9 +61,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     consumes GraphiquesDeSimulation
   }
 
-  // source: deps.edn (:deps com.github.hephaistox/auto-core, git 4daad858)
-  externalSystem AutoCore :: "auto-core : identifiants uuid, structures de données (priority-map)" {
-    provides IdentifiantsUuid
+  // source: deps.edn (:deps com.github.hephaistox/auto-core)
+  externalSystem AutoCore :: "auto-core : code portable (erreurs, positions dans une séquence, D-52), structures de données (priority-map)" {
+    provides CodePortable
     provides FileDePriorite
   }
 
@@ -290,7 +290,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // SPI du domaine (module MoteurAEvenementsDiscrets) : aujourd'hui fourni directement par auto-opti.proba-dist,
-    // sans façade ; la façade auto-sim.alea, seul point de require d'auto-opti, est à construire (#38, D-02).
+    // par la façade auto-sim.alea, seul point d'accès à l'aléa d'auto-opti (#38, D-02) ; les maths portables viennent d'auto-opti.maths (D-52).
     // source: src/cljc/auto_sim/production/routings.cljc (opt-dstb/distribution, opt-dstb/resolve), test/demo/cljc/auto_sim/*.cljc (opt-dstb/draw, opt-prng/prng)
     interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible" satisfies [REQ-GRA-002] realizes interface AleaEtLois {
       distribution(1: required MapLibre parametres) returns LoiDeProbabilite :: "[auto-opti.proba-dist/distribution]"
@@ -299,15 +299,17 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       prng(1: required MapLibre parametres) returns MapLibre :: "Générateur à graine [auto-opti.prng/prng], utilisé par les démos et tests"
     }
 
-    // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths :refer [ceil])
-    interface MathsAutoOpti :: "auto-opti.maths : fonctions numériques portables" {
+    // source: src/cljc/auto_sim/ui/time_picker.cljc, replications.cljc, demo/montecarlo.cljc (require auto-opti.maths ; D-52)
+    interface MathsAutoOpti :: "auto-opti.maths : fonctions numériques portables ; auto-sim n'écrit aucune différence de plateforme (D-52)" {
       safe ceil(1: required double x) returns long :: "[auto-opti.maths/ceil]"
+      safe sqrt(1: required double x) returns double :: "[auto-opti.maths/sqrt]"
     }
 
-    // source: src/cljc/auto_sim/engine/entity.cljc:create-id, rc/resource/consumption.cljc:start
-    interface IdentifiantsUuid :: "auto-core.uuid : identifiants d'entités et de consommations" {
-      // NOTE: uuid temporel, donc non reproductible d'une exécution à l'autre (écart à REQ-NFR-001, déduit)
-      timeBasedUuid() returns uuid :: "[auto-core.uuid/time-based-uuid]"
+    // source: engine/discrete_event.cljc, entity.cljc (try-all), event_ordering.cljc, rc/resource/consumption.cljc (idx-of) ; D-52
+    // Les identifiants d'entités et de consommations sont des compteurs depuis #63 : auto-core.uuid n'est plus utilisé.
+    interface CodePortable :: "auto-core : ce qui diffère d'une plateforme à l'autre, pour que le noyau n'en contienne rien (D-52)" {
+      tryAll(1: required ValeurEdn expression, 2: required ValeurEdn gestionnaire) returns ValeurEdn :: "[auto-core.error/try-all]"
+      safe idxOf(1: required list<ValeurEdn> sequence, 2: required ValeurEdn valeur) returns long :: "[auto-core.data.sequence/idx-of]"
     }
 
     // source: stack-binding.yaml (libraries.autoCore : auto-core.data.priority-map disponible pour #8) — aucun appel
@@ -348,7 +350,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004, REQ-CTL-005 — aucun code
-    interface LancerDesReplications :: "Définir une étude répliquée : une réplication par graine tant que la règle d'arrêt du client le demande ; agrégation — à construire" meta { aConstruire = true issue = "#39" } satisfies [REQ-CTL-004, REQ-CTL-005] {
+    interface LancerDesReplications :: "Définir une étude répliquée : une réplication par graine tant que la règle d'arrêt du client le demande ; agrégation [auto-sim.replications/run, model, convergence]" satisfies [REQ-CTL-004, REQ-CTL-005] {
       streaming replicate(1: required Replication replication) returns MapLibre :: "Séquence paresseuse de résultats par graine (D-21)"
     }
 
@@ -411,9 +413,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, decisions.md D-34 — aucun code
-    // À CONSTRUIRE (#47) : contrat à définir avec l'issue ; cadre fixé par D-34 (commande dédiée, serveur de dev local)
+    // source: src/cljs/auto_sim/demo/montecarlo_ui.cljs (init remplit l'élément d'id demo-montecarlo ; D-34, #47)
     // et D-38 (jar de ressources sur GitHub Packages pour la landing).
-    interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer les réplications, afficher résultat et convergence — à construire (#47)" meta { aConstruire = true issue = "#47" } satisfies [REQ-UI-013, REQ-UI-014] {
+    interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer les réplications, afficher résultat et convergence ; bundle public/demos/montecarlo/js/montecarlo.js, élément d'id demo-montecarlo" satisfies [REQ-UI-013, REQ-UI-014] {
     }
 
     // source: avant 0a31163, ui/speed.cljc et control_bar.cljs (auto-web.page.builder/merge-opts) ; plus requis aujourd'hui
@@ -438,18 +440,20 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: deps.edn (:paths ["src/cljc" "resources"]), src/cljc/auto_sim/{engine,production}/**, src/cljc/auto_sim/production/routings.cljc
-    container NoyauPortable :: "Noyau portable : moteur à événements discrets, entités, ressources, production et gammes ; fonctions pures sur des maps :auto-sim/*, sans aucune dépendance de rendu (engine/ et production/ ne requièrent que auto-core.uuid)" technology "Clojure/ClojureScript (.cljc), bibliothèque deps.edn consommée par :git/sha" satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-003, REQ-NFR-007, REQ-RND-004, REQ-VV-001] {
+    container NoyauPortable :: "Noyau portable : moteur à événements discrets, entités, ressources, production et gammes ; fonctions pures sur des maps :auto-sim/*, sans aucune dépendance de rendu (engine/ et production/ ne requièrent qu'auto-core, pour le code portable)" technology "Clojure/ClojureScript (.cljc), bibliothèque deps.edn consommée par :git/sha" satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-003, REQ-NFR-007, REQ-RND-004, REQ-VV-001] {
 
       // source: src/cljc/auto_sim/engine/discrete_event.cljc
-      component MoteurAEvenementsDiscrets :: "Ordonnanceur : trie les événements futurs avec ::sim/sorter, évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events)" satisfies [REQ-SIM-001, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
+      component MoteurAEvenementsDiscrets :: "Ordonnanceur : trie les événements futurs avec ::sim/sorter, évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events) ; pilotage pur pas à pas (auto-sim.engine.pilot, #54)" satisfies [REQ-CTL-006, REQ-SIM-001, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
         provides FaireTournerLaSimulation
         requires ExecutionDUnEvenement
         requires DefinirLArret
+        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/engine/event_ordering.cljc
       component OrdreDesEvenements :: "Comparateurs fournis (champ, type, hash) et leur composition en trieur ; le trieur est rangé par le client dans ::sim/sorter, le moteur ne requiert pas ce namespace" satisfies [REQ-SIM-005, REQ-SIM-023, REQ-SIM-024, REQ-SIM-025] realizes module OrdreDesEvenements {
         provides OrdonnerLesEvenements
+        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
@@ -465,14 +469,14 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       // source: src/cljc/auto_sim/engine/entity.cljc
       component Entites :: "Entités à cycle de vie daté sous ::sim/entity, erreurs par entité sans arrêt, planification d'événements pour une entité, source temporisée et puits" satisfies [REQ-ENT-001, REQ-ENT-003, REQ-ENT-004, REQ-ENT-005, REQ-ENT-011, REQ-ENT-013, REQ-ENT-014] realizes module Entites {
         provides FaireVivreLesEntites
-        requires IdentifiantsUuid
+        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/engine/rc.cljc, rc/resource.cljc, rc/resource/{queue,consumption}.cljc, rc/{preemption,unqueueing}_policy.cljc
       component RessourcesEtConsommateurs :: "Ressources de capacité limitée sous ::sim/resource : saisie, file d'attente, libération, changement de capacité ; politiques FIFO/LIFO et sans préemption passées en fonctions ; consommations identifiées par uuid" satisfies [REQ-RC-001, REQ-RC-002, REQ-RC-007, REQ-RC-008, REQ-RC-011, REQ-RC-014] realizes module RessourcesEtConsommateurs {
         provides PartagerLesRessources
         requires FaireVivreLesEntites
-        requires IdentifiantsUuid
+        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/production/route.cljc, production/machine.cljc (hors de engine/, dépend de lui, #16)
@@ -488,12 +492,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: decisions.md D-02 (#38), auto_sim.sysreq REQ-GRA-002 — aucun code
-      component FacadeAlea :: "Façade auto-sim.alea : seul point de require d'auto-opti pour l'aléa et les lois — à construire (#38)" meta { aConstruire = true issue = "#38" } satisfies [REQ-GRA-002] realizes module MoteurAEvenementsDiscrets {
+      component FacadeAlea :: "Façade auto-sim.alea : seul point d'accès à auto-opti pour l'aléa, les lois et les graines de réplication (#38)" satisfies [REQ-GRA-002] realizes module MoteurAEvenementsDiscrets {
         requires AleaEtLois
       }
 
       // source: decisions.md D-21 (#39, #40), auto_sim.sysreq REQ-CTL-004, REQ-CTL-005, REQ-GRA-001 — aucun code
-      component Replications :: "Réplications : une par graine (graines par adresse d'auto-opti), exécution confiée au port d'exécution d'auto-opti, arrêt libre, agrégation — à construire (#39, #40)" meta { aConstruire = true issue = "#39 #40" } satisfies [REQ-CTL-004, REQ-CTL-005, REQ-GRA-001] realizes module Replications {
+      component Replications :: "Réplications : une par graine tirée d'une graine maîtresse (D-50 ; par adresse après R1, #40), boucle locale en R1 (port d'exécution d'auto-opti ensuite, #39), arrêt libre, agrégation, pilotables comme une simulation" satisfies [REQ-CTL-004, REQ-CTL-005, REQ-GRA-001] realizes module Replications {
         provides LancerDesReplications
         requires FaireTournerLaSimulation
         requires MoteurDExecution
@@ -547,7 +551,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: decisions.md D-34, auto_sim.sysreq REQ-UI-014 (#47) — aucun code
-      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; résultat et convergence — à construire (#47)" meta { aConstruire = true issue = "#47" } satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
+      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; un composant React (reagent), SVG ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
         requires LancerDesReplications
         requires GraphiquesDeSimulation
@@ -606,16 +610,17 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Production.FaireVivreLesEntites -> Entites.FaireVivreLesEntites over "Appel de fonction" sync
 
     // Vers auto-core et auto-opti (requires directs, sans façade).
-    // source: src/cljc/auto_sim/engine/entity.cljc:create-id
-    connect Entites.IdentifiantsUuid -> AutoCore.IdentifiantsUuid over "Appel de fonction" sync
-    // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc:start
-    connect RessourcesEtConsommateurs.IdentifiantsUuid -> AutoCore.IdentifiantsUuid over "Appel de fonction" sync
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc, entity.cljc (try-all), event_ordering.cljc, consumption.cljc (idx-of)
+    connect MoteurAEvenementsDiscrets.CodePortable -> AutoCore.CodePortable over "Macro" sync
+    connect OrdreDesEvenements.CodePortable -> AutoCore.CodePortable over "Appel de fonction" sync
+    connect Entites.CodePortable -> AutoCore.CodePortable over "Macro" sync
+    connect RessourcesEtConsommateurs.CodePortable -> AutoCore.CodePortable over "Appel de fonction" sync
     // source: src/cljc/auto_sim/production/routings.cljc (require auto-opti.proba-dist)
     connect Gammes.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "require direct d'auto-opti.proba-dist, sans façade (écart à D-02)"
-    // source: decisions.md D-02 (#38) — à construire
-    connect FacadeAlea.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "à construire (#38)"
+    // source: decisions.md D-02 (#38), src/cljc/auto_sim/alea.cljc
+    connect FacadeAlea.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "#38"
     // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004, REQ-GRA-001 — à construire
-    connect Replications.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "à construire (#39)"
+    connect Replications.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "#39 (replications/model)"
     connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti REQ-EXE-002)"
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "à construire (#40)"
     // source: decisions.md D-22 — à construire
@@ -628,12 +633,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Canevas.StockageLocal -> AutoWeb.StockageLocal over "Événements re-frame" async :: "effet et co-effet re-frame"
     // source: src/cljs/auto_sim/charts.cljs (js/Chart.)
     connect Graphiques.GraphiquesChartJs -> ChartJs.GraphiquesChartJs over "Global JavaScript (js/Chart)" sync
-    // source: decisions.md D-34 (#47) — à construire
-    connect DemonstrateurMonteCarlo.LancerDesReplications -> Replications.LancerDesReplications over "Appel de fonction" streaming :: "à construire (#47, #39)"
-    connect DemonstrateurMonteCarlo.GraphiquesDeSimulation -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync :: "à construire (#47)"
+    // source: decisions.md D-34 (#47)
+    connect DemonstrateurMonteCarlo.LancerDesReplications -> Replications.LancerDesReplications over "Appel de fonction" streaming :: "#47, #39 (pilotées pas à pas, #54)"
+    connect DemonstrateurMonteCarlo.GraphiquesDeSimulation -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync :: "pas en v1 : le graphique de convergence est en SVG dans le composant ; à extraire vers les composants partagés (#47)"
     // source: auto_sim.sysreq REQ-UI-014, decisions.md D-28 — à construire
-    connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "à construire (#47)"
-    connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "à construire (#47)"
+    connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "landing#269"
+    connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "webjar livré par #47 ; service côté landing#269"
     // source: src/cljs/auto_sim/control_bar.cljs, canvas.cljs (dispatch / subscribe depuis le code de l'application)
     connect CodeDAssemblage -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
     connect CodeDAssemblage -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async

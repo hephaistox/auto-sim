@@ -1,18 +1,15 @@
 (ns auto-sim.production.routings-test
   (:require
    [auto-opti                    :as-alias opti]
-   [auto-opti.prng               :as opt-prng]
    [auto-sim                     :as-alias sim]
+   [auto-sim.alea                :as sim-alea]
    [auto-sim.production.routings :as sut]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
 (def seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265")
 
-(defn- prng
-  []
-  (opt-prng/prng #::opti{:prng-name :xoroshiro128
-                         :seed seed}))
+(defn- prng [] (sim-alea/prng seed))
 
 (def routes
   {:blue {:probability 0.3

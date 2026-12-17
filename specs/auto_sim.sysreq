@@ -603,24 +603,24 @@ requirements "Réplications et aléa" scoped-to Replications {
   // NOTE (D-21 précisée, 2026-12-16) : en R1, faute de port d'exécution codé chez auto-opti, les réplications
   // tournent par une boucle séquentielle locale derrière la même interface ; la délégation vient ensuite.
   REQ-CTL-004 "Réplications déléguées à auto-opti" : event-driven
-    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; décision D-21 ; #39 ; auto-opti REQ-EXE-002"
+    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; décision D-21 ; #39 ; auto-opti REQ-EXE-002 ; replications.cljc:results, run, model ; test: replications_test.cljc:run-test, model-test"
     :: "Séquence paresseuse de graines, exécution déléguée, arrêt libre"
-    "À construire (#39) — Quand un assembleur fournit une séquence paresseuse de graines et une règle d'arrêt, auto-sim
+    "Partiel (#39 : boucle séquentielle locale réalisée en R1, délégation à auto-opti à venir) — Quand un assembleur fournit une séquence paresseuse de graines et une règle d'arrêt, auto-sim
      doit définir une réplication par graine et en confier l'exécution au port d'exécution d'auto-opti, en consommant
      des graines tant que la règle, évaluée sur les résultats déjà obtenus, n'est pas remplie."
     priority must
 
   REQ-CTL-005 "Agrégation des réplications" : event-driven
     depends-on REQ-CTL-004
-    source "AC-010-03 ; #39"
-    "À construire (#39) — Quand des réplications ont rendu leurs résultats, auto-sim doit rendre le résultat par graine,
+    source "AC-010-03 ; #39 ; replications.cljc:convergence, aggregate ; test: replications_test.cljc:aggregate-test"
+    "Quand des réplications ont rendu leurs résultats, auto-sim doit rendre le résultat par graine,
      leur distribution (moyenne, dispersion, intervalle de confiance) et leur série de convergence."
     priority should
 
   REQ-CTL-006 "Pilotage pas à pas" : event-driven
-    source "décision D-37 ; #54 ; besoin de #39 et #47"
-    :: "Fonctions pures snapshot -> snapshot ; la minuterie reste dans l'interface"
-    "À construire (#54) — Quand l'appelant demande un pas, une avance jusqu'à une date ou une itération, ou un retour à
+    source "décision D-37 ; #54 ; engine/pilot.cljc ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test ; utilisé par demo/montecarlo_ui.cljs"
+    :: "Fonctions pures pilote -> pilote sur un historique borné de snapshots ; la minuterie reste dans l'interface"
+    "Quand l'appelant demande un pas, une avance jusqu'à une date ou une itération, ou un retour à
      un pas antérieur, auto-sim doit rendre le snapshot correspondant par une fonction pure, sans laisser de critère
      d'arrêt temporaire dans le modèle."
     priority must
@@ -634,12 +634,11 @@ requirements "Réplications et aléa" scoped-to Replications {
      (expérience, scénario, réplication), pour qu'une réplication soit entièrement répétable."
     priority must
 
-  // État actuel : le noyau ne tire aucun aléa ; les démos appellent auto-opti.proba-dist et auto-opti.prng directement
-  // (demo_resource.cljc, demo_machine_route.cljc, demo_entity_test.cljc) et three_machines_infinite_stock.cljc tire
-  // par rand-nth, hors graine.
+  // NOTE (#38, 2026-12-17) : auto-sim.alea est le seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist ; src et test) ; les maths portables viennent d'auto-opti.maths (D-52) ; il rend aussi
+  // les graines de réplication tirées d'une graine maîtresse (D-50).
   REQ-GRA-002 "Façade d'aléa vers auto-opti" : ubiquitous
-    source "AC-015-01, AC-015-03 ; décision D-02 ; #38"
-    "À construire (#38) — auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les
+    source "AC-015-01, AC-015-03 ; décision D-02, D-45 ; #38 ; alea.cljc ; test: alea_test.cljc (dont replication-seeds-portable-test)"
+    "auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les
      lois d'auto-opti, sans recoder l'aléa ni utiliser l'aléa natif de la plateforme."
     priority must
 }
@@ -778,8 +777,8 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-014 "Démonstrateur Monte-Carlo" : event-driven
     depends-on REQ-CTL-004, REQ-CTL-005
-    source "US-016, AC-016-01, AC-016-02, AC-016-03 ; #47"
-"À construire (#47) — Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
+    source "US-016, AC-016-01, AC-016-02, AC-016-03 ; #47 ; demo/montecarlo.cljc, demo/montecarlo_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: montecarlo_test.cljc, montecarlo_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
+"Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
      dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter les réplications
      et afficher les tirages, l'estimation courante et la courbe de convergence. L'intégration dans une page de la
      landing (jar de ressources publié sur GitHub Packages, servi depuis le classpath de la landing, D-38) vient
@@ -810,7 +809,7 @@ requirements "Vérification et validation" scoped-to AutoSim {
 requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   prd-source "auto_sim.prd"
 
-  // ÉCART vers cette exigence : aléa non encore centralisé (REQ-GRA-002). Issues : #38, #39 (D-50).
+  // Aléa centralisé par auto-sim.alea (#38) ; graines de réplication identiques JVM/JS testées (D-50).
   // Départage par séquence et identifiants par compteur réalisés par #63 (D-40).
   REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
     source "AC-015-01, AC-015-02, AC-015-04 ; décision D-07 ; src/cljc/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
@@ -827,7 +826,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority should
 
   // NOTE : ui/speed.cljc et ui/time_picker.cljc sont du rendu (hiccup, auto-web) rangé dans src/cljc ; le moteur
-  // (engine/**, production/**) ne requiert que auto-core.uuid.
+  // (engine/**, production/**) ne requiert qu'auto-core, pour le code portable (D-52).
   REQ-NFR-003 "Noyau indépendant du rendu" : ubiquitous
     source "décision D-05 ; requires de engine/** et production/** ; vérifié par revue le 2026-12-16 (#28) : aucun require de rendu (auto-web, reagent, ui, js)"
     "auto-sim ne doit faire dépendre son noyau (moteur, entités, ressources, production, gammes) d'aucune technologie de

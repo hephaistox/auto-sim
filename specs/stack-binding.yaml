@@ -17,7 +17,7 @@ conventions:
     unitaires: test/unit/cljc     # alias :test-clj (regex .*-test.*), build shadow :ltest (-test$)
     demos: test/demo/cljc         # alias :test-demo (toutes les namespaces) ; hors du jar
   namespaces:                     # composant de l'architecture → espaces de noms
-    MoteurAEvenementsDiscrets: "auto-sim.engine.discrete-event (initial-snapshot, continue, run, run-to, run-iteration)"
+    MoteurAEvenementsDiscrets: "auto-sim.engine.discrete-event (initial-snapshot, continue, run, run-to, run-iteration) ; auto-sim.engine.pilot (pilotage pur, #54)"
     OrdreDesEvenements: auto-sim.engine.event-ordering
     CriteresDArret: auto-sim.engine.stopping-criteria
     Middlewares: auto-sim.engine.middleware
@@ -30,9 +30,9 @@ conventions:
     Canevas: "auto-sim.{canvas, canvas2} (cljs, reagent ; conteneur RenduWeb)"
     Graphiques: "auto-sim.charts (cljs, Chart.js ; conteneur RenduWeb)"
     StatistiquesEnLigne: "aucun (à construire sur auto-opti.tb-var, #14)"
-    FacadeAlea: "aucun (façade auto-sim.alea à construire, #38)"
-    Replications: "aucun (à construire, #39, #40)"
-    DemonstrateurMonteCarlo: "à construire (#47)"
+    FacadeAlea: "auto-sim.alea (#38)"
+    Replications: "auto-sim.replications (boucle locale R1, #39)"
+    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
     DemosEtTests: "aucun démonstrateur livré ; démos de test : auto-sim.{demo-entity-test, demo-machine-route, demo-resource, demo-stock-dimensionning, three-machines-infinite-stock}"
   # Interface typée de l'architecture → forme Clojure
   interfaces:
@@ -92,7 +92,7 @@ protocols:
 # Composant → bibliothèque, telles que le code les requiert
 libraries:
   langage:  { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.8.1686 en CI)" }
-  autoCore: { lib: com.github.hephaistox/auto-core, version: "git 4daad858b335bb19b3062bb9e3c3de29722f4e3e (main publié)", usage: "auto-core.uuid (entity, rc.resource.consumption) ; auto-core.data.priority-map disponible pour #8" }
+  autoCore: { lib: com.github.hephaistox/auto-core, version: "git f73988aa3b7909c6c3642133ae00efa56d139dde (main publié)", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity) et auto-core.data.sequence/idx-of (engine.event-ordering, rc.resource.consumption), D-52 ; auto-core.data.priority-map disponible pour #8" }
   autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git 778f7085605691f2100219b8b2f9e00d4698b53f (main publié)", usage: "maths (ui.time-picker), proba-dist (routings), prng et proba-dist (démos, tests) ; tb-var disponible pour #14" }
 
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, devcards)

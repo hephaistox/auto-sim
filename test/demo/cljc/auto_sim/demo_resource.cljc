@@ -1,9 +1,9 @@
 (ns auto-sim.demo-resource
   (:require
-   [auto-opti.prng                          :as opt-prng]
+   [auto-sim                                :as-alias sim]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-sim                                :as-alias sim]
+   [auto-sim.alea                           :as sim-alea]
    [auto-sim.engine.discrete-event          :as sim-engine]
    [auto-sim.engine.entity                  :as sim-entity]
    [auto-sim.engine.event-ordering          :as sim-ordering]
@@ -88,10 +88,7 @@
            ::sim/sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket)
                                              (sim-ordering/types [:CE :PS :IS :MP :OS :MT :PT])
                                              (sim-ordering/fields ::product))
-           ::sim/event-registry (event-types model-data
-                                             (opt-prng/prng #:auto-opti{:prng-name :xoroshiro128
-                                                                        :seed (::seed
-                                                                               model-data)})))))
+           ::sim/event-registry (event-types model-data (sim-alea/prng (::seed model-data))))))
 
 (deftest assembly-test
   (is
