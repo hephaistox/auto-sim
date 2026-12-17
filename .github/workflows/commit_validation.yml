@@ -75,3 +75,49 @@ jobs:
         run: bb gha
       - name: print infos just for debugging, and the logs
         run: bb heph-info
+  montecarlo:
+    # The release bundle of the Monte-Carlo demonstrator as the landing serves it: its exact CSP on every scene and
+    # level (any violation fails), then axe by tools/audit.mjs of auto-web (socle:REQ-SWB-020, REQ-UI-015)
+    permissions:
+       contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install java
+        uses: actions/setup-java@v6
+        with:
+           distribution: 'temurin'
+           java-version: '21'
+           check-latest: true
+      - name: Install clojure tools
+        # See https://github.com/DeLaGuardo/setup-clojure/commits/main/
+        uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 #v13.7.0
+        with:
+          cli: 1.12.8.1686
+          bb: 1.13.230
+      - name: Install node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install npm dependencies
+        # react-highlight.js (dev only, not in the demonstrator) asks for react <= 16: its peer is ignored, as locally
+        run: npm ci --legacy-peer-deps
+      - name: Cache clojure dependencies
+        uses: actions/cache@v6
+        with:
+          path: /home/runner/.m2/repository
+          key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn', '.github/workflows/commit_validation.yml') }}
+          restore-keys: cljdeps-
+      - name: Release bundle under the CSP of the landing, and axe
+        run: bb montecarlo-check
+      - name: Audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, as the landing
+        with:
+          name: montecarlo-audit-${{ github.sha }}
+          path: target/montecarlo-audit.json
+          if-no-files-found: ignore

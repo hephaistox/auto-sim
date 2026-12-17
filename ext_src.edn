@@ -6,4 +6,6 @@
                                            ".github/workflows/dependencies.yml"
                                            ".github/workflows/dependabot_merge.yml"
                                            ".github/workflows/deps_check.yml"
-                                           ".github/workflows/docs.yml"]}}
+                                           ".github/workflows/docs.yml"]}
+ ;; The accessibility audit of the sites, run on the release bundle of the Monte-Carlo demonstrator (bb montecarlo-check)
+ com.github.hephaistox/auto-web {:files ["tools/audit.mjs"]}}

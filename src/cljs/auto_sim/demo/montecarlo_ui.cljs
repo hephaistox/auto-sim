@@ -40,9 +40,7 @@
 ;; ********************************************************************************
 
 (def dic
-  {:title {:fr "Estimer π"
-           :en "Estimating π"}
-   :rewind {:fr "Retour au début"
+  {:rewind {:fr "Retour au début"
             :en "Back to start"}
    :back {:fr "Un pas en arrière"
           :en "One step back"}
@@ -88,6 +86,18 @@
               :en "estimation of π"}
    :chart {:fr "Estimation de π après chaque tirage"
            :en "Estimation of π after each draw"}
+   :drawing-label
+   {:fr
+    "Le carré de côté 2, le cercle de rayon 1 inscrit et les fléchettes tirées : vertes dans le cercle, rouges dehors"
+    :en
+    "The square of side 2, the inscribed circle of radius 1 and the darts thrown: green inside the circle, red outside"}
+   :chart-label
+   {:fr
+    "Courbe de l'estimation de π selon le nombre de tirages, avec son intervalle de confiance et la vraie valeur de π"
+    :en
+    "Curve of the estimation of π by the number of draws, with its confidence interval and the true value of π"}
+   :story {:fr "Le récit"
+           :en "The story"}
    :previous-page {:fr "← Page précédente"
                    :en "← Previous page"}
    :next-page {:fr "Page suivante →"
@@ -139,7 +149,8 @@
   [k]
   (get {:text "var(--mc-text, #2c3e50)"
         :muted "var(--mc-muted, #5b6470)"
-        :accent "var(--mc-accent, #b35900)"
+        ;; #a65200 and not the #b35900 of the landing: 5:1 on the soft accent, the 4.5:1 of WCAG AA (4.4 with #b35900)
+        :accent "var(--mc-accent, #a65200)"
         :accent-soft "var(--mc-accent-soft, #fff3e0)"
         :green "var(--mc-green, #2e7d32)"
         :red "var(--mc-red, #c62828)"
@@ -214,19 +225,25 @@
 
 (defonce ^:private going-to (atom nil))
 
+(defonce ^:private jumping? (r/atom false))
+
 (defn- advance!
   "Shows the snapshot at `iteration`, computed by chunks of [[chunk-draws]], one per frame; a new call stops the previous
-  one."
+  one. While a far jump is computed, and a moment after, the views appear without fading in: a page opened at a far
+  scene is shown as it is, not half faded (and checked so by axe)."
   [state iteration]
   (let [token #js {}]
     (reset! going-to token)
+    (when (> (- iteration (inc (n-shown (:pilot @state)))) chunk-draws) (reset! jumping? true))
     ((fn step []
        (when (identical? token @going-to)
          (let [shown (inc (n-shown (:pilot @state)))
                next-iteration
                (if (> iteration shown) (min iteration (+ shown chunk-draws)) iteration)]
            (swap! state update :pilot sim-pilot/advance-to-iteration next-iteration)
-           (when (< next-iteration iteration) (js/requestAnimationFrame step))))))))
+           (if (< next-iteration iteration)
+             (js/requestAnimationFrame step)
+             (js/setTimeout #(when (identical? token @going-to) (reset! jumping? false)) 100))))))))
 
 (defn- show!
   "Shows the scene `i` with `n` draws, kept in the draws of the scene; a scene left out gives its place to the next
@@ -542,18 +559,22 @@
           focused? (contains? focus k)
           faded? (and (seq focus) (not focused?))]
       (into [:section {:id (str "mc-" (name k))
+                       :inert (not visible?)
+                       :aria-hidden (not visible?)
                        :style {:background (color :card)
                                :border (str "1px solid " (color :line))
                                :border-radius "10px"
                                :padding "1rem 1.2rem"
                                :box-shadow (if focused? "0 6px 24px rgba(44, 62, 80, 0.16)" "none")
-                               :opacity (cond
-                                          (not visible?) 0.25
-                                          faded? 0.45
-                                          :else 1)
+                               ;; A view not shown yet is a silhouette, out of reach (inert, hidden from assistive
+                               ;; technologies); a view out of focus loses its colors, not its contrast (WCAG AA).
+                               :opacity (if visible? 1 0.25)
+                               :filter (if (and visible? faded?) "grayscale(1)" "none")
                                :pointer-events (if visible? "auto" "none")
                                :display (if (= :gone seen) "none" "block")
-                               :transition (if print? "none" "opacity 0.8s, box-shadow 0.6s")
+                               :transition (if (or print? @jumping?)
+                                             "none"
+                                             "opacity 0.8s, filter 0.8s, box-shadow 0.6s")
                                :min-width 0}}
              (when title
                [:h2 {:style {:font-size "1.1rem"
@@ -642,12 +663,24 @@
 
 (defn- rope
   "π told with a rope, at the level of discovery: a rope of length π winds into a perfect circle 1 wide. The rope and
-  the circle are drawn by dashes of their exact length, the one of the circle a hair longer, so that it closes."
+  the circle are drawn by dashes of their exact length, the one of the circle a hair longer, so that it closes.
+  Animated by `element.animate`, not by a `<style>` of keyframes, that the policy of the landing forbids (`style-src
+  'self'`); the refs are made once, so a new rendering does not start the animation again."
   []
   (let [d 0.6
         c (* js/Math.PI d)
         cy -0.25
-        timing "4s ease-in-out 3s forwards"
+        animate (fn [from to]
+                  (fn [el]
+                    (when el
+                      (.animate el
+                                (clj->js [{:strokeDashoffset from} {:strokeDashoffset to}])
+                                #js {:duration 4000
+                                     :delay 3000
+                                     :easing "ease-in-out"
+                                     :fill "forwards"}))))
+        wind (animate c 0)
+        unwind (animate 0 (- c))
         label (fn [x y text color] [:text {:x x
                                            :y y
                                            :text-anchor "middle"
@@ -655,43 +688,36 @@
                                            :font-weight 700
                                            :fill color}
                                     text])]
-    [:g
-     [:style
-      (str "@keyframes mc-wind { from { stroke-dashoffset: "
-           c
-           "; } to { stroke-dashoffset: 0; } }"
-           "@keyframes mc-unwind { from { stroke-dashoffset: 0; } to { stroke-dashoffset: "
-           (- c)
-           "; } }")]
-     [:line {:x1 (- (/ d 2))
-             :y1 cy
-             :x2 (/ d 2)
-             :y2 cy
-             :stroke (color :muted)
-             :stroke-width 0.012
-             :stroke-dasharray "0.03 0.03"}]
-     (label 0 (- cy 0.05) "1" (color :muted))
-     [:circle {:cx 0
-               :cy cy
-               :r (/ d 2)
-               :fill "none"
-               :stroke (color :accent)
-               :stroke-width 0.03
-               :stroke-linecap "round"
-               :stroke-dasharray (str (+ c 0.01) " " c)
-               :stroke-dashoffset c
-               :transform (str "rotate(90 0 " cy ")")
-               :style {:animation (str "mc-wind " timing)}}]
-     [:line {:x1 (- (/ c 2))
-             :y1 0.55
-             :x2 (/ c 2)
-             :y2 0.55
-             :stroke (color :accent)
-             :stroke-width 0.03
-             :stroke-linecap "round"
-             :stroke-dasharray (str c " " c)
-             :style {:animation (str "mc-unwind " timing)}}]
-     (label 0 0.78 "π ≈ 3,14" (color :accent))]))
+    (fn [] [:g
+            [:line {:x1 (- (/ d 2))
+                    :y1 cy
+                    :x2 (/ d 2)
+                    :y2 cy
+                    :stroke (color :muted)
+                    :stroke-width 0.012
+                    :stroke-dasharray "0.03 0.03"}]
+            (label 0 (- cy 0.05) "1" (color :muted))
+            [:circle {:cx 0
+                      :cy cy
+                      :r (/ d 2)
+                      :fill "none"
+                      :stroke (color :accent)
+                      :stroke-width 0.03
+                      :stroke-linecap "round"
+                      :stroke-dasharray (str (+ c 0.01) " " c)
+                      :stroke-dashoffset c
+                      :transform (str "rotate(90 0 " cy ")")
+                      :ref wind}]
+            [:line {:x1 (- (/ c 2))
+                    :y1 0.55
+                    :x2 (/ c 2)
+                    :y2 0.55
+                    :stroke (color :accent)
+                    :stroke-width 0.03
+                    :stroke-linecap "round"
+                    :stroke-dasharray (str c " " c)
+                    :ref unwind}]
+            (label 0 0.78 "π ≈ 3,14" (color :accent))])))
 
 (defn- drawing
   "The square, the circle and the points: the 10 last ones vivid, the last one circled, the older ones faded. The scene
@@ -705,6 +731,7 @@
      [old-points points n-old (boolean (:square revealed)) (boolean (:circle revealed))]
      [:svg {:view-box "-1.06 -1.06 2.12 2.12"
             :role "img"
+            :aria-label (get-in dic [:drawing-label lang])
             :style {:width "100%"
                     :display "block"
                     :position "relative"}
@@ -1111,6 +1138,7 @@
     [:div
      [:svg {:view-box (str "0 0 " w " " h)
             :role "img"
+            :aria-label (tr :chart-label)
             :style {:width "100%"
                     :display "block"}}
       (when (and band? (seq band))
@@ -1571,23 +1599,10 @@
 
 (defn- whole-story
   "The whole story, on the full height of a wide screen: every scene with its title and text, the scene shown
-  highlighted and kept in sight, the others faded; a click on a scene goes to it. The bar of the levels and of the voice
-  gives its room to the text when the story or the page goes down, and comes back when they go up."
+  highlighted and kept in sight, the others muted; a click on a scene goes to it. The bar of the levels and of the voice
+  stays: hiding it when the story or the page went down made the text shake."
   [state _lang _tr]
   (let [scroller (atom nil)
-        bar? (r/atom true)
-        follow (fn [last-top]
-                 (fn [top]
-                   (let [delta (- top @last-top)]
-                     (reset! last-top top)
-                     (cond
-                       (< top 40) (reset! bar? true)
-                       (> delta 4) (reset! bar? false)
-                       (< delta -4) (reset! bar? true)))))
-        story-moved (follow (atom 0))
-        page-moved (follow (atom 0))
-        on-scroll #(story-moved (.. % -target -scrollTop))
-        on-page-scroll #(page-moved js/window.scrollY)
         bring-into-sight! (fn [smooth?]
                             (when-let [box @scroller]
                               (when-let [el (.querySelector box (str "#mc-scene-" (:scene @state)))]
@@ -1599,9 +1614,7 @@
                                                 :behavior (if smooth? "smooth" "auto")}))))]
     (r/create-class
      {:display-name "whole-story"
-      :component-did-mount #(do (js/window.addEventListener "scroll" on-page-scroll)
-                                (js/setTimeout (fn [] (bring-into-sight! false)) 300))
-      :component-will-unmount #(js/window.removeEventListener "scroll" on-page-scroll)
+      :component-did-mount #(js/setTimeout (fn [] (bring-into-sight! false)) 300)
       :component-did-update (fn [_ [_ _ _ _ old-scene]]
                               (when (not= old-scene (:scene @state)) (bring-into-sight! true)))
       :reagent-render
@@ -1621,15 +1634,15 @@
                           :align-items "center"
                           :gap "0.8rem"
                           :flex "0 0 auto"
-                          :overflow "hidden"
-                          :max-height (if @bar? "6rem" 0)
-                          :padding (if @bar? "0.6rem 1rem" "0 1rem")
-                          :border-bottom (str "1px solid " (if @bar? (color :line) "transparent"))
-                          :transition "max-height 0.3s, padding 0.3s, border-color 0.3s"}}
+                          :padding "0.6rem 1rem"
+                          :border-bottom (str "1px solid " (color :line))}}
             [level-picker state tr]
             [voice-button state tr]]
            [:div {:ref #(reset! scroller %)
-                  :on-scroll on-scroll
+                  ;; Reached by the keyboard to scroll it (WCAG 2.1.1)
+                  :tab-index 0
+                  :role "region"
+                  :aria-label (tr :story)
                   :style {:overflow-y "auto"
                           :flex "1 1 auto"
                           :min-height 0
@@ -1647,12 +1660,13 @@
                                  :border-left (str "4px solid "
                                                    (if current? (color :accent) "transparent"))
                                  :background (if current? (color :accent-soft) "transparent")
-                                 :opacity (if current? 1 0.5)
+                                 ;; The other scenes are told in a muted color, never made transparent (WCAG AA)
+                                 :color (color (if current? :text :muted))
                                  :cursor (if current? "default" "pointer")
-                                 :transition "opacity 0.6s, background 0.6s"}}
+                                 :transition "color 0.6s, background 0.6s"}}
                [:h2 {:style {:font-size (if current? "1.4rem" "1.05rem")
                              :margin "0 0 0.4rem"
-                             :color (color :text)
+                             :color (color (if current? :text :muted))
                              :transition "font-size 0.4s"}}
                 (when tutorial? [:<> [tutorial-tag tr] [:br]])
                 (title lang)]
@@ -1828,17 +1842,11 @@
                          :display "flex"
                          :flex-direction "column"
                          :gap "1rem"}}
-           [:header {:style {:display "flex"
-                             :justify-content "space-between"
-                             :align-items "center"
-                             :flex-wrap "wrap"
-                             :gap "0.5rem"}}
-            [:h1 {:style {:font-size "1.8rem"
-                          :margin 0}}
-             (tr :title)]
-            ;; The page chooses the language (`data-lang`): the buttons only help to check both in the dev build,
-            ;; never in the release bundle of the webjar.
-            (when ^boolean goog.DEBUG
+           ;; No title: the host page gives the titles. The page chooses the language (`data-lang`): the buttons
+           ;; only help to check both in the dev build, never in the release bundle of the webjar.
+           (when ^boolean goog.DEBUG
+             [:div {:style {:display "flex"
+                            :justify-content "flex-end"}}
               [:div
                (for [l [:fr :en]]
                  ^{:key l}
@@ -1851,7 +1859,7 @@
                                    :background (if (= l lang) (color :accent) (color :card))
                                    :color (if (= l lang) "#ffffff" (color :accent))
                                    :cursor (if (= l lang) "default" "pointer")}}
-                  (str/upper-case (name l))])])]
+                  (str/upper-case (name l))])]])
            (cond
              print? nil
              (not (phone? state-value)) [control-bar state tr]

@@ -2,6 +2,7 @@
 # so the landing depends on a built jar (a git dependency would not run the JavaScript build).
 # Release: push a tag `demo-montecarlo-v<version>` (e.g. demo-montecarlo-v0.1.0), or run it by hand with a version.
 # A version is published once: GitHub Packages refuses to replace a released one.
+# The bundle (zip of public/demos/montecarlo) and the jar are also attached to the GitHub release of the tag.
 name: Publish demo-montecarlo
 on:
   push:
@@ -15,7 +16,7 @@ on:
 jobs:
   publish:
     permissions:
-      contents: read
+      contents: write   # the GitHub release of the tag, with the bundle attached
       packages: write
     runs-on: ubuntu-latest
     env:
@@ -63,3 +64,20 @@ jobs:
           -Durl=https://maven.pkg.github.com/${{ github.repository }}
           -Dfile=target/demo-montecarlo-$VERSION.jar
           -DpomFile=target/webjar-classes/META-INF/maven/com.github.hephaistox/demo-montecarlo/pom.xml
+      - name: Attach the bundle to the GitHub release of the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="demo-montecarlo-v$VERSION"
+          ZIP="target/demo-montecarlo-$VERSION.zip"
+          JAR="target/demo-montecarlo-$VERSION.jar"
+          # Same files as the jar: already cleaned by `bb webjar` (no cljs-runtime, .map or manifest.edn)
+          (cd target/webjar-classes && zip -qr "../../$ZIP" public)
+          # Run again (or the tag already has a release): the files are replaced
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" "$JAR" --clobber
+          else
+            gh release create "$TAG" "$ZIP" "$JAR" \
+              --target "$GITHUB_SHA" --title "demo-montecarlo $VERSION" \
+              --notes "Monte-Carlo demonstrator: webjar com.github.hephaistox/demo-montecarlo $VERSION (GitHub Packages); the zip holds public/demos/montecarlo."
+          fi

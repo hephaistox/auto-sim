@@ -99,6 +99,24 @@
            (wait/wait-for-port "localhost" 3010 {:timeout 60000})
            (p/shell (if (fs/which "open") "open" "xdg-open") url)
            (deref watch))}
+  montecarlo-check
+  {:depends [montecarlo-release]
+   :doc
+   "Release bundle of the Monte-Carlo demonstrator under the CSP of the landing (every scene and level) and axe audit"
+   :task
+   (shell
+    "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json")}
+  montecarlo-release
+  {:doc
+   "Release bundle of the Monte-Carlo demonstrator in target/demo-montecarlo/public/demos/montecarlo/js"
+   :requires [[babashka.fs :as fs]]
+   :task (do (fs/delete-tree "target/demo-montecarlo")
+             ;; A stale release cache left a broken react-dom in the bundle (2026-12-17): always start from scratch.
+             (fs/delete-tree ".shadow-cljs/builds/montecarlo/release")
+             (shell "npx" "shadow-cljs"
+                    "release" "montecarlo"
+                    "--config-merge"
+                    "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}"))}
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
@@ -113,12 +131,7 @@
   webjar
   {:doc
    "Webjar com.github.hephaistox/demo-montecarlo in target/ (release bundle under public/demos/montecarlo); `bb webjar <version>`"
-   :requires [[babashka.fs :as fs]]
-   :task (do (fs/delete-tree "target/demo-montecarlo")
-             (fs/delete-tree ".shadow-cljs/builds/montecarlo/release")
-             (shell "npx" "shadow-cljs"
-                    "release" "montecarlo"
-                    "--config-merge"
-                    "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}")
-             (shell "clojure -T:webjar jar :version"
-                    (pr-str (or (first *command-line-args*) "0.0.1-SNAPSHOT"))))}}}
+   :depends [montecarlo-release]
+   ;; `bb webjar 0.1.0`: the version as given, quoted for the -T call
+   :task (shell "clojure -T:webjar jar :version"
+                (pr-str (or (first *command-line-args*) "0.0.1-SNAPSHOT")))}}}
