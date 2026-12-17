@@ -1001,7 +1001,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value Replication :: "Même modèle rejoué, une graine par réplication, tant que la règle d'arrêt du client le demande" {
         fields {
           modele : ModeleDeSimulation required
-          graines : list<uuid> required :: "Séquence paresseuse tirée d'une graine maîtresse (D-50) ; par adresse après R1 (#40)"
+          graines : list<uuid> required :: "Dérivées de la graine maîtresse et du numéro de réplication par auto-opti (D-50 révisée, #40, auto-opti#31)"
           conditionDArret : FonctionClojure required :: "Règle libre du client sur les résultats déjà obtenus"
         }
       }

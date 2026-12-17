@@ -625,17 +625,17 @@ requirements "Réplications et aléa" scoped-to Replications {
      d'arrêt temporaire dans le modèle."
     priority must
 
-  // NOTE (D-50, 2026-12-16) : en R1, chaque réplication reçoit une graine tirée d'une graine maîtresse, dans l'ordre
-  // des réplications (#39) ; les graines par adresse viennent après R1, quand auto-opti les aura codées (auto-opti#31).
+  // NOTE (D-50 révisée, 2026-12-17) : dès R1, la graine de chaque réplication est dérivée de la graine maîtresse et de
+  // son numéro par auto-opti (auto-opti#31, alea/replication-seed).
   REQ-GRA-001 "Graines par adresse" : ubiquitous
-    source "AC-028-03 ; #40 ; auto-opti REQ-GRA ; coherence-auto-opti.md R-3"
+    source "AC-028-03 ; #40 ; auto-opti REQ-GRA-001, REQ-GRA-002 ; coherence-auto-opti.md R-3"
     :: "On s'appuie sur la gestion des graines d'auto-opti au lieu de la redéfinir"
-    "À construire (#40) — auto-sim doit obtenir la graine de chaque réplication auprès d'auto-opti, par adresse
+    "Réalisé (#40, alea/replication-seed ; test: replications_test.cljc) — auto-sim doit obtenir la graine de chaque réplication auprès d'auto-opti, par adresse
      (expérience, scénario, réplication), pour qu'une réplication soit entièrement répétable."
     priority must
 
   // NOTE (#38, 2026-12-17) : auto-sim.alea est le seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist ; src et test) ; les maths portables viennent d'auto-opti.maths (D-52) ; il rend aussi
-  // les graines de réplication tirées d'une graine maîtresse (D-50).
+  // les graines de réplication, dérivées de la graine maîtresse (D-50).
   REQ-GRA-002 "Façade d'aléa vers auto-opti" : ubiquitous
     source "AC-015-01, AC-015-03 ; décision D-02, D-45 ; #38 ; alea.cljc ; test: alea_test.cljc (dont replication-seeds-portable-test)"
     "auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les

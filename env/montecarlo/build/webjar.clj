@@ -1,9 +1,11 @@
 (ns webjar
   "Builds the webjar `com.github.hephaistox/demo-montecarlo` of the Monte-Carlo demonstrator (#47), the version
-  drawing with auto-opti: the compiled bundle under the resource path `public/demos/montecarlo`, so a web app
+  drawing with auto-opti: the compiled bundle and the voice (`bb voice`) under the resource path
+  `public/demos/montecarlo`, so a web app
   depending on the jar serves it from its classpath.
 
-  Run with `bb webjar`, which compiles the release bundle first."
+  Run with `bb webjar <version>`, which compiles the release bundle first. Published on GitHub Packages by the
+  workflow `publish_montecarlo.yml`."
   (:require
    [clojure.tools.build.api :as b]))
 
@@ -25,10 +27,15 @@
                  :target-dir class-dir
                  :ignores [#"manifest\.edn" #".*\.map"]})
     (b/delete {:path (str class-dir "/public/demos/montecarlo/js/cljs-runtime")})
+    (b/copy-dir {:src-dirs ["env/montecarlo/resources/demos"]
+                 :target-dir (str class-dir "/public/demos")
+                 :ignores [#"manifest\.edn"]})
     (b/write-pom {:class-dir class-dir
                   :lib lib
                   :version version
-                  :basis (b/create-basis {:project {:deps {}}})
+                  ;; A jar of resources only: no dependency, not even Clojure.
+                  :basis (b/create-basis {:root nil
+                                          :project {:deps {}}})
                   :scm {:url "https://github.com/hephaistox/auto-sim"}
                   :pom-data [[:description "Monte-Carlo demonstrator of auto-sim, as a webjar"]]})
     (b/jar {:class-dir class-dir

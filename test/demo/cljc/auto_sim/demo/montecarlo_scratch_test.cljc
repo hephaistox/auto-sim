@@ -86,7 +86,9 @@
 
 (deftest delivered-demonstrator-test
   (let [delivered-points (mc/points (sim-engine/continue (mc/model mc/master-seed 1000)))
-        delivered (mc/estimates delivered-points)
+        delivered (into []
+                        (map-indexed (fn [i green] (mc/estimate green (inc i))))
+                        (rest (reductions #(if (::mc/in? %2) (inc %1) %1) 0 delivered-points)))
         reference (estimates (map ::mc/in? delivered-points))]
     (testing
       "On the points of the delivered demonstrator, the estimation from scratch gives the same results"
@@ -94,11 +96,17 @@
       (is (every? true? (map #(approx= (:mean %1) (:mean %2)) reference delivered))
           "Same estimations of π")
       (is (every? true?
-                  (map #(approx= (:ci-half-width %1) (:ci-half-width %2)) reference delivered))
+                  (map (fn [r {:keys [mean ci]}]
+                         (if ci
+                           (approx= (:ci-half-width r) (- (second ci) mean))
+                           (nil? (:ci-half-width r))))
+                       reference
+                       delivered))
           "Same confidence intervals"))
     (is (every? (fn [{::mc/keys [x y in?]}] (= in? (< (+ (* x x) (* y y)) 1))) delivered-points)
         "The delivered points are classified as from scratch")
     (testing "Both generators estimate π with the same precision"
       (let [d (peek delivered)
             r (peek (estimates (map :in? (points 42 1000))))]
-        (is (< (abs (- (:mean d) (:mean r))) (+ (:ci-half-width d) (:ci-half-width r))))))))
+        (is (< (abs (- (:mean d) (:mean r)))
+               (+ (- (second (:ci d)) (:mean d)) (:ci-half-width r))))))))

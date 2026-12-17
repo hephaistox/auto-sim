@@ -20,16 +20,9 @@
     (is (every? #(<= 10 % 15) (repeatedly 20 #(sut/draw d))) "Draws follow the distribution"))
   (is (= 3 (sut/resolve 3)) "A number resolves to itself"))
 
-(deftest replication-seeds-test
-  (is (= (take 5 (sut/replication-seeds seed)) (take 5 (sut/replication-seeds seed)))
-      "The same master seed gives the same replication seeds (D-50)")
-  (is (every? uuid? (take 5 (sut/replication-seeds seed))) "Seeds are uuids")
-  (is (= 5 (count (set (take 5 (sut/replication-seeds seed)))))
+(deftest replication-seed-test
+  (is (= (sut/replication-seed seed 4) (sut/replication-seed seed 4))
+      "The same master seed and number give the same replication seed (D-50)")
+  (is (every? uuid? (map #(sut/replication-seed seed %) (range 5))) "Seeds are uuids")
+  (is (= 5 (count (set (map #(sut/replication-seed seed %) (range 5)))))
       "Seeds differ from one replication to the other"))
-
-(deftest replication-seeds-portable-test
-  (is (= [#uuid "d1397c3c-7b23-ed33-5564-976622253a40"
-          #uuid "d30542de-1ede-1353-c86d-b6495eb42474"
-          #uuid "883fbf18-2c8b-f6bb-836b-545f0a8ae4a9"]
-         (take 3 (sut/replication-seeds seed)))
-      "Same seeds on the JVM and in JavaScript (values found on the JVM)"))

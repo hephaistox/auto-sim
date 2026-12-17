@@ -1,0 +1,64 @@
+# Publishes the webjar com.github.hephaistox/demo-montecarlo of the Monte-Carlo demonstrator (#47) on GitHub Packages,
+# so the landing depends on a built jar (a git dependency would not run the JavaScript build).
+# Release: push a tag `demo-montecarlo-v<version>` (e.g. demo-montecarlo-v0.1.0), or run it by hand with a version.
+# A version is published once: GitHub Packages refuses to replace a released one.
+name: Publish demo-montecarlo
+on:
+  push:
+    tags: ['demo-montecarlo-v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the webjar, e.g. 0.1.0
+        type: string
+        required: true
+jobs:
+  publish:
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Version from the tag or the input
+        run: echo "VERSION=${VERSION#demo-montecarlo-v}" >> $GITHUB_ENV
+      - name: Install java, and maven's settings for GitHub Packages
+        # server-id github, with GITHUB_ACTOR / GITHUB_TOKEN as credentials (setup-java's defaults)
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          check-latest: true
+      - name: Install clojure tools
+        # See https://github.com/DeLaGuardo/setup-clojure/commits/main/
+        uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 #v13.7.0
+        with:
+          cli: 1.12.8.1686
+          bb: 1.13.230
+      - name: Install node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Cache clojure dependencies
+        uses: actions/cache@v6
+        with:
+          path: /home/runner/.m2/repository
+          key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn', '.github/workflows/publish_montecarlo.yml') }}
+          restore-keys: cljdeps-
+      - name: Build the webjar
+        run: bb webjar "$VERSION"
+      - name: Publish on GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          mvn --batch-mode deploy:deploy-file
+          -DrepositoryId=github
+          -Durl=https://maven.pkg.github.com/${{ github.repository }}
+          -Dfile=target/demo-montecarlo-$VERSION.jar
+          -DpomFile=target/webjar-classes/META-INF/maven/com.github.hephaistox/demo-montecarlo/pom.xml

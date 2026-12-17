@@ -350,7 +350,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004, REQ-CTL-005 — aucun code
-    interface LancerDesReplications :: "Définir une étude répliquée : une réplication par graine tant que la règle d'arrêt du client le demande ; agrégation [auto-sim.replications/run, model, convergence]" satisfies [REQ-CTL-004, REQ-CTL-005] {
+    interface LancerDesReplications :: "Définir une étude répliquée : une réplication par graine tant que la règle d'arrêt du client le demande ; agrégation [auto-sim.replications/run, convergence] ; le temps simulé est dans chaque réplication, jamais entre elles (D-53)" satisfies [REQ-CTL-004, REQ-CTL-005] {
       streaming replicate(1: required Replication replication) returns MapLibre :: "Séquence paresseuse de résultats par graine (D-21)"
     }
 
@@ -415,7 +415,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, decisions.md D-34 — aucun code
     // source: src/cljs/auto_sim/demo/montecarlo_ui.cljs (init remplit l'élément d'id demo-montecarlo ; D-34, #47)
     // et D-38 (jar de ressources sur GitHub Packages pour la landing).
-    interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer les réplications, afficher résultat et convergence ; bundle public/demos/montecarlo/js/montecarlo.js, élément d'id demo-montecarlo" satisfies [REQ-UI-013, REQ-UI-014] {
+    interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer la simulation des fléchettes, afficher résultat et convergence ; bundle public/demos/montecarlo/js/montecarlo.js, élément d'id demo-montecarlo" satisfies [REQ-UI-013, REQ-UI-014] {
     }
 
     // source: avant 0a31163, ui/speed.cljc et control_bar.cljs (auto-web.page.builder/merge-opts) ; plus requis aujourd'hui
@@ -497,9 +497,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: decisions.md D-21 (#39, #40), auto_sim.sysreq REQ-CTL-004, REQ-CTL-005, REQ-GRA-001 — aucun code
-      component Replications :: "Réplications : une par graine tirée d'une graine maîtresse (D-50 ; par adresse après R1, #40), boucle locale en R1 (port d'exécution d'auto-opti ensuite, #39), arrêt libre, agrégation, pilotables comme une simulation" satisfies [REQ-CTL-004, REQ-CTL-005, REQ-GRA-001] realizes module Replications {
+      component Replications :: "Réplications : une par graine tirée d'une graine maîtresse (D-50 révisée : par adresse dès R1, #40, auto-opti#31), boucle locale en R1 (port d'exécution d'auto-opti ensuite, #39), arrêt libre, agrégation ; une réplication relance le simulateur, ce n'est pas un événement d'une simulation (D-53)" satisfies [REQ-CTL-004, REQ-CTL-005, REQ-GRA-001] realizes module Replications {
         provides LancerDesReplications
-        requires FaireTournerLaSimulation
         requires MoteurDExecution
         requires GrainesParAdresse
       }
@@ -551,9 +550,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: decisions.md D-34, auto_sim.sysreq REQ-UI-014 (#47) — aucun code
-      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; un composant React (reagent), SVG ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
+      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; un composant React (reagent), SVG ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (D-53)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
-        requires LancerDesReplications
+        requires FaireTournerLaSimulation
         requires GraphiquesDeSimulation
       }
     }
@@ -620,7 +619,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: decisions.md D-02 (#38), src/cljc/auto_sim/alea.cljc
     connect FacadeAlea.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "#38"
     // source: decisions.md D-21, auto_sim.sysreq REQ-CTL-004, REQ-GRA-001 — à construire
-    connect Replications.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "#39 (replications/model)"
     connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti REQ-EXE-002)"
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "à construire (#40)"
     // source: decisions.md D-22 — à construire
@@ -634,7 +632,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: src/cljs/auto_sim/charts.cljs (js/Chart.)
     connect Graphiques.GraphiquesChartJs -> ChartJs.GraphiquesChartJs over "Global JavaScript (js/Chart)" sync
     // source: decisions.md D-34 (#47)
-    connect DemonstrateurMonteCarlo.LancerDesReplications -> Replications.LancerDesReplications over "Appel de fonction" streaming :: "#47, #39 (pilotées pas à pas, #54)"
+    connect DemonstrateurMonteCarlo.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "#47 : une fléchette par date, pilotée pas à pas (#54, D-53)"
     connect DemonstrateurMonteCarlo.GraphiquesDeSimulation -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync :: "pas en v1 : le graphique de convergence est en SVG dans le composant ; à extraire vers les composants partagés (#47)"
     // source: auto_sim.sysreq REQ-UI-014, decisions.md D-28 — à construire
     connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "landing#269"

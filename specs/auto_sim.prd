@@ -642,13 +642,13 @@ product "auto-sim" {
       US-010 "Partiel (#39 : boucle locale R1 ; délégation à auto-opti et graines par adresse #40 à venir) — En tant qu'assembleur, je veux lancer une réplication par graine d'une séquence
               que je fournis, afin d'étudier la robustesse du modèle de façon maîtrisée et reproductible." {
         acceptance-criteria {
-          AC-010-01 "La primitive est une séquence paresseuse de résultats, une réplication par graine ; lancer N réplications et le pas à pas des réplications se construisent par-dessus (D-21)"
+          AC-010-01 "La primitive est une séquence paresseuse de résultats, une réplication par graine ; lancer N réplications se construit par-dessus (D-21) ; le pas à pas est celui d'une simulation, à l'intérieur d'une réplication, jamais d'une réplication à la suivante (D-53)"
           AC-010-02 "L'entrée est une séquence de graines, une réplication par graine, plutôt qu'un nombre de réplications et une graine générée en interne : on maîtrise exactement les graines jouées"
           AC-010-03 "Les résultats sont rendus par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence"
           AC-010-04 "La séquence de graines est paresseuse, produite au fur et à mesure, sans borne a priori"
           AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (D-03, D-21, auto-opti REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
           AC-010-06 "L'arrêt des réplications est libre : on itère tant qu'une règle du client, évaluée sur les résultats déjà obtenus, n'est pas remplie (seuil de variance, nombre fixe ou autre)"
-          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA) ; en R1, une graine par réplication tirée d'une graine maîtresse suffit (D-50)"
+          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA) ; dès R1, dérivée de la graine maîtresse et du numéro de la réplication (D-50 révisée, auto-opti#31)"
         }
       }
     }
@@ -917,6 +917,12 @@ product "auto-sim" {
           AC-016-04 "Pilotage par six boutons (lecture, pause, pas en arrière, pas en avant, début, fin), un curseur en itérations, un réglage de vitesse et trois modes (rapide sans visuel, automatique, pas à pas) ; l'histoire démarre seule, doucement"
           AC-016-05 "Le récit, en français et en anglais, est découpé en tranches d'itérations, synchronisé dans les deux sens avec la simulation"
           AC-016-06 "À même graine, le démonstrateur rejoue la même suite de tirages (#47, D-07)"
+          AC-016-07 "Le récit est une suite de scènes ; chacune met le focus sur les vues dont elle parle (entourées, les autres estompées) et joue ses tirages à sa propre vitesse, très lente au début, tant que l'utilisateur n'en choisit pas une"
+          AC-016-08 "Le nombre de points verts et rouges est affiché avec le calcul 4 × verts / tirages qui donne l'estimation ; le tableau des dix derniers tirages donne pour chacun ses coordonnées, sa distance au centre, les verts et rouges cumulés et l'estimation"
+          AC-016-09 "Jouée automatiquement, une scène laisse le temps de lire son texte avant ses tirages ; au tout début seul le texte est affiché, puis le carré, le cercle, les points, le tableau, le compteur, le graphique et l'intervalle de confiance apparaissent à la scène qui les présente"
+          AC-016-10 "Sur demande, une voix enregistrée lit chaque scène, sans serveur ni coût pour le visiteur, et les tirages attendent la fin de la lecture"
+          AC-016-11 "Le curseur parcourt les scènes, chacune sur la même longueur : le début, texte seul compris, est aussi accessible que la fin"
+          AC-016-12 "Rien ne bouge quand une vue apparaît ou qu'un nombre change : chaque vue a sa place dès le départ, les nombres des cases de largeur fixe ; sur un écran moyen le récit est à côté des vues, sur un écran étroit au-dessus d'elles"
         }
       }
     }
@@ -1114,7 +1120,7 @@ product "auto-sim" {
 
   risk "Démonstrateur π bloqué par le câblage d'auto-opti" {
     statement "Le démonstrateur dépend de la façade d'aléa et des réplications (#38, #39), encore à câbler ; les
-               graines par adresse (#40) sont reportées après R1 (D-50)"
+               graines par adresse (#40) dépendent d'auto-opti#31 (D-50 révisée)"
     likelihood medium
     impact medium
     mitigation mitigate

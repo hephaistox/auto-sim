@@ -86,7 +86,7 @@
   montecarlo
   {:doc "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010 and opens it"
    :requires [[babashka.process :as p] [babashka.wait :as wait] [babashka.fs :as fs]]
-   :task (let [url "http://localhost:3010"
+   :task (let [url "http://localhost:3010/index.html"
                js "target/webjar/public/demos/montecarlo/js/montecarlo.js"
                _ (fs/delete-if-exists js)
                watch (p/process {:inherit true} "npx shadow-cljs watch montecarlo")]
@@ -99,13 +99,23 @@
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:repl] 7008)
                   exit)}
+  voice
+  {:doc
+   "Records the voice of the Monte-Carlo demonstrator with Piper, for the paragraphs whose text changed"
+   :extra-paths ["env/montecarlo/build"]
+   :requires [[voice]]
+   :task (voice/-main)}
   webjar
   {:doc
-   "Webjar com.github.hephaistox/demo-montecarlo in target/ (release bundle under public/demos/montecarlo)"
+   "Webjar com.github.hephaistox/demo-montecarlo in target/ (release bundle under public/demos/montecarlo); `bb webjar <version>`"
    :requires [[babashka.fs :as fs]]
    :task (do (fs/delete-tree "target/demo-montecarlo")
+             ;; A stale release cache left a broken react-dom in the bundle (2026-12-17): always start from scratch.
+             (fs/delete-tree ".shadow-cljs/builds/montecarlo/release")
              (shell "npx" "shadow-cljs"
                     "release" "montecarlo"
                     "--config-merge"
                     "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}")
-             (apply shell "clojure -T:webjar jar" *command-line-args*))}}}
+             ;; `bb webjar 0.1.0`: the version as given, quoted for the -T call
+             (shell "clojure -T:webjar jar :version"
+                    (pr-str (or (first *command-line-args*) "0.0.1-SNAPSHOT"))))}}}

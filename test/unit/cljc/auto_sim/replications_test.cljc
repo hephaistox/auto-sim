@@ -1,12 +1,10 @@
 (ns auto-sim.replications-test
   (:require
-   [auto-sim                       :as-alias sim]
-   [auto-sim.alea                  :as sim-alea]
-   [auto-sim.engine.discrete-event :as sim-engine]
-   [auto-sim.engine.pilot          :as sim-pilot]
-   [auto-sim.replications          :as sut]
-   #?(:clj [clojure.test :refer [deftest is testing]]
-      :cljs [cljs.test :refer [deftest is testing] :include-macros true])))
+   [auto-sim              :as-alias sim]
+   [auto-sim.alea         :as sim-alea]
+   [auto-sim.replications :as sut]
+   #?(:clj [clojure.test :refer [deftest is]]
+      :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
 (def master-seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265")
 
@@ -21,9 +19,9 @@
   (is (= 5 (count (sut/run run-fn master-seed 5))) "An integer is the number of replications")
   (is (= (sut/run run-fn master-seed 5) (sut/run run-fn master-seed 5))
       "Same master seed, same replications")
-  (is (= (take 3 (sim-alea/replication-seeds master-seed))
+  (is (= (map #(sim-alea/replication-seed master-seed %) (range 3))
          (map ::sim/seed (sut/run run-fn master-seed 3)))
-      "The replication k gets the k-th seed drawn from the master seed (D-50)")
+      "The replication k gets the seed derived from the master seed and k (D-50)")
   (is (= [0 1 2] (map ::sim/replication (sut/run run-fn master-seed 3)))
       "Replications are numbered")
   (is (= 7 (count (sut/run run-fn master-seed #(>= (count %) 7))))
@@ -42,18 +40,3 @@
   (is (nil? (:ci (sut/aggregate [3]))) "No interval with one value")
   (is (= [1 2 3] (map :n (sut/convergence [5 6 7]))) "One aggregate per value")
   (is (approx= 5.5 (:mean (second (sut/convergence [5 6 7])))) "Cumulated mean"))
-
-(deftest model-test
-  (let [m (sut/model run-fn master-seed 4)]
-    (testing "Replications run as a simulation, one per iteration"
-      (is (= (sut/run run-fn master-seed 4) (sut/replications (sim-engine/continue m))))
-      (is (= 2 (count (sut/replications (sim-engine/run-iteration m 3))))))
-    (testing "and can be piloted"
-      (let [p (-> (sim-pilot/start m)
-                  sim-pilot/step
-                  sim-pilot/step
-                  sim-pilot/back)]
-        (is (= 1 (count (sut/replications (sim-pilot/current p)))))
-        (is (sim-pilot/at-end? (sim-pilot/fast-forward p)))))
-    (is (empty? (sut/replications (sim-engine/continue (sut/model run-fn master-seed 0))))
-        "No replication")))
