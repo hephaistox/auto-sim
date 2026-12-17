@@ -645,9 +645,9 @@ product "auto-sim" {
           AC-010-02 "L'entrée est une séquence de graines, une réplication par graine, plutôt qu'un nombre de réplications et une graine générée en interne : on maîtrise exactement les graines jouées"
           AC-010-03 "Les résultats sont rendus par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence"
           AC-010-04 "La séquence de graines est paresseuse, produite au fur et à mesure, sans borne a priori"
-          AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (#39, auto-opti REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
+          AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (#39, auto-opti:REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
           AC-010-06 "L'arrêt des réplications est libre : on itère tant qu'une règle du client, évaluée sur les résultats déjà obtenus, n'est pas remplie (seuil de variance, nombre fixe ou autre)"
-          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA) ; dès R1, dérivée de la graine maîtresse et du numéro de la réplication (auto-opti#31)"
+          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (un chemin d'entiers naturels qui part de la graine de l'expérience, un nombre par niveau utilisé, dans l'ordre scénario, run d'optimisation, réplication), indépendante de l'ordre d'exécution (#40, auto-opti:REQ-GRA-001 à 003) ; dès R1, dérivée de la graine maîtresse et du numéro de la réplication (auto-opti#31)"
         }
       }
     }
@@ -1055,7 +1055,7 @@ product "auto-sim" {
 
   assumption "Le port d'exécution d'auto-opti couvre les réplications" {
     statement "Le port d'exécution d'auto-opti (lancer, interroger, arrêter, récupérer) accepte une séquence paresseuse de
-               graines et un arrêt sur règle, sans exécuteur propre à auto-sim (#39, auto-opti REQ-EXE-002)"
+               graines et un arrêt sur règle, sans exécuteur propre à auto-sim (#39, auto-opti:REQ-EXE-002)"
     impact-if-wrong "auto-sim devrait recoder un exécuteur, contre REQ-NFR-006, ou attendre une évolution d'auto-opti qui
                      retarde le démonstrateur π"
     validation-plan "Prototyper les réplications sur ce port quand auto-opti l'aura codé (#39) ; en R1, boucle séquentielle locale derrière la même interface"

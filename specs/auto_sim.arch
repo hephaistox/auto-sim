@@ -66,16 +66,17 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides FileDePriorite
   }
 
-  // source: deps.edn (:deps com.github.hephaistox/auto-opti, git 778f7085)
-  externalSystem AutoOpti :: "auto-opti : lois et générateurs (proba-dist, prng), maths ; tb-var et port d'exécution des réplications (REQ-EXE-002) à brancher" {
-    provides AleaEtLois
-    provides MathsAutoOpti
+  // source: deps.edn (:deps com.github.hephaistox/auto-opti, épinglé sur main)
+  externalSystem AutoOpti :: "auto-opti : générateurs (prng), lois (proba-dist), maths, graines par adresse (seed), tb-var ; port d'exécution des réplications (auto-opti:REQ-EXE-002) à brancher" {
+    provides GenerationAleatoire
+    provides LoisDeProbabilite
+    provides FonctionsMathematiques
     provides VariablesTemporelles
     provides MoteurDExecution
     provides GrainesParAdresse
   }
 
-  // source: deps.edn (alias :cljs-deps : com.github.hephaistox/auto-web-cljc et auto-web-cljs, git d7e1d8c2)
+  // source: deps.edn (alias :cljs-deps : com.github.hephaistox/auto-web-cljc et auto-web-cljs, épinglé sur main)
   externalSystem AutoWeb :: "auto-web : socle web (construction de page, stockage local) ; apporte re-frame 1.4.7 et reagent" {
     provides ConstructionDePage
     provides StockageLocal
@@ -291,15 +292,19 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // SPI du domaine (module MoteurAEvenementsDiscrets) : aujourd'hui fourni directement par auto-opti.proba-dist,
     // par la façade auto-sim.alea, seul point d'accès à l'aléa d'auto-opti (#38) ; les maths portables viennent d'auto-opti.maths (REQ-NFR-008).
     // source: src/cljc/auto_sim/production/routings.cljc (opt-dstb/distribution, opt-dstb/resolve), test/demo/cljc/auto_sim/*.cljc (opt-dstb/draw, opt-prng/prng)
-    interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible" satisfies [REQ-GRA-002] realizes interface AleaEtLois {
+    interface GenerationAleatoire :: "auto-opti.prng : un générateur reproductible à graine" satisfies [REQ-ALE-002] realizes interface AleaEtLois {
+      prng(1: required MapLibre parametres) returns MapLibre :: "Générateur à graine [auto-opti.prng/prng]"
+    }
+
+    interface LoisDeProbabilite :: "auto-opti.proba-dist : des lois tirées sur un générateur" satisfies [REQ-ALE-002] realizes interface AleaEtLois {
       distribution(1: required MapLibre parametres) returns LoiDeProbabilite :: "[auto-opti.proba-dist/distribution]"
       draw(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/draw]"
       resolve(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/resolve]"
-      prng(1: required MapLibre parametres) returns MapLibre :: "Générateur à graine [auto-opti.prng/prng], utilisé par les démos et tests"
+      criticalValue(1: required LoiDeProbabilite loi, 2: required double alpha) returns double :: "Quantile de l'intervalle de confiance [auto-opti.proba-dist/critical-value]"
     }
 
     // source: src/cljc/auto_sim/ui/time_picker.cljc, replications.cljc, demo/montecarlo.cljc (require auto-opti.maths ; REQ-NFR-008)
-    interface MathsAutoOpti :: "auto-opti.maths : fonctions numériques portables ; auto-sim n'écrit aucune différence de plateforme (REQ-NFR-008)" {
+    interface FonctionsMathematiques :: "auto-opti.maths : fonctions numériques portables ; auto-sim n'écrit aucune différence de plateforme (REQ-NFR-008)" {
       safe ceil(1: required double x) returns long :: "[auto-opti.maths/ceil]"
       safe sqrt(1: required double x) returns double :: "[auto-opti.maths/sqrt]"
     }
@@ -312,7 +317,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: stack-binding.yaml (libraries.autoCore : auto-core.data.priority-map disponible pour #8) — aucun appel
-    // source: auto-core 4daad85, src/cljc/auto_core/data/priority_map.cljc (contrat lu le 2026-12-16) ; aucun appel
+    // source: auto-core, src/cljc/auto_core/data/priority_map.cljc (contrat lu le 2026-12-16) ; aucun appel
     // dans auto-sim. À priorité égale, les clés sortent dans l'ordre où leur priorité a été posée (premier entré,
     // premier sorti, compteur interne) : c'est le numéro de séquence (#63) ; re-poser la priorité d'un événement
     // reporté lui donne un nouveau rang, comme le veut #63.
@@ -326,7 +331,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: #14, auto_sim.sysreq REQ-STAT-001 — aucun appel
-    // source: auto-opti 8b600b2, src/cljc/auto_opti/tb_var.cljc (contrat lu le 2026-12-16) ; aucun appel dans auto-sim.
+    // source: auto-opti, src/cljc/auto_opti/tb_var.cljc (contrat lu le 2026-12-16) ; aucun appel dans auto-sim.
     // La tranche (bucket) d'une tb-var est un entier naturel, comme la date du moteur.
     interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur, agrégée), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
       safe additive(1: required MapLibre options) returns MapLibre :: "Variable additive, stockée par deltas ou de façon contiguë [tb-var-additive-deltas, tb-var-additive-contiguous]"
@@ -337,15 +342,16 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe aggregated(1: required MapLibre agregateur, 2: required MapLibre tbVar) returns MapLibre :: "Variable agrégée par groupes de tranches [tb-var-aggregated, aggregator]"
     }
 
-    // source: #39, auto_sim.sysreq REQ-CTL-004 (auto-opti REQ-EXE-002) — aucun appel
-    // À CONSTRUIRE CHEZ AUTO-OPTI : le port d'exécution n'existe que dans ses specs (REQ-EXE-002), pas dans son code.
+    // source: #39, auto_sim.sysreq REQ-CTL-004 (auto-opti:REQ-EXE-002) — aucun appel
+    // À CONSTRUIRE CHEZ AUTO-OPTI : le port d'exécution n'existe que dans ses specs (auto-opti:REQ-EXE-002), pas dans son code.
     // En R1, les réplications tournent par une boucle séquentielle locale derrière la même interface.
-    interface MoteurDExecution :: "Port d'exécution d'auto-opti (REQ-EXE-002) : exécuter une simulation par graine, sans recoder d'exécuteur" meta { aConstruire = true issue = "#39" } {
+    interface MoteurDExecution :: "Port d'exécution d'auto-opti (auto-opti:REQ-EXE-002) : exécuter une simulation par graine, sans recoder d'exécuteur" meta { aConstruire = true issue = "#39" } {
     }
 
-    // source: auto_sim.sysreq REQ-GRA-001 (#40) — aucun appel
-    // À CONSTRUIRE CHEZ AUTO-OPTI : graines par adresse spécifiées dans auto-opti (REQ-GRA-*), pas encore codées.
-    interface GrainesParAdresse :: "Graines d'auto-opti par adresse (expérience, scénario, réplication)" meta { aConstruire = true issue = "#40" } {
+    // source: auto_sim.sysreq REQ-ALE-001 (#40) ; auto-opti:REQ-GRA-001 à 003 ; src/cljc/auto_sim/alea.cljc (child-seed, replication-seed)
+    interface GrainesParAdresse :: "auto-opti.seed : la graine, un uuid, et les graines qui en dérivent par adresse (un chemin d'entiers naturels qui part de la graine de l'expérience, un nombre par niveau utilisé, dans l'ordre scénario, run d'optimisation, réplication)" satisfies [REQ-ALE-001] {
+      safe child(1: required uuid graine, 2: required long k) returns uuid :: "Graine enfant numéro k [auto-opti.seed/child]"
+      safe aLAdresse(1: required uuid graine, 2: required list<long> adresse) returns uuid :: "Graine au bout de l'adresse [auto-opti.seed/at-address]"
     }
 
     // source: #39, auto_sim.sysreq REQ-CTL-004, REQ-CTL-005 — aucun code
@@ -487,16 +493,18 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       // source: src/cljc/auto_sim/production/routings.cljc (#37)
       component Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées et choix transformés en lois d'auto-opti sur le générateur du modèle ; la gamme tirée est exécutée par Production" satisfies [REQ-GAM-001, REQ-GAM-002] realizes module Gammes {
         provides TirerLesGammes
-        requires AleaEtLois
+        requires LoisDeProbabilite
       }
 
-      // source: #38, auto_sim.sysreq REQ-GRA-002 — aucun code
-      component FacadeAlea :: "Façade auto-sim.alea : seul point d'accès à auto-opti pour l'aléa, les lois et les graines de réplication (#38)" satisfies [REQ-GRA-002] realizes module MoteurAEvenementsDiscrets {
-        requires AleaEtLois
+      // source: #38, auto_sim.sysreq REQ-ALE-002, src/cljc/auto_sim/alea.cljc
+      component FacadeAlea :: "Façade auto-sim.alea : seul point d'accès à auto-opti pour l'aléa, les lois et les graines de réplication (#38)" satisfies [REQ-ALE-002] realizes module MoteurAEvenementsDiscrets {
+        requires GenerationAleatoire
+        requires LoisDeProbabilite
+        requires GrainesParAdresse
       }
 
-      // source: #39, #40, auto_sim.sysreq REQ-CTL-004, REQ-CTL-005, REQ-GRA-001 — aucun code
-      component Replications :: "Réplications : une par graine tirée d'une graine maîtresse (par adresse dès R1, #40, auto-opti#31), boucle locale en R1 (port d'exécution d'auto-opti ensuite, #39), arrêt libre, agrégation ; une réplication relance le simulateur, ce n'est pas un événement d'une simulation (AC-010-01)" satisfies [REQ-CTL-004, REQ-CTL-005, REQ-GRA-001] realizes module Replications {
+      // source: #39, #40, auto_sim.sysreq REQ-CTL-004, REQ-CTL-005, REQ-ALE-001 — aucun code
+      component Replications :: "Réplications : une par graine tirée d'une graine maîtresse (par adresse dès R1, #40, auto-opti#31), boucle locale en R1 (port d'exécution d'auto-opti ensuite, #39), arrêt libre, agrégation ; une réplication relance le simulateur, ce n'est pas un événement d'une simulation (AC-010-01)" satisfies [REQ-CTL-004, REQ-CTL-005, REQ-ALE-001] realizes module Replications {
         provides LancerDesReplications
         requires MoteurDExecution
         requires GrainesParAdresse
@@ -520,7 +528,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
       component ComposantsHiccup :: "time-picker, time-speed, links, opts (merge-opts)" realizes module RenduWeb {
         provides ComposantsDeSaisie
-        requires MathsAutoOpti
+        requires FonctionsMathematiques
       }
     }
 
@@ -572,7 +580,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires FaireVivreLesEntites
         requires PartagerLesRessources
         requires FaireSuivreUneGamme
-        requires AleaEtLois
+        requires GenerationAleatoire
+        requires LoisDeProbabilite
       }
     }
 
@@ -614,18 +623,20 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Entites.CodePortable -> AutoCore.CodePortable over "Macro" sync
     connect RessourcesEtConsommateurs.CodePortable -> AutoCore.CodePortable over "Appel de fonction" sync
     // source: src/cljc/auto_sim/production/routings.cljc (require auto-opti.proba-dist)
-    connect Gammes.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
+    connect Gammes.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: #38, src/cljc/auto_sim/alea.cljc
-    connect FacadeAlea.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "#38"
-    // source: #39, auto_sim.sysreq REQ-CTL-004, REQ-GRA-001 — à construire
-    connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti REQ-EXE-002)"
-    connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "à construire (#40)"
+    connect FacadeAlea.GenerationAleatoire -> AutoOpti.GenerationAleatoire over "Appel de fonction" sync :: "#38"
+    connect FacadeAlea.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "#38"
+    connect FacadeAlea.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "#40 (child-seed, replication-seed)"
+    // source: #39, auto_sim.sysreq REQ-CTL-004, REQ-ALE-001 — à construire
+    connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti:REQ-EXE-002)"
+    connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "par la façade auto-sim.alea (replication-seed, #40)"
     // source: #14 — à construire
     connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync :: "à construire (#14)"
 
     // Composants d'interface et rendu web.
     // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths)
-    connect ComposantsHiccup.MathsAutoOpti -> AutoOpti.MathsAutoOpti over "Appel de fonction" sync
+    connect ComposantsHiccup.FonctionsMathematiques -> AutoOpti.FonctionsMathematiques over "Appel de fonction" sync
     // source: src/cljs/auto_sim/canvas2.cljs (reg-cofx :local-storage, reg-fx :set-ls!)
     connect Canevas.StockageLocal -> AutoWeb.StockageLocal over "Événements re-frame" async :: "effet et co-effet re-frame"
     // source: src/cljs/auto_sim/charts.cljs (js/Chart.)
@@ -653,7 +664,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: test/demo/cljc/auto_sim/demo_machine_route.cljc (sim-route, sim-machine)
     connect Demos.FaireSuivreUneGamme -> Production.FaireSuivreUneGamme over "Appel de fonction" sync
     // source: test/demo/cljc/auto_sim/demo_resource.cljc (require auto-opti.prng, auto-opti.proba-dist)
-    connect Demos.AleaEtLois -> AutoOpti.AleaEtLois over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
+    connect Demos.GenerationAleatoire -> AutoOpti.GenerationAleatoire over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
+    connect Demos.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: test/unit/cljc/** (require des namespaces testées)
     connect TestsUnitaires -> NoyauPortable over "Appel de fonction" sync
     // source: env/devcards/src/auto_sim/*_cards.cljs (requires de control-bar, animation, modal, canvas, charts, ui.*)

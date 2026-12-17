@@ -20,8 +20,10 @@
 // Identifiants RETIRÉS avec l'ancien moteur, à ne pas réutiliser : REQ-CTL-001, REQ-CTL-002, REQ-CTL-003 (pilotage
 // play!/computation), REQ-RND-001, REQ-RND-002 (projection filtrée, delta editscript), REQ-PRE-001 (prédicats ;
 // intention à reconfirmer), REQ-ENT-007, REQ-RC-006 (wrap-model).
+// Identifiants RENOMMÉS le 2026-12-17, à ne pas réutiliser : REQ-GRA-001 et REQ-GRA-002 deviennent REQ-ALE-001 et
+// REQ-ALE-002 (préfixe GRA laissé à auto-opti, dont les exigences s'écrivent qualifiées : auto-opti:REQ-GRA-001 à 003).
 // Préfixes : SIM moteur, ENT entités, RC ressources, PROD production (routes, machine), GAM gammes, CTL réplications,
-// GRA graines et aléa, STAT statistiques en ligne, RND trace, UI rendu web, VV vérification-validation, NFR non
+// ALE graines et aléa, STAT statistiques en ligne, RND trace, UI rendu web, VV vérification-validation, NFR non
 // fonctionnelles.
 
 // -----------------------------------------------------------------------------
@@ -584,7 +586,7 @@ requirements "Gammes" scoped-to Gammes {
   // NOTE (#37) : les durées sont tirées avec la gamme (routings/draw), l'exécution (route, machine) ne voit que des
   // nombres ; un tirage au moment de l'opération viendra avec le port de #16 si un modèle en a besoin.
   REQ-GAM-003 "Exécution d'une gamme à aléa encapsulé" : event-driven
-    depends-on REQ-GAM-002, REQ-GRA-002
+    depends-on REQ-GAM-002, REQ-ALE-002
     source "AC-028-01, AC-028-02, AC-028-04 ; #37 ; production/routings.cljc:draw, production/route.cljc ; test: routings_test.cljc:draw-test, route_test.cljc ; #16"
     :: "Une fois la durée tirée, l'aval ne voit plus l'aléa"
     "Quand un modèle exécute une gamme, auto-sim doit répondre quelle est la prochaine opération,
@@ -603,7 +605,7 @@ requirements "Réplications et aléa" scoped-to Replications {
   // NOTE (#39) : en R1, faute de port d'exécution codé chez auto-opti, les réplications
   // tournent par une boucle séquentielle locale derrière la même interface ; la délégation vient ensuite.
   REQ-CTL-004 "Réplications déléguées à auto-opti" : event-driven
-    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; #39 ; auto-opti REQ-EXE-002 ; replications.cljc:results, run, model ; test: replications_test.cljc:run-test, model-test"
+    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; #39 ; auto-opti:REQ-EXE-002 ; replications.cljc:results, run ; test: replications_test.cljc:run-test"
     :: "Séquence paresseuse de graines, exécution déléguée, arrêt libre"
     "Partiel (#39 : boucle séquentielle locale réalisée en R1, délégation à auto-opti à venir) — Quand un assembleur fournit une séquence paresseuse de graines et une règle d'arrêt, auto-sim
      doit définir une réplication par graine et en confier l'exécution au port d'exécution d'auto-opti, en consommant
@@ -627,16 +629,16 @@ requirements "Réplications et aléa" scoped-to Replications {
 
   // NOTE (#40, 2026-12-17) : dès R1, la graine de chaque réplication est dérivée de la graine maîtresse et de
   // son numéro par auto-opti (auto-opti#31, alea/replication-seed).
-  REQ-GRA-001 "Graines par adresse" : ubiquitous
-    source "AC-028-03 ; #40 ; auto-opti REQ-GRA-001, REQ-GRA-002"
+  REQ-ALE-001 "Graines par adresse" : ubiquitous
+    source "AC-028-03 ; #40 ; auto-opti:REQ-GRA-001 à 003"
     :: "On s'appuie sur la gestion des graines d'auto-opti au lieu de la redéfinir"
     "Réalisé (#40, alea/replication-seed ; test: replications_test.cljc) — auto-sim doit obtenir la graine de chaque réplication auprès d'auto-opti, par adresse
-     (expérience, scénario, réplication), pour qu'une réplication soit entièrement répétable."
+     (un chemin d'entiers naturels qui part de la graine de l'expérience, un nombre par niveau utilisé, dans l'ordre scénario, run d'optimisation, réplication), pour qu'une réplication soit entièrement répétable."
     priority must
 
   // NOTE (#38, 2026-12-17) : auto-sim.alea est le seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist ; src et test) ; les maths portables viennent d'auto-opti.maths (REQ-NFR-008) ; il rend aussi
   // les graines de réplication, dérivées de la graine maîtresse (#40).
-  REQ-GRA-002 "Façade d'aléa vers auto-opti" : ubiquitous
+  REQ-ALE-002 "Façade d'aléa vers auto-opti" : ubiquitous
     source "AC-015-01, AC-015-03 ; #38 ; alea.cljc ; test: alea_test.cljc (dont replication-seeds-portable-test)"
     "auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les
      lois d'auto-opti, sans recoder l'aléa ni utiliser l'aléa natif de la plateforme."
@@ -776,7 +778,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-014 "Démonstrateur Monte-Carlo" : event-driven
-    depends-on REQ-CTL-006, REQ-GRA-002
+    depends-on REQ-CTL-006, REQ-ALE-002
     source "US-016, AC-016-01, AC-016-02, AC-016-03, AC-016-14 ; #47 ; demo/montecarlo.cljc, demo/montecarlo_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: montecarlo_test.cljc, montecarlo_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
 "Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
      dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter la simulation
