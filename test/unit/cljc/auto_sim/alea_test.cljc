@@ -10,7 +10,7 @@
   (is (= (let [p (sut/prng seed)] (vec (repeatedly 5 #(sut/as-double p 0 1))))
          (let [p (sut/prng seed)] (vec (repeatedly 5 #(sut/as-double p 0 1)))))
       "The same seed gives the same draws")
-  (is (nil? (sut/prng "not a uuid")) "A wrong seed builds no generator (option C, D-48)"))
+  (is (nil? (sut/prng "not a uuid")) "A wrong seed builds no generator (option C, #61)"))
 
 (deftest distribution-test
   (let [d (sut/distribution {:auto-opti/dstb-name :uniform
@@ -22,7 +22,7 @@
 
 (deftest replication-seed-test
   (is (= (sut/replication-seed seed 4) (sut/replication-seed seed 4))
-      "The same master seed and number give the same replication seed (D-50)")
+      "The same master seed and number give the same replication seed (#40)")
   (is (every? uuid? (map #(sut/replication-seed seed %) (range 5))) "Seeds are uuids")
   (is (= 5 (count (set (map #(sut/replication-seed seed %) (range 5)))))
       "Seeds differ from one replication to the other"))

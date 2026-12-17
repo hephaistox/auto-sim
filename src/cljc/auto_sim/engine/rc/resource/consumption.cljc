@@ -4,7 +4,7 @@
   - It starts when the `resource` has enough items available for the entity with the `start` event.
   - It ends with an event called `ended` which happens when a `resource` is disposed by its entity.
   - A consumption is identified with `consumption-uuid`, taken from a counter kept in the resource
-    (`::sim-engine/last-consumption-id`), so ids are the same on every execution and platform (decision D-40).
+    (`::sim-engine/last-consumption-id`), so ids are the same on every execution and platform (#63).
   - All related informations are stored in the `resource` under the `::sim-engine/consumption` key."
   (:require
    [auto-core.data.sequence :as core-sequence]

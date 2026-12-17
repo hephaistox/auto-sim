@@ -35,7 +35,7 @@
                   :seq 1}
            #::sim{:type :a
                   :seq 2}]))
-      "At equal priority, the sequence number decides: the first queued comes first (D-40)")
+      "At equal priority, the sequence number decides: the first queued comes first (#63)")
   (is (= [#::sim{:type :a
                  :seq 3}
           #::sim{:type :b

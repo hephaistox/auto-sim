@@ -1,6 +1,6 @@
 (ns auto-sim.production.route
   "Executes routes: a predefined list of operations that entities will proceed. Routes are described and drawn by
-  `auto-sim.production.routings` (decision D-39).
+  `auto-sim.production.routings` (#37).
 
   `routes` is based on entity to store the route to execute. It contains:
   * `route-id`
@@ -12,7 +12,7 @@
    [auto-sim.production.operations :as sim-operations]))
 
 (def fixed-sequence
-  "Implementation of the port « possible operations » for a fixed sequence (D-46): the only possible operation is the
+  "Implementation of the port « possible operations » for a fixed sequence (#16): the only possible operation is the
   first of the remaining `::sim/route`; starting it makes it the current operation and removes it from the route; its
   end changes nothing, the next one being already possible."
   (reify

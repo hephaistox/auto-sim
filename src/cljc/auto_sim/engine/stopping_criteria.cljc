@@ -14,7 +14,7 @@
       (update ::sim-engine/stopping-definition (fnil conj []) f)))
 
 (defn stop-bucket-sd
-  "Stops before the first event dated after `stopping-bucket` (D-13): the next event, head of the sorted future
+  "Stops before the first event dated after `stopping-bucket` (#63): the next event, head of the sorted future
   events, is looked at, so every event dated up to `stopping-bucket` is executed and none after."
   [stopping-bucket]
   (fn [snapshot]

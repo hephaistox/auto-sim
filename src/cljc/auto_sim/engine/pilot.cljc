@@ -1,5 +1,5 @@
 (ns auto-sim.engine.pilot
-  "Pure pilot of a simulation (decision D-37): step, advance to a bucket or an iteration, go back, go to a step.
+  "Pure pilot of a simulation (#54): step, advance to a bucket or an iteration, go back, go to a step.
 
   A pilot is a map holding the snapshots already computed (`::sim/history`), the position of the shown one
   (`::sim/position`) and the maximum number of snapshots kept (`::sim/max-history`, `nil` for no limit). Every
@@ -7,7 +7,7 @@
   interface, which calls these functions.
 
   Going forward reuses the snapshots already computed, else continues the simulation from the last one. Stopping
-  criteria added to reach a bucket or an iteration are temporary (N-08): they are not left in the snapshots.
+  criteria added to reach a bucket or an iteration are temporary (#63): they are not left in the snapshots.
 
   Specification: `specs/auto_sim.sysreq` REQ-CTL-006."
   (:require
@@ -104,7 +104,7 @@
 (defn rewind "Shows the first snapshot of the history." [pilot] (assoc pilot ::sim/position 0))
 
 (defn advance-to-bucket
-  "Shows the snapshot once every event dated up to `bucket` is executed, none after (D-13), computed from the closest
+  "Shows the snapshot once every event dated up to `bucket` is executed, none after (#63), computed from the closest
   snapshot of the history before it."
   [{::sim/keys [history]
     :as pilot}

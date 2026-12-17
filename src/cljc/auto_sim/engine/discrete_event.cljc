@@ -28,11 +28,11 @@
      - `::sim/stopping-criteria` if a stopping criteria is met
   
   Each event entering the queue gets a sequence number `::sim/seq` from the counter `::sim/next-seq` of the snapshot;
-  the sorter uses it last, so simultaneous events run in the order they were queued (D-40). An executed event always
-  advances the current bucket to its own, even when it returns errors or a stopping criteria (D-49). Each `continue`
+  the sorter uses it last, so simultaneous events run in the order they were queued (#63). An executed event always
+  advances the current bucket to its own, even when it returns errors or a stopping criteria (#63). Each `continue`
   starts with no stopping cause; `run-to` and `run-iteration` leave no stopping criterion behind them.
 
-  Specification: `specs/auto_sim.sysreq` (REQ-SIM-*), decisions in `specs/decisions.md`."
+  Specification: `specs/auto_sim.sysreq` (REQ-SIM-*)."
   (:require
    [auto-core.error                   :as auto-error]
    [auto-sim                          :as-alias sim]
@@ -43,7 +43,7 @@
 ;; ********************************************************************************
 
 (defn number-events
-  "Gives a sequence number `::sim/seq` to the `events` entering the queue (decision D-40).
+  "Gives a sequence number `::sim/seq` to the `events` entering the queue (#63).
 
   An event keeps its number if it is identical to the event of that number in `previous-by-seq`, the queue given to
   the execution; any other event (new, changed or rescheduled) gets the next number, in the order of `events`.
@@ -142,7 +142,7 @@
                     [new-future-events next-seq]
                     (number-events new-future-events (by-seq rfuture-events) next-seq)
                     stop (fn [stopping-criteria]
-                           ;; D-49: an executed event always advances the current bucket
+                           ;; #63: an executed event always advances the current bucket
                            (-> model
                                (assoc ::sim/bucket event-bucket
                                       ::sim/state new-state
@@ -159,7 +159,7 @@
                                          :current-event current-event
                                          :errors new-errors}])]
                 (if (or new-stopping-criteria new-errors)
-                  ;; N-07: errors are kept along with the stopping criteria
+                  ;; #63: errors are kept along with the stopping criteria
                   (stop (concat new-stopping-criteria errors-doc))
                   (recur (sorter new-future-events)
                          event-bucket
@@ -251,7 +251,7 @@
 
 (defn- with-temporary-stop
   "Continues `model` with the stopping definition added by `add-stop`, then gives back its own stopping definition:
-  the temporary criterion is not left in the returned snapshot (N-08)."
+  the temporary criterion is not left in the returned snapshot (#63)."
   [model add-stop]
   (let [stopping-definition (::sim/stopping-definition model)]
     (cond-> (-> model
@@ -261,7 +261,7 @@
       (some? stopping-definition) (assoc ::sim/stopping-definition stopping-definition))))
 
 (defn run-to
-  "Runs until bucket `bucket`: every event dated up to `bucket` is executed, none after (D-13). The stopping
+  "Runs until bucket `bucket`: every event dated up to `bucket` is executed, none after (#63). The stopping
   criterion is temporary, it is not left in the returned snapshot.
 
   See [[continue]] for more informations on `model`."

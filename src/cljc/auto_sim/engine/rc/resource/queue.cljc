@@ -49,7 +49,7 @@
   * and the updated `resource` without these events in the queue anymore.
 
   The consumption of an unqueued event starts when it leaves the queue: its items are reserved before it is executed
-  (decision DD-16 in `specs/decisions.md`)."
+  (REQ-RC-002)."
   [resource available-capacity unqueueing-policy-fn]
   (let [{::sim/keys [queue]} resource]
     (if (empty? queue)

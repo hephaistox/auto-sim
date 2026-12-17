@@ -1,8 +1,8 @@
 (ns auto-sim.replications
-  "Replications of a model: one replication per seed, a result per replication, their aggregation (decision D-21).
+  "Replications of a model: one replication per seed, a result per replication, their aggregation (#39).
 
   The model is a function `(run-fn seed)` returning the result of the replication of that seed; it creates its own
-  generators from the seed, so a replication is entirely repeatable. Seeds are derived from a master seed and the number of the replication (D-50, see
+  generators from the seed, so a replication is entirely repeatable. Seeds are derived from a master seed and the number of the replication (#40, see
   `auto-sim.alea/replication-seed`).
 
   In R1, replications run in a local sequential loop, behind the interface meant for the execution port of auto-opti

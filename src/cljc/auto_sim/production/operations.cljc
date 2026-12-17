@@ -1,5 +1,5 @@
 (ns auto-sim.production.operations
-  "Port « possible operations » (decision D-46): the model asks which operations an entity may start now, without
+  "Port « possible operations » (#16): the model asks which operations an entity may start now, without
   the engine nor this port knowing how operations are described.
 
   An implementation of `PossibleOperations` reads and updates the data of an entity (its `entity-state`):

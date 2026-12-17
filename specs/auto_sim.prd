@@ -1,20 +1,20 @@
 // auto-sim — Fiche produit (nouveau moteur)
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
-// Réécriture du 2026-12-16 pour le NOUVEAU MOTEUR, cible depuis D-32 et aujourd'hui sur main (src/cljc/auto_sim/engine/**,
+// Réécriture du 2026-12-16 pour le NOUVEAU MOTEUR, cible depuis la relecture #27 et aujourd'hui sur main (src/cljc/auto_sim/engine/**,
 // production/**, ui/**, src/cljs/auto_sim/**). L'ancien moteur (simulation_engine/**, couche control avec ses verbes de
 // lecture, computation direct/chunk, prédicats, annuaires + fabriques, validation Malli, transformation/delta) n'existe
 // plus : aucune fonctionnalité ne le décrit comme existant.
 // Règles de lecture :
 //   - statut delivered = « code présent sur main » ; la conformité spec↔code reste à vérifier au fil de l'usage
-//     (règle transverse hephaistox#35) ; les écarts connus sont notés « ÉCART N-xx » (specs/audit-code.md) ;
+//     (règle transverse hephaistox#35) ; les écarts connus sont notés « ÉCART » et citent leur issue ;
 //   - une histoire ou un critère encore absent du code commence par « À construire » et cite son issue (hephaistox/auto-sim) ;
-//   - toute affirmation cite sa source (issue, décision D-xx / DD-xx / question Q-xx de specs/decisions.md, fichier) ;
+//   - toute affirmation cite sa source (issue, exigence, fichier) ; une question tranchée est une open-question en statut resolved ;
 //     les propositions sans source ont été validées par le propriétaire le 2026-12-16 (relecture du PRD, #27).
 // Identifiants conservés quand l'intention demeure (énoncé révisé) : specs/auto_sim.sysreq les cite en source.
 // Identifiants RETIRÉS avec l'ancien moteur, à ne pas réutiliser : US-008, US-009, US-022 et leurs critères
 // (AC-008-01, AC-008-02, AC-009-01, AC-009-02, AC-022-01), AC-011-02, AC-011-03, AC-012-02, AC-020-03.
-// Vocabulaire (D-10) : « réplication » (jamais « répétition »), « map » (jamais « carte »), « la LA ».
-// Sources : specs/decisions.md, specs/audit-code.md, specs/auto_sim.sysreq, specs/auto_sim.domain, README.org, issues
+// Vocabulaire : « réplication » (jamais « répétition »), « map » (jamais « carte »), « la LA ».
+// Sources : specs/auto_sim.sysreq, specs/auto_sim.domain, README.org, issues
 // ouvertes d'auto-sim (#8, #10 à #14, #16, #17 à #24, #37 à #40, #43, #47, #48, #54), plan global hephaistox#35,
 // PRD d'auto-opti (frontière simulation / optimisation).
 
@@ -30,41 +30,40 @@ product "auto-sim" {
 
   problem {
     situation "Hephaistox outille la décision industrielle par l'optimisation et la simulation. auto-opti fournit les
-               briques d'optimisation et renvoie explicitement le moteur de simulation à auto-sim (D-01, PRD auto-opti).
+               briques d'optimisation et renvoie explicitement le moteur de simulation à auto-sim (PRD auto-opti).
                Un premier usage est daté : une appli de simulation de network design pour l'appel d'offres de
                février–avril 2027, précédée d'un démonstrateur Monte-Carlo (hephaistox#35). Le nouveau moteur, plus
-               simple que l'ancien, est la base retenue depuis le 2026-12-16 (D-32)."
+               simple que l'ancien, est la base retenue depuis le 2026-12-16 (#27)."
     complication "Une simulation sert à décider : il faut pouvoir la rejouer à l'identique à graine fixée, côté serveur
                   comme dans le navigateur, et en lancer beaucoup de réplications pour mesurer la robustesse d'un
                   résultat. Or l'audit du nouveau moteur relève des écarts qui faussent ou perdent un résultat (baisse et
                   hausse de capacité d'une ressource, arrêt par date, erreurs perdues) et d'autres qui menacent la
-                  reproductibilité (départage des événements simultanés, identifiants temporels) (audit N-01, N-02, N-06,
-                  N-07, N-16). Le pilotage pas à pas, les réplications et les indicateurs n'existent pas encore dans le
-                  noyau (D-37, D-21, D-22) : chaque écran devrait les réécrire."
+                  reproductibilité (départage des événements simultanés, identifiants temporels) (#13, #22, #63). Le pilotage pas à pas, les réplications et les indicateurs n'existent pas encore dans le
+                  noyau (#54, #39, #14) : chaque écran devrait les réécrire."
     question "Comment offrir un moteur de simulation à événements discrets fiable et reproductible, portable entre la JVM
               et JavaScript, qu'un développeur assemble en un modèle avec de simples fonctions, et dont on puisse
               parcourir, répliquer, mesurer et montrer les résultats sans dépendre d'aucune technologie de rendu ?"
   }
 
   scope {
-    "Inclus : le noyau portable — moteur à événements discrets, entités, ressources, ordre des événements, critères d'arrêt (D-05, D-32)"
-    "Inclus : une couche de pilotage pure (pas, aller à, retour en arrière) sans minuterie (D-37)"
-    "Inclus : la définition des réplications et le branchement des indicateurs en ligne, l'exécution et les statistiques restant chez auto-opti (D-21, D-22)"
-    "Inclus : les gammes génériques à aléa encapsulé, hors du noyau (D-30, D-31)"
-    "Inclus : le rendu web générique (pilotage, vues d'indicateurs, vues inter-réplications) et des démonstrateurs particuliers : Monte-Carlo, puis network design (D-29, D-34)"
-    "Exclu : l'intégration des démonstrateurs dans les pages de la landing, qui relève de la landing ; auto-sim livre seulement l'artefact (D-34, #47)"
-    "Exclu : le job shop et toute famille de problèmes générique (D-06) ; le Gantt de la phase 3 vit avec le job shop (hephaistox#35)"
+    "Inclus : le noyau portable — moteur à événements discrets, entités, ressources, ordre des événements, critères d'arrêt (#27)"
+    "Inclus : une couche de pilotage pure (pas, aller à, retour en arrière) sans minuterie (#54)"
+    "Inclus : la définition des réplications et le branchement des indicateurs en ligne, l'exécution et les statistiques restant chez auto-opti (#39, #14)"
+    "Inclus : les gammes génériques à aléa encapsulé, hors du noyau (#37, #16)"
+    "Inclus : le rendu web générique (pilotage, vues d'indicateurs, vues inter-réplications) et des démonstrateurs particuliers : Monte-Carlo, puis network design (#47)"
+    "Exclu : l'intégration des démonstrateurs dans les pages de la landing, qui relève de la landing ; auto-sim livre seulement l'artefact (#47)"
+    "Exclu : le job shop et toute famille de problèmes générique ; le Gantt de la phase 3 vit avec le job shop (hephaistox#35)"
   }
 
   non-goals {
-    "Faire de l'optimisation — critères, comparateurs, optimiseurs relèvent d'auto-opti ; auto-sim est consommé par une évaluation, il n'optimise pas (D-01)"
-    "Fournir les générateurs pseudo-aléatoires, les lois de probabilité, l'exécuteur de tâches ou les variables temporelles — ils viennent d'auto-opti ; auto-sim ne les recode pas (D-02, D-03, D-21, D-22)"
-    "Faire dépendre le noyau d'une technologie de rendu — le dessin vit dans la couche de rendu web, le noyau n'expose que des valeurs (D-05)"
-    "Porter les modèles métier génériques — le job shop générique vit dans auto-js, un network design générique serait un projet dédié ; auto-sim n'en garde que des démonstrateurs particuliers (D-06)"
-    "Fournir un hasard sûr pour la cryptographie — la reproductibilité impose des tirages prévisibles par construction (D-08)"
-    "Chercher la vitesse brute au prix de la flexibilité du modèle (D-08)"
-    "Être un framework — auto-sim est une bibliothèque de fonctions appelées par le client, qui assemble et contrôle ; ce qui n'est pas spécifié reste à sa charge, ce n'est pas un point d'extension que le moteur rappellerait (D-04)"
-    "Imposer un annuaire de mécanismes — critères d'arrêt, ordres, politiques sont de simples fonctions ; un annuaire nommé n'apparaît qu'en bordure, quand un choix doit s'exprimer en données (D-36)"
+    "Faire de l'optimisation — critères, comparateurs, optimiseurs relèvent d'auto-opti ; auto-sim est consommé par une évaluation, il n'optimise pas"
+    "Fournir les générateurs pseudo-aléatoires, les lois de probabilité, l'exécuteur de tâches ou les variables temporelles — ils viennent d'auto-opti ; auto-sim ne les recode pas (#38, #39, #14)"
+    "Faire dépendre le noyau d'une technologie de rendu — le dessin vit dans la couche de rendu web, le noyau n'expose que des valeurs"
+    "Porter les modèles métier génériques — le job shop générique vit dans auto-js, un network design générique serait un projet dédié ; auto-sim n'en garde que des démonstrateurs particuliers"
+    "Fournir un hasard sûr pour la cryptographie — la reproductibilité impose des tirages prévisibles par construction"
+    "Chercher la vitesse brute au prix de la flexibilité du modèle"
+    "Être un framework — auto-sim est une bibliothèque de fonctions appelées par le client, qui assemble et contrôle ; ce qui n'est pas spécifié reste à sa charge, ce n'est pas un point d'extension que le moteur rappellerait"
+    "Imposer un annuaire de mécanismes — critères d'arrêt, ordres, politiques sont de simples fonctions ; un annuaire nommé n'apparaît qu'en bordure, quand un choix doit s'exprimer en données"
   }
 
   // ---------------------------------------------------------------------------
@@ -85,7 +84,7 @@ product "auto-sim" {
       "Une erreur de modèle qui échoue loin de sa cause, ou un résultat faux qui passe sans bruit"
     }
     context "Travaille dans le monorepo, au REPL et en tests clj et cljs ; un modèle est une map de fonctions et de données
-             qu'il fournit (DD-13) ; consomme auto-opti pour l'aléa et les lois ; aucun utilisateur externe aujourd'hui,
+             qu'il fournit ; consomme auto-opti pour l'aléa et les lois ; aucun utilisateur externe aujourd'hui,
              le mainteneur est le premier modélisateur"
     weight primary
   }
@@ -104,7 +103,7 @@ product "auto-sim" {
       "Une chaîne de livraison front qui fait fuir les contraintes de build de la simulation dans la landing (hephaistox#35)"
     }
     context "Projet d'assemblage court, Clojure portable pour le modèle, ClojureScript et React pour l'écran ; lancé
-             d'abord par une commande dédiée sur un serveur de dev local, intégré à la landing plus tard (D-34, #47)"
+             d'abord par une commande dédiée sur un serveur de dev local, intégré à la landing plus tard (#47)"
     weight primary
   }
 
@@ -145,7 +144,7 @@ product "auto-sim" {
     goals { "Disposer d'un moteur de simulation à événements discrets reproductible en Clojure et en ClojureScript" }
     frustrations { "Une API encore mouvante et des conventions propres à Automaton (clés qualifiées)" }
     context "Bibliothèque publique sous double licence AGPL-3.0 et commerciale, consommée par :git/sha, sans engagement
-             de support (D-09) ; non servie activement tant que l'API bouge"
+             de support ; non servie activement tant que l'API bouge"
     weight excluded
   }
 
@@ -261,10 +260,10 @@ product "auto-sim" {
 
   evidence "Audit du nouveau moteur" {
     type domain-expertise
-    summary "30 écarts entre le nouveau moteur et l'intention ; deux faussent un résultat de ressource (N-01, N-02), un
-             menace la reproductibilité (N-16), deux perdent ou dépassent un résultat (N-06, N-07) ; cinq n'ont ni issue ni
-             décision (N-04, N-13, N-16, N-17, N-18)."
-    source-reference "specs/audit-code.md (2026-12-16), relu dans le code pour les écarts de gravité haute"
+    summary "30 écarts entre le nouveau moteur et l'intention ; deux faussent un résultat de ressource (#13, #22), un
+             menace la reproductibilité, deux perdent ou dépassent un résultat (corrigés par #63) ; cinq n'avaient ni
+             issue ni décision, suivis depuis par #22, #37, #59 et #63."
+    source-reference "#27, #28 (audit du 2026-12-16), relu dans le code pour les écarts de gravité haute"
     date 2026-12-16
     confidence strong
     supports "Conformité du nouveau moteur"
@@ -285,7 +284,7 @@ product "auto-sim" {
     summary "Récit en quatre temps (un tirage, la convergence, les réplications, le pont vers l'industrie), trois vues,
              six boutons de pilotage, texte synchronisé fr + en ; lancé par une commande dédiée sur un serveur de dev
              local."
-    source-reference "#47 (cadrage oral du 2026-12-15) ; D-34"
+    source-reference "#47 (cadrage oral du 2026-12-15)"
     date 2026-12-15
     confidence moderate
     supports "Démonstrateur Monte-Carlo montrable"
@@ -293,14 +292,14 @@ product "auto-sim" {
 
   goal "Reproductibilité d'une simulation" {
     statement "À données et graine identiques, une simulation rend la même trajectoire d'une exécution à l'autre et entre
-               la JVM et JavaScript, avec un générateur portable (D-07)"
+               la JVM et JavaScript, avec un générateur portable"
     horizon short-term
     owner "Mainteneur d'auto-sim"
     metric {
       indicator "Écarts ouverts de l'audit qui cassent la reproductibilité"
       target "0"
-      baseline "3 au 2026-12-16 (N-16 départage par hash et identifiants temporels, N-17 durées de gammes hors graine, N-18 démo hors graine)"
-      measurement "specs/audit-code.md tenu à jour à chaque correction"
+      baseline "3 au 2026-12-16 (départage par hash et identifiants temporels, durées de gammes hors graine, démo hors graine), corrigés par #63 et #37"
+      measurement "Issues ouvertes du dépôt"
     }
     metric {
       indicator "Démos et démonstrateurs dont la trajectoire est identique sur deux exécutions et entre clj et cljs"
@@ -316,22 +315,22 @@ product "auto-sim" {
     horizon short-term
     owner "Mainteneur d'auto-sim"
     metric {
-      indicator "Écarts ouverts qui faussent, dépassent ou perdent un résultat (N-01, N-02, N-06, N-07, N-16)"
+      indicator "Écarts ouverts qui faussent, dépassent ou perdent un résultat"
       target "0"
-      baseline "5 au 2026-12-16"
-      measurement "specs/audit-code.md ; tests de propriétés #20 à #24"
+      baseline "5 au 2026-12-16 ; restent la baisse et la hausse de capacité (#13, #22)"
+      measurement "Issues ouvertes du dépôt ; tests de propriétés #20 à #24"
     }
     metric {
       indicator "Écarts de l'audit sans issue ni décision"
       target "0"
-      baseline "5 au 2026-12-16 (N-04, N-13, N-16, N-17, N-18)"
-      measurement "Relecture #27, section « Écarts sans issue » de specs/audit-code.md"
+      baseline "5 au 2026-12-16, 0 après la relecture #27"
+      measurement "Relecture #27"
     }
   }
 
   goal "Démonstrateur Monte-Carlo montrable" {
     statement "Le démonstrateur d'estimation de π raconte Monte-Carlo de bout en bout, lancé par sa commande dédiée, sur
-               le noyau d'auto-sim et les réplications déléguées à auto-opti (D-34, #47)"
+               le noyau d'auto-sim et les réplications déléguées à auto-opti (#47)"
     horizon short-term
     owner "Mainteneur d'auto-sim"
     metric {
@@ -379,7 +378,7 @@ product "auto-sim" {
                   identifiants d'entité et de consommation qui ne dépendent pas de l'horloge"
     expected-outcome "Toutes les démos rendent la même trajectoire sur deux exécutions et entre clj et cljs"
     mechanism "Le hash diffère entre la JVM et JavaScript, et un identifiant temporel change à chaque exécution : ce sont
-               les seules sources de divergence identifiées hors aléa (N-16, D-40)"
+               les seules sources de divergence identifiées hors aléa (#63)"
     validation-method "Tests de propriétés d'ordonnancement (#21) et comparaison des trajectoires des démos en clj et en cljs"
     status proposed
     proposes "FEAT-009"
@@ -388,10 +387,10 @@ product "auto-sim" {
 
   hypothesis "Une couche de pilotage pure évite de réécrire le pilotage dans chaque écran" {
     intervention "Offrir dans le noyau des fonctions pures de pas, d'avance jusqu'à une date ou une itération et de retour
-                  par un historique d'instantanés, la minuterie restant dans l'interface (D-37)"
+                  par un historique d'instantanés, la minuterie restant dans l'interface (#54)"
     expected-outcome "Le démonstrateur π et la barre de pilotage n'écrivent aucune logique de pas ni de critère d'arrêt"
     mechanism "Un instantané est une valeur : avancer et reculer se ramènent à calculer ou relire un instantané, sans état
-               caché à synchroniser (DD-13, N-08)"
+               caché à synchroniser (#63)"
     validation-method "Relecture du démonstrateur π et de la barre de pilotage une fois branchés (#54, #47)"
     status proposed
     proposes "FEAT-004"
@@ -400,10 +399,10 @@ product "auto-sim" {
 
   hypothesis "Des indicateurs sur tb-var suffisent à l'évaluation" {
     intervention "Calculer les indicateurs en ligne comme des tb-var d'auto-opti préconfigurées, branchées sur les
-                  événements de simulation (D-22)"
+                  événements de simulation (#14)"
     expected-outcome "Les quatre indicateurs visés sont disponibles sans accumulateur propre à auto-sim et égaux au recalcul
                       depuis la trace"
-    mechanism "Les dates de simulation sont des entiers, donc directement des tranches de tb-var (DD-03)"
+    mechanism "Les dates de simulation sont des entiers, donc directement des tranches de tb-var"
     validation-method "Tests de propriétés en ligne contre recalcul (#14) sur les démos de ressources"
     status proposed
     proposes "FEAT-012"
@@ -426,41 +425,41 @@ product "auto-sim" {
     addresses "Faire dérouler un système dans le temps par des événements", "Construire un modèle de simulation, le vérifier et le valider"
     advances "Conformité du nouveau moteur", "Reproductibilité d'une simulation"
     non-goals {
-      "Construire ou configurer le modèle à la place du client : le modèle est une map qu'il fournit (D-04, DD-13)"
-      "Lever une exception sur un cas limite : un cas limite est une cause d'arrêt documentée rendue au client (DD-01)"
-      "Garder les instantanés intermédiaires : seule la liste des événements passés est conservée (DD-14)"
+      "Construire ou configurer le modèle à la place du client : le modèle est une map qu'il fournit"
+      "Lever une exception sur un cas limite : un cas limite est une cause d'arrêt documentée rendue au client"
+      "Garder les instantanés intermédiaires : seule la liste des événements passés est conservée"
     }
     stories {
       US-001 "En tant que développeur, je veux décrire mon modèle par une simple map de fonctions et de données, afin de
               changer de modèle sans toucher au moteur." {
         acceptance-criteria {
-          AC-001-01 "Le modèle est une map unique fournie par le client : l'ordre des événements, la fonction de chaque type d'événement, les critères d'arrêt et l'instantané courant (date, itération, état, événements passés et futurs) (DD-13)"
-          AC-001-02 "À construire (#59, D-43) — Une vérification optionnelle, appelée par le développeur avant exécution, rend la liste des anomalies d'un modèle mal formé, sous forme de données ; ÉCART N-13 : aucune vérification aujourd'hui, seul l'ordre manquant est signalé"
+          AC-001-01 "Le modèle est une map unique fournie par le client : l'ordre des événements, la fonction de chaque type d'événement, les critères d'arrêt et l'instantané courant (date, itération, état, événements passés et futurs)"
+          AC-001-02 "À construire (#59) — Une vérification optionnelle, appelée par le développeur avant exécution, rend la liste des anomalies d'un modèle mal formé, sous forme de données ; ÉCART : aucune vérification aujourd'hui, seul l'ordre manquant est signalé"
         }
       }
       US-002 "En tant que développeur, je veux que mes événements s'exécutent dans l'ordre du temps, afin d'obtenir un
               déroulement cohérent." {
         acceptance-criteria {
-          AC-002-01 "Le moteur exécute le prochain événement, avance la date et l'itération, l'ajoute aux événements passés et rend un instantané cohérent ; un événement rend explicitement le nouvel état et les événements futurs (D-11)"
-          AC-002-02 "Les cas limites sont des causes d'arrêt documentées, jamais des exceptions : causalité rompue, type d'événement inconnu, échec d'exécution, plus d'événement futur, ordre manquant, erreur rendue par l'événement (DD-01)"
-          AC-002-03 "L'ordre à date égale est composé par le modèle à partir de comparateurs fournis (champ, type selon une liste de priorités), chacun ne départageant que les égalités du précédent (DD-04, D-36)"
-          AC-002-04 "À construire (#21) — Un type d'événement absent de la liste de priorités passe après les types connus (D-15) ; une valeur absente est triée en dernier ; ÉCART N-14, N-15"
-          AC-002-05 "À construire (#8) — Le coût d'un événement ne croît pas avec un retri complet des événements futurs, pour rester praticable sur des millions d'événements (D-14) ; ÉCART N-09"
+          AC-002-01 "Le moteur exécute le prochain événement, avance la date et l'itération, l'ajoute aux événements passés et rend un instantané cohérent ; un événement rend explicitement le nouvel état et les événements futurs"
+          AC-002-02 "Les cas limites sont des causes d'arrêt documentées, jamais des exceptions : causalité rompue, type d'événement inconnu, échec d'exécution, plus d'événement futur, ordre manquant, erreur rendue par l'événement"
+          AC-002-03 "L'ordre à date égale est composé par le modèle à partir de comparateurs fournis (champ, type selon une liste de priorités), chacun ne départageant que les égalités du précédent"
+          AC-002-04 "À construire (#21) — Un type d'événement absent de la liste de priorités passe après les types connus (#21) ; une valeur absente est triée en dernier"
+          AC-002-05 "À construire (#8) — Le coût d'un événement ne croît pas avec un retri complet des événements futurs, pour rester praticable sur des millions d'événements"
         }
       }
       US-003 "En tant que développeur, je veux arrêter une simulation sur des critères choisis, afin de borner un
               déroulement." {
         acceptance-criteria {
-          AC-003-01 "Critères d'arrêt fournis : à une itération, à une date, immédiatement, quand l'état contient une valeur ; ce sont de simples fonctions, que le développeur complète par les siennes (D-12, D-36)"
-          AC-003-02 "Le motif d'arrêt est explicite dans l'instantané rendu, et toutes les causes atteintes ensemble sont rendues (DD-15)"
-          AC-003-03 "À construire (#24) — Arrêter à une date n'exécute aucun événement au-delà (D-13) ; ÉCART N-06 : l'événement qui dépasse la date est exécuté"
-          AC-003-04 "À construire (#20) — Un événement peut demander l'arrêt, et ses erreurs éventuelles ne sont pas perdues ; ÉCART N-07"
+          AC-003-01 "Critères d'arrêt fournis : à une itération, à une date, immédiatement, quand l'état contient une valeur ; ce sont de simples fonctions, que le développeur complète par les siennes (#42)"
+          AC-003-02 "Le motif d'arrêt est explicite dans l'instantané rendu, et toutes les causes atteintes ensemble sont rendues"
+          AC-003-03 "Réalisé (#63) — Arrêter à une date n'exécute aucun événement au-delà"
+          AC-003-04 "Réalisé (#63) — Un événement peut demander l'arrêt, et ses erreurs éventuelles ne sont pas perdues"
         }
       }
       US-004 "En tant que développeur, je veux envelopper l'exécution d'un événement, afin d'observer ou de rendre l'état
               sans toucher au moteur." {
         acceptance-criteria {
-          AC-004-01 "Des enveloppes fournies (observation de la requête, observation de la réponse, rendu de l'état) s'appliquent autour d'une exécution d'événement, dans l'ordre choisi ; ce sont de simples fonctions (D-36) ; ÉCART N-12 : elles gardent l'ancienne forme d'appel et ne sont branchées nulle part (#14)"
+          AC-004-01 "Des enveloppes fournies (observation de la requête, observation de la réponse, rendu de l'état) s'appliquent autour d'une exécution d'événement, dans l'ordre choisi ; ce sont de simples fonctions ; ÉCART : elles gardent l'ancienne forme d'appel et ne sont branchées nulle part (#14)"
         }
       }
     }
@@ -478,8 +477,8 @@ product "auto-sim" {
     addresses "Faire dérouler un système dans le temps par des événements"
     advances "Conformité du nouveau moteur"
     non-goals {
-      "Distinguer « créé » de « vivant » : deux états métier seulement, vivant ou détruit (D-17)"
-      "Arrêter la simulation d'office sur une anomalie d'entité : l'anomalie est une donnée, l'arrêt un choix du modèle (DD-05)"
+      "Distinguer « créé » de « vivant » : deux états métier seulement, vivant ou détruit"
+      "Arrêter la simulation d'office sur une anomalie d'entité : l'anomalie est une donnée, l'arrêt un choix du modèle"
     }
     stories {
       US-005 "En tant que développeur, je veux créer une entité avec ses données à une date, afin de la faire vivre dans
@@ -505,8 +504,8 @@ product "auto-sim" {
       US-020 "En tant que développeur, je veux suivre le cycle de vie des entités, afin de repérer une entité incohérente
               et d'arrêter la simulation si je le demande." {
         acceptance-criteria {
-          AC-020-01 "Le cycle de vie a deux états métier, vivant et détruit, interrogeables avec leur date (D-17) ; ÉCART assumé : le code garde en plus un marqueur « créé »"
-          AC-020-02 "À construire (#23) — À la demande du modèle, une entité porteuse d'une erreur de cycle de vie (mise à jour d'une entité détruite ou inconnue, double destruction) arrête la simulation par une cause qui cite l'entité et ses erreurs (DD-05, D-23b)"
+          AC-020-01 "Le cycle de vie a deux états métier, vivant et détruit, interrogeables avec leur date ; ÉCART assumé : le code garde en plus un marqueur « créé »"
+          AC-020-02 "À construire (#23) — À la demande du modèle, une entité porteuse d'une erreur de cycle de vie (mise à jour d'une entité détruite ou inconnue, double destruction) arrête la simulation par une cause qui cite l'entité et ses erreurs (#23)"
         }
       }
       US-033 "En tant que développeur, je veux planifier des événements pour l'entité qui agit ou pour celle qu'elle vient
@@ -531,7 +530,7 @@ product "auto-sim" {
     addresses "Modéliser la contention sur des moyens limités", "Faire dérouler un système dans le temps par des événements"
     advances "Conformité du nouveau moteur", "Première appli de simulation : network design"
     non-goals {
-      "Reprendre un travail préempté là où il s'était arrêté : hors périmètre (D-19, confirmé le 2026-12-16)"
+      "Reprendre un travail préempté là où il s'était arrêté : hors périmètre (#13, confirmé le 2026-12-16)"
       "Gérer des objets identifiés stockés : c'est le rôle des stocks (FEAT-013), pas des ressources"
     }
     stories {
@@ -539,14 +538,14 @@ product "auto-sim" {
               afin de modéliser la contention sur une capacité." {
         acceptance-criteria {
           AC-006-01 "Saisir une quantité disponible démarre une consommation ; faute d'items, le consommateur attend en file ; libérer rend la quantité ; une ressource inconnue ou une quantité invalide est signalée sans modifier l'état"
-          AC-006-02 "L'ordre de sortie de file suit une politique choisie par le modèle, simple fonction (D-36) ; premier arrivé premier servi et dernier arrivé premier servi sont fournis (D-19)"
+          AC-006-02 "L'ordre de sortie de file suit une politique choisie par le modèle, simple fonction ; premier arrivé premier servi et dernier arrivé premier servi sont fournis (#13)"
         }
       }
       US-007 "En tant que développeur, je veux choisir une politique de préemption, afin de décider ce qui arrive aux
               consommations en cours quand la capacité baisse." {
         acceptance-criteria {
-          AC-007-01 "La politique de préemption est une fonction choisie par le modèle (D-36) ; « aucune préemption » est le défaut : les consommations en cours se terminent avant que le suivant soit servi (D-19)"
-          AC-007-02 "Une deuxième politique est spécifiée : le travail interrompu est relancé de zéro plus tard (D-19)"
+          AC-007-01 "La politique de préemption est une fonction choisie par le modèle ; « aucune préemption » est le défaut : les consommations en cours se terminent avant que le suivant soit servi (#13)"
+          AC-007-02 "Une deuxième politique est spécifiée : le travail interrompu est relancé de zéro plus tard (#13)"
           AC-007-03 "ÉCART : seule « aucune préemption » existe ; la reprise de zéro est à construire après la phase 1 (#13)"
         }
       }
@@ -554,14 +553,14 @@ product "auto-sim" {
               varie (panne, équipe en plus)." {
         acceptance-criteria {
           AC-021-01 "Une hausse de capacité débloque la file selon la politique de déblocage ; une baisse applique la politique de préemption aux consommations en excès"
-          AC-021-02 "ÉCART N-01 et N-02 à corriger (#13, #22) : une baisse de capacité est aujourd'hui perdue, et une hausse laisse l'entité qui attendait bloquée"
+          AC-021-02 "ÉCART à corriger (#13, #22) : une baisse de capacité est aujourd'hui perdue, et une hausse laisse l'entité qui attendait bloquée"
         }
       }
       US-023 "En tant que développeur, je veux distinguer ressources renouvelables et non renouvelables, afin de modéliser
               des moyens réutilisés comme des consommables." {
         acceptance-criteria {
-          AC-023-01 "Une ressource renouvelable (défaut) rend ses items à la libération ; une ressource non renouvelable les consomme sans les rendre (D-18)"
-          AC-023-02 "ÉCART N-03 (#43) : le marqueur est enregistré mais jamais appliqué, et sa documentation dit l'inverse"
+          AC-023-01 "Une ressource renouvelable (défaut) rend ses items à la libération ; une ressource non renouvelable les consomme sans les rendre (#43)"
+          AC-023-02 "ÉCART (#43) : le marqueur est enregistré mais jamais appliqué, et sa documentation dit l'inverse"
         }
       }
     }
@@ -579,7 +578,7 @@ product "auto-sim" {
     addresses "Modéliser la contention sur des moyens limités"
     advances "Première appli de simulation : network design"
     non-goals {
-      "Fournir un langage de blocs bas niveau à la SIMAN / Arena : seuls les mécanismes qui portent une vraie complexité sont packagés (D-16)"
+      "Fournir un langage de blocs bas niveau à la SIMAN / Arena : seuls les mécanismes qui portent une vraie complexité sont packagés"
     }
     stories {
       US-034 "À construire (#10) — En tant que développeur, je veux un stock discret avec dépôt et retrait bloquants, afin
@@ -605,13 +604,13 @@ product "auto-sim" {
               recommencer de zéro ou l'abandonner, afin de modéliser pannes et priorités." {
         acceptance-criteria {
           AC-037-01 "Interrompre une consommation annule son événement de fin ; le modèle choisit de la recommencer de zéro ou de l'abandonner"
-          AC-037-02 "Pas de reprise avec le temps restant : hors périmètre (D-19, confirmé le 2026-12-16)"
+          AC-037-02 "Pas de reprise avec le temps restant : hors périmètre (#13, confirmé le 2026-12-16)"
         }
       }
     }
   }
 
-  // source: décision D-37, #54 (pilotage) ; décisions D-21, #39, #40 (réplications)
+  // source: #54 (pilotage) ; #39, #40 (réplications)
   feature FEAT-004 "Pilotage et réplications" {
     summary "Permet de parcourir une simulation pas à pas — avancer, aller à une date ou une itération, revenir en
              arrière — et de lancer des réplications sur une séquence de graines, arrêtées par une règle du client."
@@ -624,37 +623,37 @@ product "auto-sim" {
     advances "Démonstrateur Monte-Carlo montrable", "Reproductibilité d'une simulation"
     tested-by "Une couche de pilotage pure évite de réécrire le pilotage dans chaque écran"
     non-goals {
-      "Porter une minuterie, une vitesse ou les boutons jouer / pause : le temps réel reste dans l'interface (D-37)"
-      "Recoder un exécuteur de tâches : l'exécution des réplications est confiée à auto-opti (D-03, D-21)"
+      "Porter une minuterie, une vitesse ou les boutons jouer / pause : le temps réel reste dans l'interface (#54)"
+      "Recoder un exécuteur de tâches : l'exécution des réplications est confiée à auto-opti (#39)"
       "Fixer d'avance le nombre de réplications : l'arrêt est une règle fournie par le client"
     }
     stories {
       US-038 "Réalisé (#54) — En tant qu'assembleur, je veux avancer d'un pas, aller à une date ou une itération et
               revenir en arrière, afin de parcourir une simulation sans réécrire ce pilotage dans mon écran." {
         acceptance-criteria {
-          AC-038-01 "Un pas exécute un événement de plus et rend le nouvel instantané, sans effet de bord (D-37)"
-          AC-038-02 "Avancer jusqu'à une date s'arrête avant le premier événement qui la dépasse ; avancer jusqu'à une itération s'y arrête (D-13)"
+          AC-038-01 "Un pas exécute un événement de plus et rend le nouvel instantané, sans effet de bord (#54)"
+          AC-038-02 "Avancer jusqu'à une date s'arrête avant le premier événement qui la dépasse ; avancer jusqu'à une itération s'y arrête (#63)"
           AC-038-03 "Un historique d'instantanés, de taille bornée au choix de l'appelant, permet de revenir en arrière et d'aller à un pas donné"
-          AC-038-04 "Un pas ne laisse aucun critère d'arrêt temporaire derrière lui (N-08)"
+          AC-038-04 "Un pas ne laisse aucun critère d'arrêt temporaire derrière lui (#63)"
           AC-038-05 "Ces fonctions se testent en clj et en cljs sans navigateur ; ni minuterie ni état mutable dans le noyau"
         }
       }
       US-010 "Partiel (#39 : boucle locale R1 ; délégation à auto-opti et graines par adresse #40 à venir) — En tant qu'assembleur, je veux lancer une réplication par graine d'une séquence
               que je fournis, afin d'étudier la robustesse du modèle de façon maîtrisée et reproductible." {
         acceptance-criteria {
-          AC-010-01 "La primitive est une séquence paresseuse de résultats, une réplication par graine ; lancer N réplications se construit par-dessus (D-21) ; le pas à pas est celui d'une simulation, à l'intérieur d'une réplication, jamais d'une réplication à la suivante (D-53)"
+          AC-010-01 "La primitive est une séquence paresseuse de résultats, une réplication par graine ; lancer N réplications se construit par-dessus (#39) ; le pas à pas est celui d'une simulation, à l'intérieur d'une réplication, jamais d'une réplication à la suivante (#47)"
           AC-010-02 "L'entrée est une séquence de graines, une réplication par graine, plutôt qu'un nombre de réplications et une graine générée en interne : on maîtrise exactement les graines jouées"
           AC-010-03 "Les résultats sont rendus par graine, agrégés en distribution (moyenne, dispersion, intervalle de confiance) et en série de convergence"
           AC-010-04 "La séquence de graines est paresseuse, produite au fur et à mesure, sans borne a priori"
-          AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (D-03, D-21, auto-opti REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
+          AC-010-05 "auto-sim définit la réplication mais en confie l'exécution au port d'exécution d'auto-opti ; auto-sim dépend d'auto-opti, jamais l'inverse (#39, auto-opti REQ-EXE-002) ; en R1, tant que ce port n'est pas codé, une boucle séquentielle locale tient sa place derrière la même interface"
           AC-010-06 "L'arrêt des réplications est libre : on itère tant qu'une règle du client, évaluée sur les résultats déjà obtenus, n'est pas remplie (seuil de variance, nombre fixe ou autre)"
-          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA) ; dès R1, dérivée de la graine maîtresse et du numéro de la réplication (D-50 révisée, auto-opti#31)"
+          AC-010-07 "La graine de chaque réplication vient d'auto-opti, par adresse (expérience, scénario, réplication), indépendante de l'ordre d'exécution (#40, auto-opti REQ-GRA) ; dès R1, dérivée de la graine maîtresse et du numéro de la réplication (auto-opti#31)"
         }
       }
     }
   }
 
-  // source: décisions D-24, D-25, D-27 (caduques), Q-10
+  // source: #48 ; question « Prédicats, filtres de trace et différence d'états »
   feature FEAT-005 "Prédicats (langage de requête)" {
     summary "Exprimer en données des conditions d'arrêt, des filtres et des conditions de modèle ; absent du nouveau
              moteur, retour éventuel à décider."
@@ -666,19 +665,19 @@ product "auto-sim" {
     addresses "Parcourir et montrer le déroulement d'une simulation"
     advances "Conformité du nouveau moteur"
     non-goals {
-      "Remplacer les fonctions : si les prédicats reviennent, ce sont de simples fonctions, avec un annuaire seulement pour un choix en données (D-36)"
+      "Remplacer les fonctions : si les prédicats reviennent, ce sont de simples fonctions, avec un annuaire seulement pour un choix en données"
     }
     stories {
       US-011 "En tant que développeur, je veux exprimer une condition en données, afin de la choisir depuis une interface
               ou un scénario sauvegardé." {
         acceptance-criteria {
-          AC-011-01 "Différé : le nouveau moteur n'a plus de langage de requête (D-24 caduque) ; le retour, la forme et l'échéance sont tranchés par Q-10"
+          AC-011-01 "Différé : le nouveau moteur n'a plus de langage de requête ; le retour, la forme et l'échéance sont tranchés par la question « Prédicats, filtres de trace et différence d'états »"
         }
       }
     }
   }
 
-  // source: décision D-26, DD-14 (trace complète) ; #48, Q-10 (filtres)
+  // source: REQ-RND-004 (trace complète) ; #48 (filtres)
   feature FEAT-006 "Trace et filtres de trace" {
     summary "Conserve la trace complète des événements exécutés et, à la demande, la réduit à ce qu'on veut montrer ou
              vérifier."
@@ -690,8 +689,8 @@ product "auto-sim" {
     addresses "Parcourir et montrer le déroulement d'une simulation", "Construire un modèle de simulation, le vérifier et le valider"
     advances "Démonstrateur Monte-Carlo montrable", "Première appli de simulation : network design"
     non-goals {
-      "Filtrer de soi-même : aucune réduction implicite de la trace (D-26)"
-      "Fournir un annuaire de filtres tant qu'aucun choix en données ne le demande (D-36)"
+      "Filtrer de soi-même : aucune réduction implicite de la trace"
+      "Fournir un annuaire de filtres tant qu'aucun choix en données ne le demande"
     }
     stories {
       US-012 "En tant qu'assembleur, je veux réduire la trace d'une simulation à ce que je veux montrer, afin d'en faire
@@ -699,19 +698,19 @@ product "auto-sim" {
         acceptance-criteria {
           AC-012-01 "À construire (#48) — L'état et les événements d'un instantané se filtrent par une fonction fournie"
           AC-012-03 "À construire (#48) — Dans une suite d'instantanés, on ne garde que ceux qui diffèrent sur l'état filtré, pour une trace lisible"
-          AC-012-04 "Tous les événements exécutés sont conservés dans l'ordre d'exécution ; aucun filtrage implicite (D-26, DD-14)"
+          AC-012-04 "Tous les événements exécutés sont conservés dans l'ordre d'exécution ; aucun filtrage implicite"
         }
       }
       US-024 "En tant qu'assembleur, je veux le changement entre deux états, afin d'animer un changement et de tracer une
               évolution." {
         acceptance-criteria {
-          AC-024-01 "Différé : le calcul de différence entre états a disparu avec l'ancien moteur (D-25 caduque) ; pas réécrit sans besoin concret (D-42)"
+          AC-024-01 "Différé : le calcul de différence entre états a disparu avec l'ancien moteur ; pas réécrit sans besoin concret (#48)"
         }
       }
     }
   }
 
-  // source: src/cljc/auto_sim/engine/entity.cljc (événement puits, création périodique) ; D-16, D-35
+  // source: src/cljc/auto_sim/engine/entity.cljc (événement puits, création périodique) ; #23, #69
   feature FEAT-007 "Bibliothèque d'événements" {
     summary "Fournit les quelques événements prêts à l'emploi qui portent un vrai mécanisme : puits, source périodique,
              délai aléatoire."
@@ -723,20 +722,20 @@ product "auto-sim" {
     addresses "Faire dérouler un système dans le temps par des événements"
     advances "Conformité du nouveau moteur"
     non-goals {
-      "Packager les blocs triviaux à écrire en Clojure (aiguillage, affectation, transfert) : auto-sim vise un modèle haut niveau (D-16)"
+      "Packager les blocs triviaux à écrire en Clojure (aiguillage, affectation, transfert) : auto-sim vise un modèle haut niveau"
     }
     stories {
       US-013 "En tant que développeur, je veux un événement puits prêt à l'emploi, afin de faire sortir une entité du
               système sans le recoder." {
         acceptance-criteria {
-          AC-013-01 "L'événement puits détruit l'entité et efface ses données, sans planifier d'autre événement ; une variante « avec historique » les garde (D-35) ; ÉCART N-19 : le puits garde aujourd'hui les données (#23)"
+          AC-013-01 "L'événement puits détruit l'entité et efface ses données, sans planifier d'autre événement ; une variante « avec historique » les garde (#23) ; ÉCART : le puits garde aujourd'hui les données (#23)"
         }
       }
       US-025 "En tant que développeur, je veux une source temporisée et un délai aléatoire, afin de brancher une loi
               d'auto-opti sur l'ordonnanceur sans le recoder." {
         acceptance-criteria {
           AC-025-01 "Source temporisée : un événement crée périodiquement une entité et se replanifie jusqu'à un nombre maximal (livré) ; des inter-arrivées tirées d'une loi passent par la façade auto-sim.alea (#38)"
-          AC-025-02 "À construire (D-16) — Délai aléatoire : un événement rejoué après une durée tirée d'une loi d'auto-opti"
+          AC-025-02 "À construire (#69) — Délai aléatoire : un événement rejoué après une durée tirée d'une loi d'auto-opti"
         }
       }
       US-026 "Ultérieur — En tant que développeur, je veux grouper puis dégrouper des entités, afin de traiter ou
@@ -750,7 +749,7 @@ product "auto-sim" {
     }
   }
 
-  // source: décision D-22 ; #14 ; auto-opti tb-var
+  // source: #14 ; auto-opti tb-var
   feature FEAT-012 "Indicateurs en ligne" {
     summary "Calcule pendant la simulation les indicateurs dont une évaluation a besoin (passages, occupation, longueur de
              file, temps de séjour, débit), sur les variables temporelles d'auto-opti."
@@ -763,14 +762,14 @@ product "auto-sim" {
     advances "Évaluation par simulation pour Automaton", "Première appli de simulation : network design"
     tested-by "Des indicateurs sur tb-var suffisent à l'évaluation"
     non-goals {
-      "Recoder un accumulateur statistique : les indicateurs sont des tb-var d'auto-opti (D-22)"
+      "Recoder un accumulateur statistique : les indicateurs sont des tb-var d'auto-opti (#14)"
     }
     stories {
       US-027 "À construire (#14) — En tant que mécanisme (ressources, etc.), je veux des indicateurs calculés à la volée,
               afin d'obtenir des statistiques sans conserver toute la trace." {
         acceptance-criteria {
           AC-027-01 "Les indicateurs en ligne sont des tb-var d'auto-opti préconfigurées : nombre de passages (additif), longueur de file pondérée par le temps et taux d'occupation (dernière valeur)"
-          AC-027-02 "auto-sim n'ajoute que le branchement des événements de simulation sur une tb-var — les dates de simulation sont des tranches entières (DD-03) — et les indicateurs propres à la simulation"
+          AC-027-02 "auto-sim n'ajoute que le branchement des événements de simulation sur une tb-var — les dates de simulation sont des tranches entières — et les indicateurs propres à la simulation"
           AC-027-03 "Ils sont consommés par d'autres mécanismes (les ressources par exemple), en complément du recalcul depuis la trace"
         }
       }
@@ -786,7 +785,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljc/auto_sim/production/routings.cljc, src/cljc/auto_sim/production/** ; D-30, D-31 ; #16, #37 ; specs/gammes-depuis-auto-opti.md
+  // source: src/cljc/auto_sim/production/routings.cljc, src/cljc/auto_sim/production/** ; #16, #37
   feature FEAT-008 "Gammes" {
     summary "Décrit des suites ordonnées d'opérations sur des machines, avec des durées constantes ou aléatoires, et les
              exécute en encapsulant l'aléa, hors du noyau."
@@ -798,15 +797,15 @@ product "auto-sim" {
     addresses "Modéliser la contention sur des moyens limités", "Faire dérouler un système dans le temps par des événements"
     advances "Première appli de simulation : network design", "Reproductibilité d'une simulation"
     non-goals {
-      "Lier les gammes au job shop : elles sont génériques (D-30)"
-      "Imposer une représentation des gammes au noyau : il ne connaît qu'un port « opérations possibles » (D-31)"
+      "Lier les gammes au job shop : elles sont génériques (#37)"
+      "Imposer une représentation des gammes au noyau : il ne connaît qu'un port « opérations possibles » (#16)"
     }
     stories {
       US-014 "En tant que développeur, je veux décrire des gammes (opérations machine et durée), afin d'alimenter un
               modèle de simulation." {
         acceptance-criteria {
           AC-014-01 "Une opération porte une machine et une durée, constante ou tirée d'une loi ; une gamme est une suite ordonnée d'opérations tirée avec une probabilité ; un modèle de gammes les regroupe par identifiant"
-          AC-014-02 "Réalisé (#37) — Les gammes vivent dans auto-sim (famille production) : leur description tire la gamme et les durées avec la graine du modèle, leur exécution fait avancer l'entité dans la gamme tirée (D-39)"
+          AC-014-02 "Réalisé (#37) — Les gammes vivent dans auto-sim (famille production) : leur description tire la gamme et les durées avec la graine du modèle, leur exécution fait avancer l'entité dans la gamme tirée (#37)"
         }
       }
       US-028 "Réalisé (#37, #16) — En tant que modèle, je veux exécuter une gamme via une interface qui résout l'aléa, afin
@@ -814,21 +813,21 @@ product "auto-sim" {
         acceptance-criteria {
           AC-028-01 "L'interface répond à trois questions : quelle gamme (tirée selon une loi ou fournie), quelle prochaine opération, quelle durée"
           AC-028-02 "Une durée constante est rendue telle quelle ; une durée aléatoire est tirée au moment voulu"
-          AC-028-03 "Les graines sont gérées pour qu'une réplication soit entièrement répétable (#40) ; les durées des gammes sont tirées avec le générateur du modèle (N-17 corrigé par #37)"
+          AC-028-03 "Les graines sont gérées pour qu'une réplication soit entièrement répétable (#40) ; les durées des gammes sont tirées avec le générateur du modèle (#37)"
           AC-028-04 "Une fois la durée tirée, l'aval ne voit plus l'aléa, seulement un temps et la prochaine opération"
         }
       }
       US-040 "Réalisé (#16) — En tant que développeur, je veux que le noyau ne connaisse qu'un port « opérations
               possibles », afin de décrire les gammes à la manière de chaque famille de problèmes." {
         acceptance-criteria {
-          AC-040-01 "Le noyau demande seulement quelles opérations sont possibles pour une entité dans un état, et notifie la fin d'une opération ; il ne choisit pas entre plusieurs (D-31)"
+          AC-040-01 "Le noyau demande seulement quelles opérations sont possibles pour une entité dans un état, et notifie la fin d'une opération ; il ne choisit pas entre plusieurs (#16)"
           AC-040-02 "La séquence fixe actuelle devient une implémentation du port ; la démo correspondante rend une trajectoire identique"
         }
       }
     }
   }
 
-  // source: README.org ; D-02, D-07 ; #21, #38 ; audit N-16, N-17, N-18
+  // source: README.org ; #21, #37, #38, #63
   feature FEAT-009 "Reproductibilité et portabilité JVM/JS" {
     summary "Le noyau est portable : à graine fixée et avec un générateur portable, une simulation rend les mêmes
              résultats sur la JVM et en JavaScript, et d'une exécution à l'autre."
@@ -841,23 +840,23 @@ product "auto-sim" {
     advances "Reproductibilité d'une simulation"
     tested-by "Un ordre total sans hash rend la trajectoire rejouable"
     non-goals {
-      "Garantir l'identité JVM/JS avec un générateur natif rapide : seule la combinaison avec un générateur portable est visée (D-07)"
+      "Garantir l'identité JVM/JS avec un générateur natif rapide : seule la combinaison avec un générateur portable est visée"
     }
     stories {
       US-015 "En tant que développeur, je veux obtenir les mêmes résultats en clj et en cljs à graine fixée, afin de
               déplacer un calcul entre serveur et navigateur sans changer ses résultats." {
         acceptance-criteria {
-          AC-015-01 "Le noyau est écrit en Clojure portable (cljc), sans recoder l'aléa (DD-11)"
-          AC-015-02 "Mêmes résultats JVM/JS possibles à graine fixée avec un générateur portable ; non garantis avec un générateur natif rapide (D-07)"
-          AC-015-03 "Réalisé (#38) — Tout aléa d'un modèle passe par une façade unique vers auto-opti, auto-sim.alea (D-02) ; plus aucun appel direct (N-28 corrigé)"
+          AC-015-01 "Le noyau est écrit en Clojure portable (cljc), sans recoder l'aléa"
+          AC-015-02 "Mêmes résultats JVM/JS possibles à graine fixée avec un générateur portable ; non garantis avec un générateur natif rapide"
+          AC-015-03 "Réalisé (#38) — Tout aléa d'un modèle passe par une façade unique vers auto-opti, auto-sim.alea (#38) ; plus aucun appel direct"
           AC-015-04 "À vérifier au fil de l'usage : conformité spec↔code et identité réelle des résultats clj/cljs (hephaistox#35)"
-          AC-015-05 "ÉCART N-16 (#21, D-40) : le départage des simultanés par hash et les identifiants temporels font diverger deux exécutions à graine égale"
+          AC-015-05 "Réalisé (#63) — Les simultanés se départagent par numéro de séquence et les identifiants viennent de compteurs : deux exécutions à graine égale rendent la même trajectoire"
         }
       }
     }
   }
 
-  // source: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/** ; DD-19, DD-20 ; #17, #18
+  // source: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/** ; #17, #18
   feature FEAT-010 "Rendu web générique" {
     summary "Couche ClojureScript posée à côté du noyau : barre de pilotage, réglage de vitesse, sélecteur de date,
              canevas animé, graphiques, et vues génériques d'indicateurs et inter-réplications."
@@ -868,8 +867,8 @@ product "auto-sim" {
     addresses "Parcourir et montrer le déroulement d'une simulation"
     advances "Démonstrateur Monte-Carlo montrable", "Première appli de simulation : network design"
     non-goals {
-      "Spécifier la vue d'une réplication : elle dépend du problème et reste à la charge du client (D-04)"
-      "Faire dépendre le noyau de cette couche (D-05)"
+      "Spécifier la vue d'une réplication : elle dépend du problème et reste à la charge du client"
+      "Faire dépendre le noyau de cette couche"
     }
     stories {
       US-029 "À construire — En tant qu'assembleur, je veux trois niveaux de vue clairement séparés, afin que le
@@ -884,15 +883,15 @@ product "auto-sim" {
               écran de simulation sans les refaire." {
         acceptance-criteria {
           AC-041-01 "Barre de pilotage par itération, saisie directe d'itération, réglage de vitesse, sélecteur de date borné (livrés) ; ÉCART : les boutons retour rapide, pause et avance rapide n'ont pas d'action"
-          AC-041-02 "Partiel (#54 : le démonstrateur π s'en sert ; la barre générique control-bar reste à brancher) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (D-37)"
-          AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul des deux canevas existants est gardé (Q-12, N-22)"
+          AC-041-02 "Partiel (#54 : le démonstrateur π s'en sert ; la barre générique control-bar reste à brancher) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (#54)"
+          AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul des deux canevas existants est gardé (#18)"
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
       }
     }
   }
 
-  // source: #47, D-34, hephaistox#35 phase 1
+  // source: #47, hephaistox#35 phase 1
   feature FEAT-014 "Démonstrateur Monte-Carlo (π)" {
     summary "Démonstrateur qui raconte ce qu'est Monte-Carlo par l'estimation de π : des tirages dans un carré, la
              convergence, la dispersion entre réplications, puis le pont vers l'industrie."
@@ -904,31 +903,33 @@ product "auto-sim" {
     addresses "Comprendre une estimation par Monte-Carlo", "Rejouer et répliquer une simulation"
     advances "Démonstrateur Monte-Carlo montrable"
     non-goals {
-      "Intégrer le démonstrateur dans une page de la landing : plus tard, hors phase 1 (D-34)"
+      "Intégrer le démonstrateur dans une page de la landing : plus tard, hors phase 1 (#47)"
       "Écrire des composants partagés entre démonstrateurs dès la v1 : un seul composant d'abord, découpé quand un second démonstrateur en aura besoin (#47)"
     }
     stories {
-      US-016 "Réalisé (#47 ; publication du webjar sur GitHub Packages à faire, D-38) — En tant qu'assembleur, je veux le démonstrateur Monte-Carlo lancé par une commande
+      US-016 "Réalisé (#47 ; publication du webjar sur GitHub Packages à faire) — En tant qu'assembleur, je veux le démonstrateur Monte-Carlo lancé par une commande
               dédiée, afin de montrer la chaîne de bout en bout." {
         acceptance-criteria {
-          AC-016-01 "Une commande dédiée lance un serveur de dev local et ouvre l'écran dans le navigateur ; la simulation tourne sans visuel et l'affichage la lit ; l'intégration à la landing vient plus tard (D-34)"
+          AC-016-01 "Une commande dédiée lance un serveur de dev local et ouvre l'écran dans le navigateur ; la simulation tourne sans visuel et l'affichage la lit ; l'intégration à la landing vient plus tard (#47)"
           AC-016-02 "L'écran montre les tirages (dans ou hors du cercle, dégradé selon l'ancienneté), les dix dernières valeurs liées à leur point, et la courbe de convergence avec la vraie valeur et une bande d'intervalle de confiance qui se resserre"
           AC-016-03 "Une réplication est un tirage, une valeur ; la convergence se lit d'une réplication à l'autre"
           AC-016-04 "Pilotage par six boutons (lecture, pause, pas en arrière, pas en avant, début, fin), un curseur en itérations, un réglage de vitesse et trois modes (rapide sans visuel, automatique, pas à pas) ; l'histoire démarre seule, doucement"
           AC-016-05 "Le récit, en français et en anglais, est découpé en tranches d'itérations, synchronisé dans les deux sens avec la simulation"
-          AC-016-06 "À même graine, le démonstrateur rejoue la même suite de tirages (#47, D-07)"
+          AC-016-06 "À même graine, le démonstrateur rejoue la même suite de tirages (#47)"
           AC-016-07 "Le récit est une suite de scènes ; chacune met le focus sur les vues dont elle parle (entourées, les autres estompées) et joue ses tirages à sa propre vitesse, très lente au début, tant que l'utilisateur n'en choisit pas une"
           AC-016-08 "Le nombre de points verts et rouges est affiché avec le calcul 4 × verts / tirages qui donne l'estimation ; le tableau des dix derniers tirages donne pour chacun ses coordonnées, sa distance au centre, les verts et rouges cumulés et l'estimation"
           AC-016-09 "Jouée automatiquement, une scène laisse le temps de lire son texte avant ses tirages ; au tout début seul le texte est affiché, puis le carré, le cercle, les points, le tableau, le compteur, le graphique et l'intervalle de confiance apparaissent à la scène qui les présente"
           AC-016-10 "Sur demande, une voix enregistrée lit chaque scène, sans serveur ni coût pour le visiteur, et les tirages attendent la fin de la lecture"
           AC-016-11 "Le curseur parcourt les scènes, chacune sur la même longueur : le début, texte seul compris, est aussi accessible que la fin"
           AC-016-12 "Rien ne bouge quand une vue apparaît ou qu'un nombre change : chaque vue a sa place dès le départ, les nombres des cases de largeur fixe ; sur un écran moyen le récit est à côté des vues, sur un écran étroit au-dessus d'elles"
+          AC-016-13 "Seule la version qui calcule avec auto-opti (aléa, moteur et pilotage d'auto-sim) est livrée ; une version écrite sans auto-sim ni auto-opti reste en test, comme référence : mêmes estimations et mêmes intervalles (#47)"
+          AC-016-14 "Le démonstrateur est une simulation à événements discrets : à chaque date entière, un événement lance une fléchette, tirée avec la graine enfant de sa date ; un indicateur, variable temporelle d'auto-opti, donne en ligne le nombre de vertes à chaque date, et l'estimation de π et son intervalle de confiance se lisent sur ce seul indicateur, sans réplications (#47)"
         }
       }
     }
   }
 
-  // source: hephaistox#35 phase 2 ; D-29
+  // source: hephaistox#35 phase 2
   feature FEAT-015 "Démonstrateur network design" {
     summary "Démonstrateur d'un network design particulier : afficher les entités et les ressources d'un scénario, les
              parcourir dans le temps et analyser leur robustesse."
@@ -940,14 +941,14 @@ product "auto-sim" {
     addresses "Parcourir et montrer le déroulement d'une simulation", "Rejouer et répliquer une simulation"
     advances "Première appli de simulation : network design"
     non-goals {
-      "Porter un network design générique : seul un cas particulier, à titre de démonstrateur (D-06)"
+      "Porter un network design générique : seul un cas particulier, à titre de démonstrateur"
       "Valider le modèle contre un réseau réel : différé tant qu'il n'y a pas de données client (hephaistox#35)"
     }
     stories {
       US-017 "À construire (hephaistox#35) — En tant qu'assembleur, je veux afficher un network design et le parcourir,
               afin de montrer une solution du réseau et son évolution dans le temps." {
         acceptance-criteria {
-          AC-017-01 "La vue d'une réplication affiche entités et ressources avec leur évolution dans le temps ; elle reste dans le rendu web d'auto-sim (D-29)"
+          AC-017-01 "La vue d'une réplication affiche entités et ressources avec leur évolution dans le temps ; elle reste dans le rendu web d'auto-sim"
           AC-017-02 "On parcourt la solution d'un scénario pas à pas, comme trace de vérification humaine"
           AC-017-03 "La vue est livrée à la landing dès le premier modèle, et mise à jour au fil des versions"
         }
@@ -962,7 +963,7 @@ product "auto-sim" {
     }
   }
 
-  // source: décision D-23 ; REQ-VV-001
+  // source: REQ-VV-001
   feature FEAT-011 "Vérifier et valider le modèle" {
     summary "Fournit les briques avec lesquelles le client vérifie la mécanique de son modèle et valide qu'il sert
              l'intention : exécution déterministe, causes d'arrêt documentées, trace complète, réplications."
@@ -974,14 +975,14 @@ product "auto-sim" {
     addresses "Construire un modèle de simulation, le vérifier et le valider"
     advances "Conformité du nouveau moteur", "Reproductibilité d'une simulation"
     non-goals {
-      "Fournir une interface générique « vérifier » ou « valider » : ce qu'on vérifie dépend trop du modèle ; la démarche est assemblée par le client (D-23)"
+      "Fournir une interface générique « vérifier » ou « valider » : ce qu'on vérifie dépend trop du modèle ; la démarche est assemblée par le client"
     }
     stories {
       US-031 "En tant que développeur, je veux vérifier la mécanique de mon modèle, afin de m'assurer qu'il fait ce que je
               voulais faire." {
         acceptance-criteria {
-          AC-031-01 "À entrées données et graine fixée, le modèle rend les sorties attendues ; les scénarios se rejouent en non-régression (les démos sont des tests lancés en CI, DD-12)"
-          AC-031-02 "À construire (#59, D-43) — Des contrôles de cohérence signalent un modèle mal formé près de sa cause, sous forme de données (anomalies), sans Malli"
+          AC-031-01 "À entrées données et graine fixée, le modèle rend les sorties attendues ; les scénarios se rejouent en non-régression (les démos sont des tests lancés en CI)"
+          AC-031-02 "À construire (#59) — Des contrôles de cohérence signalent un modèle mal formé près de sa cause, sous forme de données (anomalies), sans Malli"
         }
       }
       US-032 "À construire — En tant que développeur, je veux valider que mon modèle sert l'intention, afin de lui faire
@@ -1054,16 +1055,16 @@ product "auto-sim" {
 
   assumption "Le port d'exécution d'auto-opti couvre les réplications" {
     statement "Le port d'exécution d'auto-opti (lancer, interroger, arrêter, récupérer) accepte une séquence paresseuse de
-               graines et un arrêt sur règle, sans exécuteur propre à auto-sim (D-21, auto-opti REQ-EXE-002)"
-    impact-if-wrong "auto-sim devrait recoder un exécuteur, contre D-03, ou attendre une évolution d'auto-opti qui
+               graines et un arrêt sur règle, sans exécuteur propre à auto-sim (#39, auto-opti REQ-EXE-002)"
+    impact-if-wrong "auto-sim devrait recoder un exécuteur, contre REQ-NFR-006, ou attendre une évolution d'auto-opti qui
                      retarde le démonstrateur π"
-    validation-plan "Prototyper les réplications sur ce port quand auto-opti l'aura codé (#39) ; en R1, boucle séquentielle locale derrière la même interface (D-21 précisée)"
+    validation-plan "Prototyper les réplications sur ce port quand auto-opti l'aura codé (#39) ; en R1, boucle séquentielle locale derrière la même interface"
     status unvalidated
     underpins "FEAT-004", "FEAT-014"
   }
 
   assumption "Le démonstrateur π n'attend pas la correction des ressources" {
-    statement "Le modèle π n'utilise ni ressource ni gamme : il peut sortir avant la correction de N-01 et N-02"
+    statement "Le modèle π n'utilise ni ressource ni gamme : il peut sortir avant la correction des changements de capacité (#13, #22)"
     impact-if-wrong "La phase 1 dépend des corrections de la phase 2 et glisse"
     validation-plan "Relire le modèle π une fois écrit (#47)"
     status validated
@@ -1072,8 +1073,8 @@ product "auto-sim" {
 
   assumption "Les tb-var d'auto-opti couvrent les indicateurs de simulation" {
     statement "Les sémantiques additive, dernière valeur et agrégée des tb-var suffisent pour passages, occupation,
-               longueur de file et temps de séjour (D-22, #14)"
-    impact-if-wrong "Un accumulateur propre à auto-sim devient nécessaire, contre D-22"
+               longueur de file et temps de séjour (#14)"
+    impact-if-wrong "Un accumulateur propre à auto-sim devient nécessaire, contre REQ-STAT-001"
     validation-plan "Test de propriété en ligne contre recalcul depuis la trace (#14)"
     status unvalidated
     underpins "FEAT-012"
@@ -1090,7 +1091,7 @@ product "auto-sim" {
 
   risk "Reproductibilité cassée" {
     statement "Départage par hash, identifiants temporels et durées tirées hors graine font diverger deux exécutions à
-               graine égale : un résultat montré ne se rejouerait pas (N-16, N-17, N-18)"
+               graine égale : un résultat montré ne se rejouerait pas (corrigés par #37 et #63)"
     likelihood high
     impact high
     mitigation mitigate
@@ -1099,7 +1100,7 @@ product "auto-sim" {
   }
 
   risk "Résultats faux sur les ressources" {
-    statement "Une baisse de capacité est perdue et une hausse bloque l'entité en attente (N-01, N-02) : un modèle de
+    statement "Une baisse de capacité est perdue et une hausse bloque l'entité en attente : un modèle de
                network design avec pannes ou capacités variables rendrait des indicateurs faux"
     likelihood high
     impact high
@@ -1120,7 +1121,7 @@ product "auto-sim" {
 
   risk "Démonstrateur π bloqué par le câblage d'auto-opti" {
     statement "Le démonstrateur dépend de la façade d'aléa et des réplications (#38, #39), encore à câbler ; les
-               graines par adresse (#40) dépendent d'auto-opti#31 (D-50 révisée)"
+               graines par adresse (#40) dépendent d'auto-opti#31, livrée"
     likelihood medium
     impact medium
     mitigation mitigate
@@ -1130,34 +1131,34 @@ product "auto-sim" {
 
   constraint "Noyau portable, rendu à part" {
     statement "Le noyau est en Clojure portable (cljc), agnostique du rendu ; le rendu web en ClojureScript est posé à
-               côté, dans le même projet (D-05, DD-11)"
+               côté, dans le même projet. Le noyau n'écrit aucun code propre à une plateforme (REQ-NFR-008)"
     source technical
     constrains "FEAT-001", "FEAT-009", "FEAT-010"
   }
 
   constraint "Aléa, exécution et statistiques chez auto-opti" {
     statement "L'aléa, les lois, l'exécution des réplications et les tb-var viennent d'auto-opti ; auto-sim dépend
-               d'auto-opti, jamais l'inverse (D-02, D-03, D-21, D-22)"
+               d'auto-opti, jamais l'inverse (#38, #39, #14)"
     source technical
     constrains "FEAT-004", "FEAT-008", "FEAT-009", "FEAT-012"
   }
 
   constraint "Bibliothèque, pas framework" {
     statement "auto-sim est une bibliothèque de fonctions appelées par le client, qui assemble et contrôle ; aucune
-               décision non demandée (D-04)"
+               décision non demandée"
     source technical
     constrains "FEAT-001", "FEAT-006", "FEAT-011"
   }
 
   constraint "Fonctions dans le moteur, annuaire en bordure" {
     statement "Les mécanismes du moteur sont de simples fonctions ; un annuaire nommé n'est ajouté que là où un choix doit
-               s'exprimer en données, et quand le besoin se présente (D-36)"
+               s'exprimer en données, et quand le besoin se présente"
     source technical
     constrains "FEAT-001", "FEAT-003", "FEAT-005", "FEAT-006"
   }
 
   constraint "Double licence et consommation par commit" {
-    statement "Double licence AGPL-3.0 et commerciale ; plus de publication Clojars, consommation par :git/sha (D-09)"
+    statement "Double licence AGPL-3.0 et commerciale ; plus de publication Clojars, consommation par :git/sha"
     source organizational
     constrains "FEAT-014", "FEAT-015"
   }
@@ -1176,111 +1177,111 @@ product "auto-sim" {
                vulnérabilité publiée critique ou haute (REQ-SEC-014 ; non tenu au 2026-12-16 : 9 alertes Dependabot sur
                main, dont 3 critiques). Transposées à une bibliothèque, les règles de livraison minimale valent pour ce
                qu'auto-sim transmet à ses consommateurs : aucune dépendance d'exécution inutile (REQ-LIV-003) et aucune
-               aide de test livrée dans les sources (REQ-LIV-001 ; démos et devcards hors du jar, DD-12). Les autres
+               aide de test livrée dans les sources (REQ-LIV-001 ; démos et devcards hors du jar). Les autres
                exigences du socle visent les applications : auto-sim ne l'adopte pas"
     source organizational
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013"
   }
 
   // Source : landing/socle/socle_commun.sysreq (Accessibilité, Affichage, Traceurs) et socle_web.sysreq (Sobriété,
-  // Sécurité web) ; D-38 ; hephaistox#35 (pas de script inline, pas de style injecté, même origine)
+  // Sécurité web) ; #47 ; hephaistox#35 (pas de script inline, pas de style injecté, même origine)
   constraint "Règles web du socle pour un démonstrateur intégré à la landing" {
     statement "Un démonstrateur servi par la landing est une partie de la landing : il respecte ses règles d'accessibilité
                (REQ-ACC-*), d'affichage clair et sombre et sur toutes largeurs (REQ-AFF-*), de traceurs (REQ-TRC-*), de
                sobriété (REQ-SOB-*) et de sécurité du contenu (REQ-SWB-005, REQ-SWB-008 : scripts et styles servis par
-               l'application, sans script inline ni style injecté). Le lancement local de la phase 1 (D-34) n'y est pas
+               l'application, sans script inline ni style injecté). Le lancement local de la phase 1 (#47) n'y est pas
                soumis ; l'intégration à la landing l'est"
     source organizational
     constrains "FEAT-014", "FEAT-015"
   }
 
   // ---------------------------------------------------------------------------
-  // Questions ouvertes (reprises de specs/decisions.md, plus celles que soulève cette fiche)
+  // Questions ouvertes ; une question tranchée garde sa décision dans resolution
   // ---------------------------------------------------------------------------
 
-  open-question "Ordre des simultanés entre JVM et JS (Q-03)" {
+  open-question "Ordre des simultanés entre JVM et JS" {
     question "Faut-il remplacer le départage par hash par un numéro de séquence, naturel avec la file à priorités d'auto-core ?"
-    context "Le hash diffère entre clj et cljs, ce qui contredit D-07 (N-16) ; la réponse conditionne la reproductibilité du démonstrateur π"
+    context "Le hash diffère entre clj et cljs, ce qui contredit REQ-NFR-001 ; la réponse conditionne la reproductibilité du démonstrateur π"
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
     blocks "FEAT-001", "FEAT-009", "Reproductibilité d'une simulation"
-    resolution "Oui : numéro de séquence attribué à la pose dans la file ; identifiants d'entités et de consommations par compteur (D-40, #21)"
+    resolution "Oui : numéro de séquence attribué à la pose dans la file ; identifiants d'entités et de consommations par compteur (#63, #21)"
   }
 
-  open-question "Validation du modèle (Q-11)" {
+  open-question "Validation du modèle" {
     question "Faut-il réintroduire une validation de la map de modèle avant exécution, et sous quelle forme ?"
-    context "Le nouveau moteur ne valide plus rien (N-13) : un modèle mal formé échoue à l'exécution ou silencieusement ; AC-001-02 et AC-031-02 en dépendent"
+    context "Le nouveau moteur ne valide plus rien : un modèle mal formé échoue à l'exécution ou silencieusement ; AC-001-02 et AC-031-02 en dépendent"
     owner "Anthony Caumond"
     deadline 2027-01-31
     status resolved
     blocks "FEAT-001", "FEAT-011"
-    resolution "Pas de Malli : une vérification optionnelle rend les anomalies en données (D-43, #59) ; les erreurs de configuration suivent l'option C d'auto-opti, nil + avertissement journalisé (D-48, #61)"
+    resolution "Pas de Malli : une vérification optionnelle rend les anomalies en données (#59) ; les erreurs de configuration suivent l'option C d'auto-opti, nil + avertissement journalisé (#61)"
   }
 
-  open-question "Prédicats, filtres de trace et différence d'états (Q-10)" {
+  open-question "Prédicats, filtres de trace et différence d'états" {
     question "Lesquels reviennent, sous forme de fonctions, et quand ?"
     context "Absents du nouveau moteur ; le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité (#48)"
     owner "Anthony Caumond"
     deadline 2027-01-31
     status resolved
     blocks "FEAT-005", "FEAT-006"
-    resolution "Aucun en R1 ; les filtres de trace reviennent en fonctions quand le focus du démonstrateur en a besoin (#48, R2) ; prédicats et différence d'états ne sont pas réécrits sans besoin concret (D-42)"
+    resolution "Aucun en R1 ; les filtres de trace reviennent en fonctions quand le focus du démonstrateur en a besoin (#48, R2) ; prédicats et différence d'états ne sont pas réécrits sans besoin concret (#48)"
   }
 
-  open-question "Gammes : port « opérations possibles » (Q-02)" {
+  open-question "Gammes : port « opérations possibles »" {
     question "Où vit le port « opérations possibles » des gammes (auto-sim hors noyau ou auto-js) ?"
-    context "La représentation est tranchée (D-39, #37) : description et tirage d'un côté, exécution de l'autre ; le port n'existe pas encore (#16)"
+    context "La représentation est tranchée (#37) : description et tirage d'un côté, exécution de l'autre ; le port n'existe pas encore (#16)"
     owner "Anthony Caumond"
     deadline 2027-01-15
     status resolved
     blocks "FEAT-008"
-    resolution "Dans auto-sim, famille production, hors noyau ; construit en R2 avec le network design (D-46, #16)"
+    resolution "Dans auto-sim, famille production, hors noyau ; construit en R2 avec le network design (#16)"
   }
 
   open-question "Reprise d'une activité interrompue" {
-    question "La reprise avec temps restant demandée par #13 entre-t-elle dans le périmètre, contre D-19 qui la met dehors ?"
-    context "#13 prévoyait reprise, redémarrage ou abandon au choix du modèle ; D-19 retient seulement la reprise de zéro, après la phase 1"
+    question "La reprise avec temps restant demandée par #13 entre-t-elle dans le périmètre, contre la décision qui la met dehors ?"
+    context "#13 prévoyait reprise, redémarrage ou abandon au choix du modèle ; la décision retient seulement la reprise de zéro, après la phase 1"
     owner "Anthony Caumond"
     deadline 2027-01-31
     status resolved
     blocks "FEAT-003", "FEAT-013"
-    resolution "Non : pas de reprise avec le temps restant ; l'activité interrompue recommence de zéro ou est abandonnée (D-19, confirmé le 2026-12-16 ; #13 mise à jour)"
+    resolution "Non : pas de reprise avec le temps restant ; l'activité interrompue recommence de zéro ou est abandonnée (#13, confirmé le 2026-12-16 ; #13 mise à jour)"
   }
 
   open-question "Libération ciblée ou par priorité" {
     question "Une libération doit-elle rendre les consommations de l'entité qui libère, ou les plus prioritaires comme aujourd'hui ?"
-    context "La libération ciblée existe mais n'est appelée que par son test (N-04, sans issue)"
+    context "La libération ciblée existe mais n'est appelée que par son test"
     owner "Anthony Caumond"
     deadline 2027-01-15
     status resolved
     blocks "FEAT-003"
-    resolution "Ciblée : une libération rend les consommations de l'entité qui libère (D-47, #22)"
+    resolution "Ciblée : une libération rend les consommations de l'entité qui libère (#22)"
   }
 
   open-question "Livraison des démonstrateurs à la landing" {
     question "La landing reçoit-elle le bundle par copie dans sa target au build (hephaistox#35) ou par un jar de ressources publié sur GitHub Packages (#47) ?"
-    context "Le mode de livraison a changé d'un document à l'autre ; le jar demande un jeton en local et en CI ; l'intégration elle-même est hors phase 1 (D-34)"
+    context "Le mode de livraison a changé d'un document à l'autre ; le jar demande un jeton en local et en CI ; l'intégration elle-même est hors phase 1 (#47)"
     owner "Anthony Caumond"
     deadline 2027-01-15
     status resolved
     blocks "FEAT-014", "FEAT-015"
-    resolution "Un jar de ressources publié sur GitHub Packages, que la landing déclare en dépendance et sert depuis le classpath (#47, D-38)"
+    resolution "Un jar de ressources publié sur GitHub Packages, que la landing déclare en dépendance et sert depuis le classpath (#47)"
   }
 
-  open-question "Canevas à garder et interface dans le jar (Q-12, Q-13)" {
+  open-question "Canevas à garder et interface dans le jar" {
     question "Quel canevas garder, et l'interface sans DOM reste-t-elle dans le jar du noyau ou en sort-elle ?"
-    context "Le second canevas n'est requis nulle part et son interpolation est fausse (N-22) ; l'interface livrée dans le jar dépendait d'auto-web, non déclaré (N-24)"
+    context "Le second canevas n'est requis nulle part et son interpolation est fausse ; l'interface livrée dans le jar dépendait d'auto-web, non déclaré"
     owner "Anthony Caumond"
     deadline 2027-01-15
     status resolved
     blocks "FEAT-010"
-    resolution "On garde canvas, canvas2 est supprimé (D-44, #18) ; l'interface sans DOM ne requiert plus auto-web depuis 0a31163 et reste dans le jar (Q-13)"
+    resolution "On garde canvas, canvas2 est supprimé (#18) ; l'interface sans DOM ne requiert plus auto-web depuis 0a31163 et reste dans le jar"
   }
 
   open-question "Projet extérieur : servi ou exclu" {
     question "Le projet extérieur à Hephaistox est-il exclu tant que l'API bouge, ou reste-t-il secondaire comme dans la fiche précédente ?"
-    context "Aucun utilisateur externe aujourd'hui ; la bibliothèque est publique (D-09)"
+    context "Aucun utilisateur externe aujourd'hui ; la bibliothèque est publique"
     owner "Anthony Caumond"
     deadline 2027-01-31
     status resolved
@@ -1293,12 +1294,12 @@ product "auto-sim" {
 
   release "R0 — Nouveau moteur sur main" {
     target-date "2026-12-16"
-    theme "Le nouveau moteur devient la cible et remplace l'ancien (D-32, PR #52)"
+    theme "Le nouveau moteur devient la cible et remplace l'ancien (#27, PR #52)"
     status shipped
     includes { "FEAT-001" "FEAT-002" "FEAT-003" "FEAT-007" "FEAT-009" "FEAT-010" }
     exit-criteria {
-      "Ancien moteur retiré ; dépendances Hephaistox déclarées et épinglées (D-33)"
-      "Spécifications refaites sur le nouveau moteur et écarts listés (specs/audit-code.md)"
+      "Ancien moteur retiré ; dépendances Hephaistox déclarées et épinglées (#49)"
+      "Spécifications refaites sur le nouveau moteur et écarts suivis par des issues (#28)"
     }
   }
 
@@ -1313,10 +1314,10 @@ product "auto-sim" {
     }
     exit-criteria {
       "Le démonstrateur π se lance par sa commande dédiée et joue les quatre temps du récit en fr et en en"
-      "Les réplications passent par l'interface de réplication (boucle séquentielle locale en R1, D-21 précisée), à graines reproductibles"
+      "Les réplications passent par l'interface de réplication (boucle séquentielle locale en R1), à graines reproductibles"
       "L'écran ne porte aucune logique de pas ni de critère d'arrêt : il appelle la couche de pilotage du noyau"
       "À même graine, le démonstrateur rend la même suite de tirages en clj et en cljs"
-      "Écarts N-06, N-07 et N-08 corrigés et départage par séquence (D-40) en place, nécessaires au pilotage (#63)"
+      "Arrêt par date, erreurs d'un événement qui s'arrête, critères d'arrêt temporaires et départage par séquence corrigés, nécessaires au pilotage (#63)"
     }
   }
 
@@ -1327,8 +1328,8 @@ product "auto-sim" {
     depends-on "R1 — Démonstrateur Monte-Carlo (phase 1)"
     includes { "FEAT-003" "FEAT-006" "FEAT-008" "FEAT-010" "FEAT-011" "FEAT-012" "FEAT-015" }
     exit-criteria {
-      "Plus aucun écart ouvert qui fausse ou perd un résultat (N-01, N-02, N-06, N-07, N-16)"
-      "Chaque écart de l'audit est corrigé, tranché ou suivi par une issue"
+      "Plus aucun écart ouvert qui fausse ou perd un résultat (#13, #22)"
+      "Chaque écart connu est corrigé, tranché ou suivi par une issue"
       "Un scénario de network design se calcule et se montre (vue de scénario et vue de robustesse)"
       "Les indicateurs en ligne sont égaux à leur recalcul depuis la trace"
       "Les gammes sont génériques et derrière le port « opérations possibles »"

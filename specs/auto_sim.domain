@@ -15,9 +15,9 @@
 // Erreurs : jamais d'exception vers le client ; une anomalie est une donnée (::sim/errors d'un retour, d'une entité)
 // ou une cause d'arrêt documentée (::sim/stopping-criteria).
 // Marquage : « (déduit) » = lu dans le code sans test ni docstring qui le confirme ; meta { aConstruire = true } =
-// intention des anciennes specs sans code, avec son issue. On décrit sans corriger : les écarts sont dans
-// auto_sim.domain.refactoring.report.
-// Traçabilité : pas de satisfies — auto_sim.sysreq est réécrit en parallèle ; les liens REQ restent à poser.
+// intention des anciennes specs sans code, avec son issue. On décrit sans corriger : chaque écart
+// cite son issue.
+// Traçabilité : les liens satisfies vers auto_sim.sysreq restent à poser (#71).
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
@@ -219,8 +219,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             //  5. sinon l'exécution est appelée avec {état, futurs sans l'événement}, l'événement et sa tranche ;
             //     exception → cause failedEventExecution ; causes d'arrêt rendues → arrêt ; erreurs rendues → cause
             //     errorHappens ; sinon la tranche devient celle de l'événement, l'itération +1, et on boucle.
-            // ÉCART (N-07, #20) : quand un événement rend à la fois des causes d'arrêt et des erreurs, les erreurs ne
-            // sont pas reportées (new-model-fn nil) ; perte non voulue, à corriger.
+            // Quand un événement rend à la fois des causes d'arrêt et des erreurs, les erreurs sont gardées (#63).
           }
         }
       }
@@ -228,9 +227,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
-    // Aléa et lois [façade auto-sim.alea, à construire] — D-45 (tranche Q-14)
+    // Aléa et lois [façade auto-sim.alea, #38]
     // #########################################################################
-    module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (D-45, #38)" {
+    module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (#38)" {
 
       // source: src/cljc/auto_sim/alea.cljc (#38), seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist)
       spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible, par la façade auto-sim.alea [prng, distribution, draw, resolve, replication-seeds]" {
@@ -385,7 +384,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_sim/engine/middleware.cljc
-      // ÉCART (ancien DD-02, #14) : le handler enrobé a la signature (current-event state future-events), pas celle de
+      // ÉCART (#14) : le handler enrobé a la signature (current-event state future-events), pas celle de
       // l'annuaire (event-return event bucket) ; rien ne branche les middlewares sur le moteur. À corriger.
       value Middleware :: "Fonction handler → handler [middleware]" {
         fields {
@@ -532,7 +531,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           planifierDesEvenements(retour: RetourDEvenement, evenement: Evenement, tranche: long, nouveauxEvenements: list<Evenement>, nouvelleTranche: long) : RetourDEvenement :: "Planifie plusieurs événements pour l'entité de l'événement courant [schedule-events]" {
             unsafe
           }
-          puits(retour: RetourDEvenement, evenement: Evenement, tranche: long, retirerLEtat: boolean) : RetourDEvenement :: "Exécution d'événement prête à l'emploi : détruit l'entité de l'événement ; par défaut GARDE l'état de l'entité (retirerLEtat = false) ; ÉCART D-35 : doit le retirer, l'historique passant par evt-sink-with-history (à construire) [evt-sink]" {
+          puits(retour: RetourDEvenement, evenement: Evenement, tranche: long, retirerLEtat: boolean) : RetourDEvenement :: "Exécution d'événement prête à l'emploi : détruit l'entité de l'événement ; par défaut GARDE l'état de l'entité (retirerLEtat = false) ; ÉCART (#23) : doit le retirer, l'historique passant par evt-sink-with-history (à construire) [evt-sink]" {
             unsafe
             Entite.detruireEnGardantLHistorique(tranche)
           }
@@ -649,7 +648,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             unsafe
             // source: rc/resource.cljc update-capacity — en baisse, la ressource n'est pas rendue ({:preempts …}), donc
             // rc/update-capacity ne l'enregistre pas : la baisse de capacité est PERDUE (comportement par défaut, déduit).
-            // ÉCART (N-02, #13) : en hausse, les entrées débloquées sont planifiées enveloppées (EntreeDeFile, pas
+            // ÉCART (#13, #22) : en hausse, les entrées débloquées sont planifiées enveloppées (EntreeDeFile, pas
             // l'événement) et pour l'entité de l'événement courant (schedule-events), contrairement à liberer. À corriger.
           }
           libererConsommation(politiqueDeDeblocage: PolitiqueDeDeblocage, consommationId: uuid) : Ressource :: "Termine une consommation précise puis débloque la file ; utilisé par aucune fonction de rc [dispose-consumption-uuid]" {
@@ -794,7 +793,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/operations.cljc (protocole PossibleOperations ; D-31, D-46, #16)
+      // source: src/cljc/auto_sim/production/operations.cljc (protocole PossibleOperations, #16)
       spi interface OperationsPossibles :: "Port « opérations possibles » : le modèle demande quelles opérations l'entité peut commencer maintenant, signale le début et la fin d'une opération ; le port ne choisit pas entre plusieurs [auto-sim.production.operations]" {
         describes SequenceFixeDOperations
         operationsPossibles(entite: Entite) : list<OperationDeRoute>
@@ -823,7 +822,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
-    // Gammes : description et tirage (D-39, #37) [auto-sim.production.routings]
+    // Gammes : description et tirage (#37) [auto-sim.production.routings]
     // #########################################################################
     module Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées transformées en lois sur le générateur du modèle ; la gamme tirée est exécutée par Production [auto-sim.production.routings]" {
       exposes { TirerLesGammes }
@@ -997,11 +996,11 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module Replications :: "Définir l'étude répliquée d'une simulation [auto-sim.replications] ; boucle locale en R1, exécution confiée à auto-opti ensuite (#39)" {
       depends on { MoteurAEvenementsDiscrets }
 
-      // source: src/cljc/auto_sim/replications.cljc (run, results, model ; D-21, D-50)
+      // source: src/cljc/auto_sim/replications.cljc (run, results, model ; #39)
       value Replication :: "Même modèle rejoué, une graine par réplication, tant que la règle d'arrêt du client le demande" {
         fields {
           modele : ModeleDeSimulation required
-          graines : list<uuid> required :: "Dérivées de la graine maîtresse et du numéro de réplication par auto-opti (D-50 révisée, #40, auto-opti#31)"
+          graines : list<uuid> required :: "Dérivées de la graine maîtresse et du numéro de réplication par auto-opti (#40, auto-opti#31)"
           conditionDArret : FonctionClojure required :: "Règle libre du client sur les résultats déjà obtenus"
         }
       }
@@ -1013,7 +1012,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements — à construire" meta { aConstruire = true } {
       depends on { MoteurAEvenementsDiscrets RessourcesEtConsommateurs }
 
-      // source: specs/decisions.md D-22 — aucun code
+      // source: REQ-STAT-001, #14 — aucun code
       enum IndicateurDeSimulation :: "Indicateurs attendus, comme tb-var préconfigurées — à construire" {
         nbPassages :: "Nombre de passages — additive"
         longueurDeFilePonderee :: "Longueur de file pondérée par le temps"

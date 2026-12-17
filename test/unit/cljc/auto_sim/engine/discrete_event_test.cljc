@@ -13,7 +13,7 @@
 (def order-stub (sim-ordering/sorter (sim-ordering/fields :foo) (sim-ordering/types [:a :b :c])))
 
 (defn- strip-seq
-  "Removes the sequence numbers (D-40), tested on their own in `sequence-test`."
+  "Removes the sequence numbers (#63), tested on their own in `sequence-test`."
   [snapshot]
   (let [strip (fn [events] (mapv #(dissoc % ::sim/seq) events))
         strip-doc (fn [doc]
@@ -166,7 +166,7 @@
                                         :bucket 5}])
           continue
           (dissoc ::sim/sorter ::sim/event-registry)))
-   "When an event returns an `error`, a stopping criteria is added, the event execution stops; the event is executed, so the current bucket advances to its own (D-49)")
+   "When an event returns an `error`, a stopping criteria is added, the event execution stops; the event is executed, so the current bucket advances to its own (#63)")
   (is
    (= #::sim{:iteration 3
              :bucket 10
@@ -286,7 +286,7 @@
                                            :bucket 40}])
              (run-to 5)
              (select-keys [::sim/iteration ::sim/bucket])))
-      "Run to a bucket when no event occur, stops before the first event after (D-13)")
+      "Run to a bucket when no event occur, stops before the first event after (#63)")
   (is (= #::sim{:iteration 3
                 :bucket 30}
          (-> #::sim{:sorter order-stub
@@ -321,7 +321,7 @@
                                         :bucket 40}])
           (run-to 25)
           (select-keys [::sim/iteration ::sim/bucket])))
-   "Run to a bucket between two events: the first is executed, the run stops before the second (D-13)"))
+   "Run to a bucket between two events: the first is executed, the run stops before the second (#63)"))
 
 (deftest run-iteration-test
   (is (= 2
@@ -387,7 +387,7 @@
                                         :bucket 2}])
           continue
           (dissoc ::sim/sorter ::sim/event-registry)))
-   "An event returning a stopping criteria: its state and future events are applied, it is counted as executed and the current bucket advances to its own (D-49), the run stops with that criteria"))
+   "An event returning a stopping criteria: its state and future events are applied, it is counted as executed and the current bucket advances to its own (#63), the run stops with that criteria"))
 
 (deftest resume-test
   (let [model (-> #::sim{:sorter order-stub
@@ -457,7 +457,7 @@
      (=
       [[:spawn 1 2] [:also-at-1 1 5] [:spawned 1 6] [:reschedule 2 4] [:first-at-5 5 3] [:late 5 7]]
       (mapv (juxt ::sim/name ::sim/bucket ::sim/seq) (::sim/past-events model)))
-     "Initial events are numbered in their order; at equal date, the first queued runs first; a new event gets the next number; a rescheduled event gets a new number, so it runs after the events already queued at its new date (D-40)")
+     "Initial events are numbered in their order; at equal date, the first queued runs first; a new event gets the next number; a rescheduled event gets a new number, so it runs after the events already queued at its new date (#63)")
     (is (= 8 (::sim/next-seq model)) "The counter is kept in the snapshot")))
 
 (deftest errors-with-stopping-criteria-test
@@ -474,7 +474,7 @@
              sut/continue
              ::sim/stopping-criteria
              (->> (mapv ::sim/id))))
-      "An event returning both a stopping criteria and errors keeps its errors (N-07)"))
+      "An event returning both a stopping criteria and errors keeps its errors (#63)"))
 
 (deftest temporary-stop-test
   (let [model (-> #::sim{:sorter order-stub
@@ -486,9 +486,9 @@
                                          #::sim{:type :a
                                                 :bucket 5}]))]
     (is (not (contains? (sut/run-to model 3) ::sim/stopping-definition))
-        "`run-to` leaves no stopping criterion in the returned snapshot (N-08)")
+        "`run-to` leaves no stopping criterion in the returned snapshot (#63)")
     (is (not (contains? (sut/run-iteration model 2) ::sim/stopping-definition))
-        "`run-iteration` leaves no stopping criterion in the returned snapshot (N-08)")
+        "`run-iteration` leaves no stopping criterion in the returned snapshot (#63)")
     (is (= [::sim/no-future-events]
            (->> (-> model
                     (sut/run-to 3)

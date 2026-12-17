@@ -1,5 +1,5 @@
 (ns auto-sim.production.routings
-  "Describes routings and draws them with the generator of the model (decision D-39): `auto-sim.production.routings`
+  "Describes routings and draws them with the generator of the model (#37): `auto-sim.production.routings`
   describes and draws, `auto-sim.production.route` executes the drawn route.
 
   `routes` maps a `route-id` to a route:
@@ -8,7 +8,7 @@
      * `:m` the machine,
      * `:pt` the processing time: a number, or the definition of a distribution (see `auto-sim.alea/distribution`).
 
-  Routings are generic, they are not tied to a family of problems (D-30). Every draw uses the generator given to
+  Routings are generic, they are not tied to a family of problems (#37). Every draw uses the generator given to
   `start`, so the same seed draws the same routes and the same processing times, on the JVM and in JavaScript."
   (:require
    [auto-sim                  :as-alias sim]

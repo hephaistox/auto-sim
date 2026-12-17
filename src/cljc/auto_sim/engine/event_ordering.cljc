@@ -49,7 +49,7 @@
         :else 0))))
 
 (defn- sequences
-  "Compares two events with their sequence number `::sim/seq`, given when they enter the queue (D-40): at equal date
+  "Compares two events with their sequence number `::sim/seq`, given when they enter the queue (#63): at equal date
   and priority, the first one queued comes first, identically on the JVM and in JavaScript."
   []
   (fn [e1 e2] (compare (::sim/seq e1) (::sim/seq e2))))
@@ -63,7 +63,7 @@
 (defn sorter
   "A `sorter` returns a function to sort events. The comparison is done in the order of elements in `order-fns`.
 
-  The sequence number of the events (D-40) is always the last comparison, so the order is total and the same on
+  The sequence number of the events (#63) is always the last comparison, so the order is total and the same on
   every platform.
 
   Returns a function with two events as parameters and returning the comparison of them, according to event-orderings."

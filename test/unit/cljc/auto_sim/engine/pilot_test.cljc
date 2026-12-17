@@ -42,7 +42,7 @@
         "Stepping after the end stays on the last snapshot")
     (is (sut/at-end? (nth (iterate sut/step p) 10)) "The end is known")
     (is (nil? (::sim/stopping-definition (sut/current (sut/step p))))
-        "No temporary stopping criterion is left (N-08)")))
+        "No temporary stopping criterion is left (#63)")))
 
 (deftest back-test
   (let [p (-> (sut/start model)
@@ -76,7 +76,7 @@
                       (sut/advance-to-iteration 4)
                       (sut/advance-to-iteration 2))))
         "Go back to an iteration of the history")
-    (testing "Advance to a bucket executes every event dated up to it, none after (D-13)"
+    (testing "Advance to a bucket executes every event dated up to it, none after (#63)"
       (is (= 3 (get-in (sut/current (sut/advance-to-bucket p 25)) [::sim/state :n])))
       (is (= 30
              (-> (sut/advance-to-bucket p 25)

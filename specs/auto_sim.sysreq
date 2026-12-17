@@ -40,11 +40,11 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
     priority must
 
   // ÉCART : le nouveau moteur ne valide pas la map de modèle (plus de build-model ni de Malli) ; seul un trieur
-  // manquant est détecté (REQ-SIM-013). Vérification optionnelle décidée (D-43, #59) ; les erreurs de configuration
-  // suivent l'option C d'auto-opti : nil + avertissement journalisé, refus détaillé par cette vérification (D-48, #61).
+  // manquant est détecté (REQ-SIM-013). Vérification optionnelle décidée (#59) ; les erreurs de configuration
+  // suivent l'option C d'auto-opti : nil + avertissement journalisé, refus détaillé par cette vérification (#61).
   REQ-SIM-002 "Modèle vérifié avant exécution" : unwanted
     depends-on REQ-SIM-001
-    source "AC-001-02 ; décision D-43 ; #59"
+    source "AC-001-02 ; #59"
     :: "Une donnée mal formée doit être signalée près de sa cause, pas échouer loin d'elle"
     "À construire (#59) — Si le développeur fait vérifier une map de modèle mal formée, alors auto-sim doit rendre la
      liste de ses anomalies sous forme de données, sans lever d'exception ni exécuter d'événement."
@@ -79,7 +79,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-004 "Sorties explicites d'une exécution d'événement" : ubiquitous
     depends-on REQ-SIM-003
-    source "engine/discrete_event.cljc:run-snapshot (docstring du namespace) ; décision D-11 ; test: discrete_event_test.cljc:continue-test"
+    source "engine/discrete_event.cljc:run-snapshot (docstring du namespace) ; #27 ; test: discrete_event_test.cljc:continue-test"
     :: "La mise à jour d'état est le cœur de la simulation : un résultat explicite, pas un effet de bord"
     "auto-sim doit appeler la fonction d'exécution d'un événement avec le retour d'événement (état courant et événements
      futurs privés de l'événement courant), l'événement et sa date, puis prendre l'état et la liste d'événements futurs
@@ -97,7 +97,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-012 "Erreur rendue par un événement" : unwanted
     depends-on REQ-SIM-004
-    source "engine/discrete_event.cljc:run-snapshot (::error-happens) ; décisions D-49 et N-07 réalisées par #63 ; test: discrete_event_test.cljc:continue-test, errors-with-stopping-criteria-test, demo_entity_test.cljc:assembly-test"
+    source "engine/discrete_event.cljc:run-snapshot (::error-happens) ; #63 ; test: discrete_event_test.cljc:continue-test, errors-with-stopping-criteria-test, demo_entity_test.cljc:assembly-test"
     :: "La documentation de l'erreur est la responsabilité du concepteur de l'événement"
     "Si une fonction d'exécution rend des erreurs, alors auto-sim doit appliquer l'état et les événements futurs rendus,
      compter l'événement comme exécuté, avancer la date courante à la sienne, et arrêter l'exécution par un document
@@ -105,7 +105,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
     priority must
 
   REQ-SIM-006 "Cas limites signalés par des documents d'arrêt" : ubiquitous
-    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot, continue* ; décision DD-01 ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot, continue* ; #27 ; test: discrete_event_test.cljc:continue-test"
     :: "Un cas limite est une donnée rendue au client, pas une exception"
     "auto-sim doit signaler chaque cas limite d'exécution par un document d'arrêt (identifiant, texte de documentation,
      contexte) ajouté aux critères d'arrêt du dernier instantané, sans lever d'exception."
@@ -167,7 +167,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-019 "Arrêt à une date" : event-driven
     depends-on REQ-SIM-007
-    source "AC-003-01 ; décision D-13, réalisée par #63 ; engine/stopping_criteria.cljc:stop-bucket-sd ; engine/discrete_event.cljc:run-to ; test: discrete_event_test.cljc:run-to-test, temporary-stop-test, stopping_criteria_test.cljc:stop-bucket-sd-test"
+    source "AC-003-01 ; #63 ; engine/stopping_criteria.cljc:stop-bucket-sd ; engine/discrete_event.cljc:run-to ; test: discrete_event_test.cljc:run-to-test, temporary-stop-test, stopping_criteria_test.cljc:stop-bucket-sd-test"
     :: "Arrêter à une date, c'est ne rien exécuter au-delà"
     "Quand l'utilisateur demande d'exécuter jusqu'à une date, auto-sim doit s'arrêter avant le premier événement dont la
      date dépasse la date demandée, par le document ::bucket-stopping."
@@ -182,7 +182,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-021 "Arrêt quand l'état contient une valeur" : event-driven
     depends-on REQ-SIM-007
-    source "AC-003-01 ; décision D-12 ; engine/stopping_criteria.cljc:stop-state-contains, stop-state-contains-sd ; test: stopping_criteria_test.cljc:stop-state-contains-sd-test"
+    source "AC-003-01 ; #42 ; engine/stopping_criteria.cljc:stop-state-contains, stop-state-contains-sd ; test: stopping_criteria_test.cljc:stop-state-contains-sd-test"
     "Quand l'état courant contient une valeur non nulle sous le chemin demandé, auto-sim doit arrêter l'exécution par
      un document state-contains qui porte cette valeur et l'état."
     // NOTE : l'identifiant de ce document est qualifié par le namespace stopping-criteria, pas par auto-sim comme
@@ -219,14 +219,14 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
   // connus (engine/event_ordering.cljc:types).
   REQ-SIM-024 "Type non listé après les types connus" : unwanted
     depends-on REQ-SIM-005
-    source "décision D-15, #21 ; engine/event_ordering.cljc:types"
+    source "#21 ; engine/event_ordering.cljc:types"
     "Si le type d'un événement est absent de la liste de priorités, alors auto-sim doit le placer après les événements
      dont le type est listé."
     priority must
 
   REQ-SIM-025 "Départage identique d'une plateforme à l'autre" : ubiquitous
     depends-on REQ-SIM-005
-    source "décision D-40, réalisée par #63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/discrete_event.cljc:number-events ; test: discrete_event_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
+    source "#63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/discrete_event.cljc:number-events ; test: discrete_event_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
     :: "Le départage des simultanés ne doit pas casser la reproductibilité JVM/JS (REQ-NFR-001)"
     "auto-sim doit départager les événements simultanés de la même façon sur la JVM et en JavaScript, et d'une
      exécution à l'autre, à données et graine identiques."
@@ -236,14 +236,14 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
   // (engine/discrete_event.cljc:run-snapshot, engine/event_ordering.cljc:sorter).
   REQ-SIM-026 "File des événements futurs en priority-map" : ubiquitous
     depends-on REQ-SIM-005
-    source "décision D-14, #8 ; auto-core#25"
+    source "#8 ; auto-core#25"
     "À construire (#8) — auto-sim doit tenir les événements futurs dans la priority-map immuable d'auto-core, sans
      retrier toute la liste à chaque itération."
     priority should
 
   // ÉCART : les middlewares gardent l'ancienne signature (f current-event state future-events) alors que le moteur
   // appelle (f event-return event bucket) ; wrap-rendering lit :state non qualifié ; le moteur n'applique lui-même
-  // aucun middleware (engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering). Issue : #14 (N-12).
+  // aucun middleware (engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering). Issue : #14.
   REQ-SIM-008 "Middlewares autour de l'exécution" : optional
     source "AC-004-01 ; engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering ; test: middleware_test.cljc"
     "Là où l'utilisateur enveloppe une fonction d'exécution d'événement de middlewares (tap de la requête, tap de la
@@ -282,7 +282,7 @@ requirements "Entités" scoped-to Entites {
   // NOTE (déduit) : la mise à jour est appliquée même sur une entité détruite ; seule une erreur est ajoutée.
   REQ-ENT-008 "Mise à jour anormale signalée" : unwanted
     depends-on REQ-ENT-003
-    source "décision DD-05 ; engine/entity.cljc:update ; test: entity_test.cljc:update-test"
+    source "#27 ; engine/entity.cljc:update ; test: entity_test.cljc:update-test"
     :: "Une anomalie d'entité est une donnée ; l'arrêt sur anomalie est un choix séparé (REQ-ENT-006)"
     "Si la mise à jour vise une entité détruite, une entité jamais créée, ou lève une exception, alors auto-sim doit
      ajouter à l'entité l'erreur correspondante (::updating-a-disposed-entity, ::updating-a-not-created-entity,
@@ -310,7 +310,7 @@ requirements "Entités" scoped-to Entites {
      ::already-disposed ou ::disposing-a-not-created-entity à l'entité, sans arrêter la simulation."
     priority must
 
-  // ÉCART assumé (décision D-17, audit E-06) : le code expose trois marqueurs (::created, ::living, ::disposed) et
+  // ÉCART assumé (décision du mainteneur, #27) : le code expose trois marqueurs (::created, ::living, ::disposed) et
   // is-created? ; create pose ::created et ::living à la même date (engine/entity.cljc:lifecycle-status, is-created?).
   REQ-ENT-005 "Cycle de vie interrogeable à deux états métier" : event-driven
     depends-on REQ-ENT-004
@@ -323,7 +323,7 @@ requirements "Entités" scoped-to Entites {
   // État actuel : les anomalies sont enregistrées (REQ-ENT-008, REQ-ENT-010) mais aucune définition d'arrêt ne les lit.
   REQ-ENT-006 "Arrêt sur cycle de vie corrompu" : unwanted
     depends-on REQ-ENT-008, REQ-SIM-007
-    source "AC-020-02 ; décision DD-05 ; #23"
+    source "AC-020-02 ; #27 ; #23"
     "À construire (#23) — Si une entité porte une erreur de cycle de vie et que le modèle l'a demandé, alors auto-sim doit
      arrêter la simulation par une définition d'arrêt dédiée qui cite l'entité et ses erreurs."
     priority should
@@ -350,7 +350,7 @@ requirements "Entités" scoped-to Entites {
     // exécution à l'autre.
     priority must
 
-  // ÉCART (D-35, audit N-19) : evt-sink garde aujourd'hui les données par défaut (dissoc-state? à false). Issue : #23.
+  // ÉCART : evt-sink garde aujourd'hui les données par défaut (dissoc-state? à false). Issue : #23.
   REQ-ENT-014 "Événement puits" : event-driven
     depends-on REQ-ENT-004
     source "AC-013-01 ; engine/entity.cljc:evt-sink ; test: entity_test.cljc:evt-sink-test"
@@ -435,7 +435,7 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
 
   // ÉCART (déduit, non testé) : à la hausse, engine/rc.cljc:update-capacity planifie les éléments de file eux-mêmes
   // (enveloppe ::event/::priority) via entity/schedule-events, avec l'entité de l'événement déclencheur, au lieu de
-  // l'événement en attente et de son entité comme le fait la libération (engine/rc.cljc:schedule-now). Issues : #13, #22 (N-02).
+  // l'événement en attente et de son entité comme le fait la libération (engine/rc.cljc:schedule-now). Issues : #13, #22.
   REQ-RC-005 "Hausse de capacité" : event-driven
     depends-on REQ-RC-002
     source "AC-021-01 ; engine/rc.cljc:update-capacity ; engine/rc/resource.cljc:update-capacity ; test: rc_test.cljc:update-capacity-test, resource_test.cljc:update-capacity-test"
@@ -444,7 +444,7 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
     priority must
 
   // ÉCART : à la baisse, engine/rc/resource.cljc:update-capacity rend {:preempts …} sans :resource ; la nouvelle
-  // capacité est perdue et la ressource reste inchangée (cas non testé). Issues : #13, #22 (N-01).
+  // capacité est perdue et la ressource reste inchangée (cas non testé). Issues : #13, #22.
   REQ-RC-013 "Baisse de capacité" : event-driven
     depends-on REQ-RC-003
     source "AC-021-01 ; engine/rc/resource.cljc:update-capacity"
@@ -454,7 +454,7 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
 
   // État actuel : seule no-preemption existe ; ses préemptions sont ignorées par engine/rc.cljc:update-capacity (_preempt). Issues : #13, #22.
   REQ-RC-003 "Politique de préemption" : event-driven
-    source "AC-007-01 ; décision D-19 ; engine/rc/preemption_policy.cljc:no-preemption"
+    source "AC-007-01 ; #13 ; engine/rc/preemption_policy.cljc:no-preemption"
     :: "Les politiques de préemption sont de simples fonctions ; no-preemption est le défaut"
     "Quand la capacité d'une ressource passe sous sa consommation, auto-sim doit appliquer la politique de préemption
      fournie ; avec no-preemption, les consommations en cours se terminent avant que le suivant soit servi."
@@ -462,7 +462,7 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
 
   REQ-RC-015 "Préemption avec reprise de zéro" : event-driven
     depends-on REQ-RC-003
-    source "AC-007-02, AC-007-03 ; décision D-19 ; #13"
+    source "AC-007-02, AC-007-03 ; #13"
     "À construire (#13) — Quand la politique preemptive-repeat est choisie et qu'une préemption survient, auto-sim doit
      annuler l'événement de fin du job interrompu et le remettre en file, pour qu'il soit relancé de zéro plus tard."
     priority should
@@ -471,7 +471,7 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
   // la docstring du namespace engine/rc.cljc l'inverse (« when true, the disposing is not giving back the values »).
   REQ-RC-004 "Ressource renouvelable ou non" : event-driven
     depends-on REQ-RC-011
-    source "AC-023-01 ; décision D-18 ; #43 ; engine/rc/resource.cljc:defaulting-values"
+    source "AC-023-01 ; #43 ; engine/rc/resource.cljc:defaulting-values"
     :: "Par défaut, une ressource est renouvelable"
     "Quand une ressource est libérée, auto-sim doit rendre ses items disponibles si elle est renouvelable, et les
      consommer sans les rendre si elle ne l'est pas."
@@ -547,12 +547,12 @@ requirements "Production" scoped-to Production {
     priority must
 
   REQ-PROD-007 "Machines d'un modèle" : ubiquitous
-    source "production/routings.cljc:machines (une seule fonction, D-39, #37) ; test: routings_test.cljc:machines-test"
+    source "production/routings.cljc:machines (une seule fonction, #37) ; test: routings_test.cljc:machines-test"
     "auto-sim doit lister les machines distinctes citées par les routes d'un modèle."
     priority could
 
   REQ-PROD-008 "Routes derrière un port d'opérations possibles" : ubiquitous
-    source "décisions D-31, D-46, réalisées par #16 ; production/operations.cljc ; production/route.cljc:fixed-sequence ; test: operations_test.cljc:fixed-sequence-test, open-shop-test"
+    source "#16 ; production/operations.cljc ; production/route.cljc:fixed-sequence ; test: operations_test.cljc:fixed-sequence-test, open-shop-test"
     "auto-sim doit faire demander au modèle la prochaine opération d'une entité par un port
      « opérations possibles », la route à séquence fixe n'en étant qu'une implémentation hors du noyau."
     priority should
@@ -565,9 +565,9 @@ requirements "Production" scoped-to Production {
 requirements "Gammes" scoped-to Gammes {
   prd-source "auto_sim.prd"
 
-  // NOTE : dépend d'auto-opti.proba-dist pour les lois ; passera par la façade auto-sim.alea (#38, D-45).
+  // NOTE : dépend d'auto-opti.proba-dist pour les lois ; passera par la façade auto-sim.alea (#38).
   REQ-GAM-001 "Gammes décrites et démarrées" : event-driven
-    source "AC-014-01, AC-014-02 ; décision D-39 réalisée par #37 ; src/cljc/auto_sim/production/routings.cljc:start, machines ; test: routings_test.cljc:start-test, machines-test, draw-test, draw-portable-test"
+    source "AC-014-01, AC-014-02 ; #37 ; src/cljc/auto_sim/production/routings.cljc:start, machines ; test: routings_test.cljc:start-test, machines-test, draw-test, draw-portable-test"
     :: "Une gamme est une suite ordonnée d'opérations (machine, durée constante ou loi) tirée avec une probabilité"
     "Quand un modèle de gammes est démarré avec un générateur, auto-sim doit transformer la durée de chaque opération en
      loi (une constante restant une constante), poser la loi catégorielle des gammes selon leurs probabilités (1 par
@@ -585,7 +585,7 @@ requirements "Gammes" scoped-to Gammes {
   // nombres ; un tirage au moment de l'opération viendra avec le port de #16 si un modèle en a besoin.
   REQ-GAM-003 "Exécution d'une gamme à aléa encapsulé" : event-driven
     depends-on REQ-GAM-002, REQ-GRA-002
-    source "AC-028-01, AC-028-02, AC-028-04 ; décision D-30 ; production/routings.cljc:draw, production/route.cljc ; test: routings_test.cljc:draw-test, route_test.cljc ; #16"
+    source "AC-028-01, AC-028-02, AC-028-04 ; #37 ; production/routings.cljc:draw, production/route.cljc ; test: routings_test.cljc:draw-test, route_test.cljc ; #16"
     :: "Une fois la durée tirée, l'aval ne voit plus l'aléa"
     "Quand un modèle exécute une gamme, auto-sim doit répondre quelle est la prochaine opération,
      si c'est la dernière, et quelle est sa durée, tirée au moment voulu si c'est une loi, de sorte que l'aval ne
@@ -600,10 +600,10 @@ requirements "Gammes" scoped-to Gammes {
 requirements "Réplications et aléa" scoped-to Replications {
   prd-source "auto_sim.prd"
 
-  // NOTE (D-21 précisée, 2026-12-16) : en R1, faute de port d'exécution codé chez auto-opti, les réplications
+  // NOTE (#39) : en R1, faute de port d'exécution codé chez auto-opti, les réplications
   // tournent par une boucle séquentielle locale derrière la même interface ; la délégation vient ensuite.
   REQ-CTL-004 "Réplications déléguées à auto-opti" : event-driven
-    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; décision D-21 ; #39 ; auto-opti REQ-EXE-002 ; replications.cljc:results, run, model ; test: replications_test.cljc:run-test, model-test"
+    source "AC-010-02, AC-010-04, AC-010-05, AC-010-06 ; #39 ; auto-opti REQ-EXE-002 ; replications.cljc:results, run, model ; test: replications_test.cljc:run-test, model-test"
     :: "Séquence paresseuse de graines, exécution déléguée, arrêt libre"
     "Partiel (#39 : boucle séquentielle locale réalisée en R1, délégation à auto-opti à venir) — Quand un assembleur fournit une séquence paresseuse de graines et une règle d'arrêt, auto-sim
      doit définir une réplication par graine et en confier l'exécution au port d'exécution d'auto-opti, en consommant
@@ -618,26 +618,26 @@ requirements "Réplications et aléa" scoped-to Replications {
     priority should
 
   REQ-CTL-006 "Pilotage pas à pas" : event-driven
-    source "décision D-37 ; #54 ; engine/pilot.cljc ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test ; utilisé par demo/montecarlo_ui.cljs"
+    source "#54 ; engine/pilot.cljc ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test ; utilisé par demo/montecarlo_ui.cljs"
     :: "Fonctions pures pilote -> pilote sur un historique borné de snapshots ; la minuterie reste dans l'interface"
     "Quand l'appelant demande un pas, une avance jusqu'à une date ou une itération, ou un retour à
      un pas antérieur, auto-sim doit rendre le snapshot correspondant par une fonction pure, sans laisser de critère
      d'arrêt temporaire dans le modèle."
     priority must
 
-  // NOTE (D-50 révisée, 2026-12-17) : dès R1, la graine de chaque réplication est dérivée de la graine maîtresse et de
+  // NOTE (#40, 2026-12-17) : dès R1, la graine de chaque réplication est dérivée de la graine maîtresse et de
   // son numéro par auto-opti (auto-opti#31, alea/replication-seed).
   REQ-GRA-001 "Graines par adresse" : ubiquitous
-    source "AC-028-03 ; #40 ; auto-opti REQ-GRA-001, REQ-GRA-002 ; coherence-auto-opti.md R-3"
+    source "AC-028-03 ; #40 ; auto-opti REQ-GRA-001, REQ-GRA-002"
     :: "On s'appuie sur la gestion des graines d'auto-opti au lieu de la redéfinir"
     "Réalisé (#40, alea/replication-seed ; test: replications_test.cljc) — auto-sim doit obtenir la graine de chaque réplication auprès d'auto-opti, par adresse
      (expérience, scénario, réplication), pour qu'une réplication soit entièrement répétable."
     priority must
 
-  // NOTE (#38, 2026-12-17) : auto-sim.alea est le seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist ; src et test) ; les maths portables viennent d'auto-opti.maths (D-52) ; il rend aussi
-  // les graines de réplication, dérivées de la graine maîtresse (D-50).
+  // NOTE (#38, 2026-12-17) : auto-sim.alea est le seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist ; src et test) ; les maths portables viennent d'auto-opti.maths (REQ-NFR-008) ; il rend aussi
+  // les graines de réplication, dérivées de la graine maîtresse (#40).
   REQ-GRA-002 "Façade d'aléa vers auto-opti" : ubiquitous
-    source "AC-015-01, AC-015-03 ; décision D-02, D-45 ; #38 ; alea.cljc ; test: alea_test.cljc (dont replication-seeds-portable-test)"
+    source "AC-015-01, AC-015-03 ; #38 ; alea.cljc ; test: alea_test.cljc (dont replication-seeds-portable-test)"
     "auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les
      lois d'auto-opti, sans recoder l'aléa ni utiliser l'aléa natif de la plateforme."
     priority must
@@ -651,7 +651,7 @@ requirements "Statistiques en ligne" scoped-to StatistiquesEnLigne {
   prd-source "auto_sim.prd"
 
   REQ-STAT-001 "Indicateurs en ligne sur tb-var d'auto-opti" : event-driven
-    source "AC-027-01, AC-027-02, AC-027-03 ; décision D-22 ; #14"
+    source "AC-027-01, AC-027-02, AC-027-03 ; #14"
     :: "Pas d'accumulateur maison : les dates de simulation sont des tranches entières de tb-var"
     "À construire (#14) — Quand un mécanisme (par exemple une ressource) a besoin d'un indicateur au fil de la
      simulation (nombre de passages, longueur de file pondérée par le temps, taux d'occupation), auto-sim doit le
@@ -668,7 +668,7 @@ requirements "Trace" scoped-to MoteurAEvenementsDiscrets {
   prd-source "auto_sim.prd"
 
   REQ-RND-004 "Trace complète par défaut" : ubiquitous
-    source "décision D-26 ; engine/discrete_event.cljc:run-snapshot (événements passés) ; test: discrete_event_test.cljc:continue-test"
+    source "#27 ; engine/discrete_event.cljc:run-snapshot (événements passés) ; test: discrete_event_test.cljc:continue-test"
     :: "Principe bibliothèque : aucune décision non demandée"
     "auto-sim doit conserver tous les événements exécutés, dans l'ordre d'exécution, dans les événements passés de
      l'instantané, et ne jamais filtrer de lui-même."
@@ -676,7 +676,7 @@ requirements "Trace" scoped-to MoteurAEvenementsDiscrets {
 
   REQ-RND-003 "Filtres de trace à la demande" : optional
     depends-on REQ-RND-004
-    source "AC-012-03 ; décision D-27 ; #48"
+    source "AC-012-03 ; #48"
     "À construire (#48) — Là où l'utilisateur le demande, auto-sim doit appliquer à la trace les filtres choisis, dont
      « ne garder que les instantanés distincts » sur l'état filtré."
     priority should
@@ -725,7 +725,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   // ÉCART : src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory inverse le rapport ((t-dst - t-src)/(t - t-src)),
   // associe sur le nombre t-src et n'ajoute pas la position de départ ; animation.cljs:trajectory est correcte mais
-  // divise par zéro si les deux dates sont égales (déduit). Issue : #18 (N-22).
+  // divise par zéro si les deux dates sont égales (déduit). Issue : #18.
   REQ-UI-006 "Trajectoire interpolée" : ubiquitous
     source "src/cljs/auto_sim/animation.cljs:trajectory ; src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory ; devcards: env/devcards/src/auto_sim/animation_cards.cljs ; #18"
     "auto-sim doit placer un élément animé, entre une position de départ et une position d'arrivée datées, par
@@ -776,13 +776,15 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-014 "Démonstrateur Monte-Carlo" : event-driven
-    depends-on REQ-CTL-004, REQ-CTL-005
-    source "US-016, AC-016-01, AC-016-02, AC-016-03 ; #47 ; demo/montecarlo.cljc, demo/montecarlo_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: montecarlo_test.cljc, montecarlo_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
+    depends-on REQ-CTL-006, REQ-GRA-002
+    source "US-016, AC-016-01, AC-016-02, AC-016-03, AC-016-14 ; #47 ; demo/montecarlo.cljc, demo/montecarlo_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: montecarlo_test.cljc, montecarlo_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
 "Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
-     dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter les réplications
-     et afficher les tirages, l'estimation courante et la courbe de convergence. L'intégration dans une page de la
-     landing (jar de ressources publié sur GitHub Packages, servi depuis le classpath de la landing, D-38) vient
-     plus tard, hors phase 1 (D-34)."
+     dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter la simulation
+     à événements discrets des fléchettes (une par date entière, tirée avec la graine enfant de sa date), et afficher
+     les tirages, l'estimation courante et la courbe de convergence, lues sur un indicateur en ligne du nombre de vertes
+     par date. L'intégration dans une page de la
+     landing (jar de ressources publié sur GitHub Packages, servi depuis le classpath de la landing) vient
+     plus tard, hors phase 1."
     priority should
 }
 
@@ -794,7 +796,7 @@ requirements "Vérification et validation" scoped-to AutoSim {
   prd-source "auto_sim.prd"
 
   REQ-VV-001 "Vérification et validation assemblées depuis les briques" : ubiquitous
-    source "FEAT-011, AC-031-01 ; décision D-23 ; vérifié par revue le 2026-12-16 (#28) : aucune interface générique de V&V, briques couvertes par leurs propres exigences"
+    source "FEAT-011, AC-031-01 ; #27 ; vérifié par revue le 2026-12-16 (#28) : aucune interface générique de V&V, briques couvertes par leurs propres exigences"
     :: "Pas de mécanisme ni d'interface générique : la démarche est au client"
     "auto-sim ne doit pas fournir d'interface générique de vérification ou de validation ; il doit fournir les briques
      que le client assemble : exécution déterministe d'un modèle et documents d'arrêt (SIM), trace complète (RND), et,
@@ -809,16 +811,16 @@ requirements "Vérification et validation" scoped-to AutoSim {
 requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   prd-source "auto_sim.prd"
 
-  // Aléa centralisé par auto-sim.alea (#38) ; graines de réplication identiques JVM/JS testées (D-50).
-  // Départage par séquence et identifiants par compteur réalisés par #63 (D-40).
+  // Aléa centralisé par auto-sim.alea (#38) ; graines de réplication identiques JVM/JS testées.
+  // Départage par séquence et identifiants par compteur réalisés par #63.
   REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
-    source "AC-015-01, AC-015-02, AC-015-04 ; décision D-07 ; src/cljc/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
+    source "AC-015-01, AC-015-02, AC-015-04 ; #27 ; src/cljc/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
     "auto-sim doit écrire son noyau en cljc et, à graine fixée et avec un générateur portable, rendre les mêmes résultats
      sur la JVM et en JavaScript."
     priority must
 
   REQ-NFR-002 "Fonctions dans le moteur, annuaire seulement pour un choix en données" : ubiquitous
-    source "décision D-36 (2026-12-16) ; #42, #48 ; vérifié par revue le 2026-12-16 (#28) : seul engine/discrete_event.cljc lit un annuaire (::event-registry)"
+    source "#27 ; #42, #48 ; vérifié par revue le 2026-12-16 (#28) : seul engine/discrete_event.cljc lit un annuaire (::event-registry)"
     :: "Remplace l'ancienne NFR-002 (un annuaire par famille) : les annuaires de l'ancien moteur ont disparu"
     "auto-sim doit exposer ses mécanismes (définitions d'arrêt, politiques de préemption et de déblocage, comparateurs
      d'ordre) comme de simples fonctions dans le moteur, et ne fournir un annuaire nom -> fonction que là où un choix
@@ -826,9 +828,9 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority should
 
   // NOTE : ui/speed.cljc et ui/time_picker.cljc sont du rendu (hiccup, auto-web) rangé dans src/cljc ; le moteur
-  // (engine/**, production/**) ne requiert qu'auto-core, pour le code portable (D-52).
+  // (engine/**, production/**) ne requiert qu'auto-core, pour le code portable (REQ-NFR-008).
   REQ-NFR-003 "Noyau indépendant du rendu" : ubiquitous
-    source "décision D-05 ; requires de engine/** et production/** ; vérifié par revue le 2026-12-16 (#28) : aucun require de rendu (auto-web, reagent, ui, js)"
+    source "#27 ; requires de engine/** et production/** ; vérifié par revue le 2026-12-16 (#28) : aucun require de rendu (auto-web, reagent, ui, js)"
     "auto-sim ne doit faire dépendre son noyau (moteur, entités, ressources, production, gammes) d'aucune technologie de
      rendu ; le dessin vit dans la couche de rendu (auto-sim.ui, src/cljs)."
     priority must
@@ -839,20 +841,30 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority must
 
   REQ-NFR-005 "Bibliothèque, pas framework" : ubiquitous
-    source "décision D-04 ; engine/discrete_event.cljc:continue, run (fonctions appelées par le client) ; vérifié par revue le 2026-12-16 (#28)"
+    source "#27 ; engine/discrete_event.cljc:continue, run (fonctions appelées par le client) ; vérifié par revue le 2026-12-16 (#28)"
     "auto-sim doit rester une bibliothèque de fonctions appelées par le client, qui assemble et contrôle l'exécution ;
      auto-sim n'applique aucune décision non demandée explicitement."
     priority must
 
   REQ-NFR-006 "Sens de dépendance auto-sim vers auto-opti" : ubiquitous
-    source "AC-010-05 ; décision D-03 ; deps.edn (auto-opti déclaré) ; vérifié par revue le 2026-12-16 (#28) : auto-opti ne cite jamais auto-sim"
+    source "AC-010-05 ; #27 ; deps.edn (auto-opti déclaré) ; vérifié par revue le 2026-12-16 (#28) : auto-opti ne cite jamais auto-sim"
     "auto-sim doit dépendre d'auto-opti (aléa, lois, exécution, tb-var) et auto-opti ne doit pas dépendre d'auto-sim."
     priority must
 
   REQ-NFR-007 "Instantané en valeur, sans effet de bord" : ubiquitous
     source "engine/discrete_event.cljc:continue ; engine/entity.cljc ; engine/rc.cljc (fonctions pures sur des maps) ; vérifié par revue le 2026-12-16 (#28) : ni atom, ni impression, ni aléa dans engine/** et production/**"
-    :: "Un instantané immuable se rejoue et se compare ; exception actuelle : la génération d'UUID temporels"
+    :: "Un instantané immuable se rejoue. Le modèle est l'instantané : une même map porte les fonctions et l'état, donc
+        un instantané n'est ni sérialisable, ni comparable par ="
     "auto-sim doit rendre chaque instantané comme une nouvelle valeur immuable, sans modifier l'instantané d'entrée ni
      dépendre d'un état global."
     priority should
+
+  REQ-NFR-008 "Aucun code propre à une plateforme" : ubiquitous
+    source "#27 ; ui/time_picker.cljc, replications.cljc, demo/montecarlo.cljc, alea.cljc, engine/discrete_event.cljc, engine/entity.cljc, engine/event_ordering.cljc, engine/rc/resource/consumption.cljc"
+    :: "Porter auto-sim sur une autre plateforme ne doit pas toucher son code. Les fonctions numériques viennent
+        d'auto-opti.maths, les erreurs attrapées et les positions dans une séquence d'auto-core. Seuls restent les
+        require des bibliothèques de test. Vérifiée hors test : relecture"
+    "auto-sim ne doit écrire dans son code cljc ni conditionnel de lecture, ni appel direct à la JVM ou à JavaScript :
+     ce qui diffère d'une plateforme à l'autre doit venir d'auto-opti ou d'auto-core."
+    priority must
 }

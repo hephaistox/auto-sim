@@ -341,7 +341,7 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
         [(::sim/entity-id er1)
          (::sim/entity-id er2)
          (get-in er2 [::sim/state ::sim/last-entity-id])]))
-   "Entity ids come from a counter kept in the state, the same on every execution and platform (D-40)"))
+   "Entity ids come from a counter kept in the state, the same on every execution and platform (#63)"))
 
 (deftest schedule-new-entity-test
   (is (= [#::sim{:event :data

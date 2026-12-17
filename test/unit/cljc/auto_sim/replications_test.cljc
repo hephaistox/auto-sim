@@ -21,7 +21,7 @@
       "Same master seed, same replications")
   (is (= (map #(sim-alea/replication-seed master-seed %) (range 3))
          (map ::sim/seed (sut/run run-fn master-seed 3)))
-      "The replication k gets the seed derived from the master seed and k (D-50)")
+      "The replication k gets the seed derived from the master seed and k (#40)")
   (is (= [0 1 2] (map ::sim/replication (sut/run run-fn master-seed 3)))
       "Replications are numbered")
   (is (= 7 (count (sut/run run-fn master-seed #(>= (count %) 7))))

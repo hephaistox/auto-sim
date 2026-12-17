@@ -48,7 +48,7 @@
         d (draws)]
     (is
      (= d (draws))
-     "The same seed draws the same routes and the same processing times (N-17: durations use the generator)")
+     "The same seed draws the same routes and the same processing times (#37: durations use the generator)")
     (is (every? #(contains? #{:blue :purple} (::sim/route-id %)) d)
         "Drawn route ids come from the routes")
     (is (every? #(every? (comp number? :pt) (::sim/route %)) d)

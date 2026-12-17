@@ -26,7 +26,7 @@
          ((sut/stop-bucket-sd 2)
           #::sim{:bucket 2
                  :future-events [#::sim{:bucket 3}]}))
-      "The next event is dated after the required bucket: stops before it (D-13)")
+      "The next event is dated after the required bucket: stops before it (#63)")
   (is (some? ((sut/stop-bucket-sd nil) #::sim{:bucket 2})) "A `nil` bucket stops immediately"))
 
 (deftest stop-iteration-sd

@@ -1,8 +1,8 @@
 (ns auto-sim.alea
-  "Facade to the randomness of auto-opti: generators and probability distributions (decisions D-02, D-45).
+  "Facade to the randomness of auto-opti: generators and probability distributions (#38).
 
   It is the only namespace of auto-sim requiring the randomness of auto-opti (`auto-opti.prng`, `auto-opti.proba-dist`, `auto-opti.seed`): the engine draws nothing, models and production draw
-  through these functions. Errors follow the convention of auto-opti (option C, D-48): a misconfigured generator or
+  through these functions. Errors follow the convention of auto-opti (option C, #61): a misconfigured generator or
   distribution returns `nil` and logs a warning, passed through as is.
 
   Generators are those of auto-opti: `xoroshiro128` by default, portable, so the same seed gives the same draws on the
@@ -59,6 +59,6 @@
 
 (defn replication-seed
   "The seed of the replication number `n` (from 0), derived by auto-opti from `master-seed` and `n` (seeds by address,
-  D-50 revised, auto-opti#31): computed directly, whatever the order of the replications, the same on every platform."
+  #40, auto-opti#31): computed directly, whatever the order of the replications, the same on every platform."
   [master-seed n]
   (opt-seed/child master-seed n))

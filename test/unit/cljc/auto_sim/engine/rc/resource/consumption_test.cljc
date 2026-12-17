@@ -28,7 +28,7 @@
                         :entity-id :entity-uuid}
                  1
                  :a))
-   "The consumption stores `entity-id` and `consumption-quantity` under the next id of the counter of the resource (D-40)")
+   "The consumption stores `entity-id` and `consumption-quantity` under the next id of the counter of the resource (#63)")
   (is (= [1 2]
          (let [{:keys [resource]} (sut/start {} #::sim{:entity-id :e1} 1 :a)]
            [(get resource ::sim/last-consumption-id)

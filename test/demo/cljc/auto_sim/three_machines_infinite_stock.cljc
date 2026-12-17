@@ -1,5 +1,5 @@
 (ns auto-sim.three-machines-infinite-stock
-  "Example of three routings, with no intermediate stock. Routings are drawn with the seed of the model (N-18)."
+  "Example of three routings, with no intermediate stock. Routings are drawn with the seed of the model (#37)."
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
@@ -71,7 +71,7 @@
   (is (= [::sim/no-future-events] (mapv ::sim/id (::sim/stopping-criteria (run))))
       "The model runs to its end")
   (is (= (::sim/past-events (run)) (::sim/past-events (run)))
-      "Two executions with the same seed draw the same routes (N-18)"))
+      "Two executions with the same seed draw the same routes (#37)"))
 
 (comment
   (run)

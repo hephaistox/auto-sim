@@ -2,7 +2,7 @@
   "An entity is a part of the model that lives in the `state` with its lifecycle managed.
 
   Entities created by `schedule-entity-every` are identified by a counter kept in the `state` (`::sim/last-entity-id`),
-  so ids are the same from one execution to the other and on every platform (decision D-40)."
+  so ids are the same from one execution to the other and on every platform (#63)."
   (:refer-clojure :exclude [update])
   (:require
    [auto-core.error :as auto-error]
