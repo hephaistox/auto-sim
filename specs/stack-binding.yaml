@@ -1,7 +1,7 @@
 # Liaison technique d'auto_sim.arch : bibliothèques et outils effectivement utilisés, avec les versions du dépôt
 # Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
-# (deps.edn, bb.edn, shadow-cljs.edn, package.json, .github/workflows), relevées sur la branche nouveau-moteur
-# (6e4e6d9, PR #52) le 2026-12-16. Remplace la liaison de la PR #50, qui décrivait l'ancien moteur
+# (deps.edn, bb.edn, shadow-cljs.edn, package.json, .github/workflows), relevées d'abord sur la branche nouveau-moteur
+# (PR #52) le 2026-12-16. Les dépendances hephaistox sont épinglées sur main : aucun SHA ici, deps.edn et bb.edn font foi. Remplace la liaison de la PR #50, qui décrivait l'ancien moteur
 # (simulation_engine/**). On décrit l'existant : les écarts sont signalés, pas corrigés.
 stack: clojure
 
@@ -45,10 +45,12 @@ conventions:
     PartagerLesRessources: "auto-sim.engine.rc : define-resource, seize, dispose, update-capacity, nb-consumed-resources, nb-available-resources, schedule-now ; politiques passées en argument : unqueueing-policy/{fifo, lifo}, preemption-policy/no-preemption"
     FaireSuivreUneGamme: "auto-sim.production.route (séquence dans l'entité), auto-sim.production.machine"
     TirerLesGammes: "auto-sim.production.routings : machines, start, pick-route-id, draw"
-    AleaEtLois: "aucun port ; requires directs : auto-opti.proba-dist (routings), auto-opti.{prng, proba-dist} (démos et tests)"
-    MathsAutoOpti: "auto-opti.maths/ceil (ui.time-picker)"
+    GenerationAleatoire: "auto-opti.prng, par la façade auto-sim.alea (prng)"
+    LoisDeProbabilite: "auto-opti.proba-dist, par la façade auto-sim.alea (distribution, draw, critical-value) ; routings reçoit les lois sur le générateur du modèle"
+    GrainesParAdresse: "auto-opti.seed, par la façade auto-sim.alea (child-seed, replication-seed)"
+    FonctionsMathematiques: "auto-opti.maths (ceil, sqrt…) : ui.time-picker, replications, demo.montecarlo"
     VariablesTemporelles: "aucune (à construire, tb-var d'auto-opti)"
-    MoteurDExecution: "aucun (à construire, port d'exécution d'auto-opti REQ-EXE-002)"
+    MoteurDExecution: "aucun (à construire, port d'exécution d'auto-opti, auto-opti:REQ-EXE-002)"
   # Annuaires : un seul subsiste ; le reste est passé en fonctions (REQ-NFR-002 : fonctions dans le moteur, annuaire seulement en bordure)
   annuaires:
     evenements: "::event-registry du modèle (map ::type → fonction)"
@@ -92,26 +94,26 @@ protocols:
 # Composant → bibliothèque, telles que le code les requiert
 libraries:
   langage:  { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.8.1686 en CI)" }
-  autoCore: { lib: com.github.hephaistox/auto-core, version: "git f73988aa3b7909c6c3642133ae00efa56d139dde (main publié)", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity) et auto-core.data.sequence/idx-of (engine.event-ordering, rc.resource.consumption), REQ-NFR-008 ; auto-core.data.priority-map disponible pour #8" }
-  autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git 778f7085605691f2100219b8b2f9e00d4698b53f (main publié)", usage: "maths (ui.time-picker), proba-dist (routings), prng et proba-dist (démos, tests) ; tb-var disponible pour #14" }
+  autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity) et auto-core.data.sequence/idx-of (engine.event-ordering, rc.resource.consumption), REQ-NFR-008 ; auto-core.data.priority-map disponible pour #8" }
+  autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git, épinglé sur main", usage: "par la façade auto-sim.alea : prng, proba-dist, seed (graines par adresse) ; maths (ui.time-picker, replications, demo.montecarlo) ; tb-var (demo.montecarlo, #14 à venir)" }
 
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, devcards)
 cljs:
-  autoWebCljc:    { lib: com.github.hephaistox/auto-web-cljc, version: "git d7e1d8c210311adc8723848855348e7bbf6e8a18", usage: "auto-web.page.builder (ui.speed, control-bar) — requis aussi par ui/speed.cljc, qui est sur :paths : à déclarer dans :deps ou à sortir du jar (#17)" }
-  autoWebCljs:    { lib: com.github.hephaistox/auto-web-cljs, version: "git d7e1d8c210311adc8723848855348e7bbf6e8a18", usage: "auto-web.local-storage (canvas2) ; apporte re-frame 1.4.7 et reagent" }
+  autoWebCljc:    { lib: com.github.hephaistox/auto-web-cljc, version: "git, épinglé sur main", usage: "auto-web.page.builder (ui.speed, control-bar) — requis aussi par ui/speed.cljc, qui est sur :paths : à déclarer dans :deps ou à sortir du jar (#17)" }
+  autoWebCljs:    { lib: com.github.hephaistox/auto-web-cljs, version: "git, épinglé sur main", usage: "auto-web.local-storage (canvas2) ; apporte re-frame 1.4.7 et reagent" }
   graphiques:     { lib: "Chart.js (global js/Chart)", version: "non déclarée : chargée depuis un CDN dans env/devcards/resources/index.html", usage: "auto-sim.charts" }
   react:          { lib: "react, react-dom", version: "19.3.1 (package.json)" }
-  shadowCljs:     { lib: thheller/shadow-cljs, version: "3.2.1 (alias) ; npm ^2.28.20 (package.json)" }
+  shadowCljs:     { lib: thheller/shadow-cljs, version: "3.6.0 (alias :cljs-deps et npm, contrôlé par bb deps-check)" }
   outilsDeDev:    { lib: "binaryage/devtools 1.0.7, re-frisk 1.7.1, no.cjohansen/portfolio 2025.11.2" }
   devcards:       { lib: "devcards", version: "ABSENTE : le build :devcards ne compile plus (#18)" }
 
 outillage:
-  lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner, :test-clj, :test-demo" }
+  lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner, :test-clj, :test-demo" }
   documentation:    { lib: codox/codox, version: "0.10.8", portee: "alias :codox (docs/codox absent)" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
   repl:             { lib: "auto-build.repl.entry-point (via bb.edn)", portee: "alias :repl, port 7007" }
-  outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git de75a9701c8181fcbc19c16f067ee97ddc7437a7, épinglé dans bb.edn" }
-  fichiersPartages: { source: "ext_src.edn", contenu: ".zprintrc, LICENSE.md, docs/img/automaton_duck.png, workflows dependencies.yml et dependabot_merge.yml (bb copy)" }
+  outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn, contrôlé par bb auto-build-pin" }
+  fichiersPartages: { source: "ext_src.edn", contenu: ".zprintrc, docs/img/automaton_duck.png, workflows dependencies.yml, dependabot_merge.yml, deps_check.yml et docs.yml (bb copy)" }
 
 buildsCljs:
   ltest:       { cible: node-test, nsRegexp: "-test$", sortie: target/ltest.js, autorun: true, tache: "bb cljs-node-test" }
@@ -139,8 +141,8 @@ chaineCI:
 chaineDependances:
   - { etape: hebdomadaire, outil: "dependencies.yml : bb deps, bb format, PR, validation puis merge" }
   - { etape: dependabot,   outil: "dependabot_merge.yml" }
+  - { etape: epinglages,   outil: "deps_check.yml : bb deps-check sur les PR vers main et sur main (épinglages hephaistox sur main, aucun local)" }
+  - { etape: documentation, outil: "docs.yml : bb docs à chaque tag (pages Specy, codox, wiki)" }
 
 branches:
-  nouveau-moteur: "6e4e6d9 — base de cette liaison (PR #52) : wip terminé + fusion de main"
-  wip:            "4d936f8 — réorganisation non terminée, à supprimer après la fusion de #52"
-  main:           "ancien moteur (simulation_engine/**) jusqu'à la fusion de #52 ; CI rouge (#35)"
+  main: "nouveau moteur (PR #52 fusionnée) ; branche épinglée par les consommateurs"

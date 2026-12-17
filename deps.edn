@@ -10,13 +10,13 @@
   {:extra-deps
    {binaryage/devtools {:mvn/version "1.0.7"}
     com.github.hephaistox/auto-web-cljc {:deps/root "auto_web_cljc"
-                                         :git/sha "4cd1cbcba8af55e2fe1e19330b9a0cf5194b231e"
+                                         :git/sha "7d2ddc8854948eb5509487f37f2fee2e671ab6b5"
                                          :git/url "https://github.com/hephaistox/auto-web"
                                          :hephaistox/dir "../auto_web"
                                          :hephaistox/root "auto_web_cljc"
                                          :hephaistox/url "https://github.com/hephaistox/auto-web"}
     com.github.hephaistox/auto-web-cljs {:deps/root "auto_web_cljs"
-                                         :git/sha "4cd1cbcba8af55e2fe1e19330b9a0cf5194b231e"
+                                         :git/sha "7d2ddc8854948eb5509487f37f2fee2e671ab6b5"
                                          :git/url "https://github.com/hephaistox/auto-web"
                                          :hephaistox/dir "../auto_web"
                                          :hephaistox/root "auto_web_cljs"
@@ -24,7 +24,7 @@
     no.cjohansen/portfolio {:mvn/version "2025.11.2"}
     re-frame/re-frame {:mvn/version "1.4.7"}
     re-frisk/re-frisk {:mvn/version "1.7.1"}
-    thheller/shadow-cljs {:mvn/version "3.2.1"}}
+    thheller/shadow-cljs {:mvn/version "3.6.0"}}
    :extra-paths ["src/cljc" "src/cljs" "test/unit/cljc" "test/demo/cljc" "env/devcards/src/"]}
   :codox {:exec-args
           {:description "`auto-sim` provide simulation features (activity and event based)"
@@ -46,7 +46,7 @@
                                                  "aef6defb060f73940d283e521b1379c05f414265"}}
            :ns-default webjar
            :paths ["env/montecarlo/build"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "f73988aa3b7909c6c3642133ae00efa56d139dde"
+ :deps {com.github.hephaistox/auto-core {:git/sha "e278ddda6e22de77a424b9336b035c40a7dfe46e"
                                          :hephaistox/dir "../auto_core"}
         com.github.hephaistox/auto-opti {:git/sha "219cbc317e2d90b8839ec8b921787374f0616dae"
                                          :hephaistox/dir "../auto_opti"}}
