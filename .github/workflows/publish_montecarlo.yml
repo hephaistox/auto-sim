@@ -44,7 +44,8 @@ jobs:
           node-version: '22'
           cache: npm
       - name: Install npm dependencies
-        run: npm ci
+        # react-highlight.js (dev only, not in the demonstrator) asks for react <= 16: its peer is ignored, as locally
+        run: npm ci --legacy-peer-deps
       - name: Cache clojure dependencies
         uses: actions/cache@v6
         with:
