@@ -629,7 +629,7 @@ product "auto-sim" {
       "Fixer d'avance le nombre de réplications : l'arrêt est une règle fournie par le client"
     }
     stories {
-      US-038 "À construire (#54) — En tant qu'assembleur, je veux avancer d'un pas, aller à une date ou une itération et
+      US-038 "Réalisé (#54) — En tant qu'assembleur, je veux avancer d'un pas, aller à une date ou une itération et
               revenir en arrière, afin de parcourir une simulation sans réécrire ce pilotage dans mon écran." {
         acceptance-criteria {
           AC-038-01 "Un pas exécute un événement de plus et rend le nouvel instantané, sans effet de bord (D-37)"
@@ -639,7 +639,7 @@ product "auto-sim" {
           AC-038-05 "Ces fonctions se testent en clj et en cljs sans navigateur ; ni minuterie ni état mutable dans le noyau"
         }
       }
-      US-010 "À construire (#39, #40) — En tant qu'assembleur, je veux lancer une réplication par graine d'une séquence
+      US-010 "Partiel (#39 : boucle locale R1 ; délégation à auto-opti et graines par adresse #40 à venir) — En tant qu'assembleur, je veux lancer une réplication par graine d'une séquence
               que je fournis, afin d'étudier la robustesse du modèle de façon maîtrisée et reproductible." {
         acceptance-criteria {
           AC-010-01 "La primitive est une séquence paresseuse de résultats, une réplication par graine ; lancer N réplications et le pas à pas des réplications se construisent par-dessus (D-21)"
@@ -735,7 +735,7 @@ product "auto-sim" {
       US-025 "En tant que développeur, je veux une source temporisée et un délai aléatoire, afin de brancher une loi
               d'auto-opti sur l'ordonnanceur sans le recoder." {
         acceptance-criteria {
-          AC-025-01 "Source temporisée : un événement crée périodiquement une entité et se replanifie jusqu'à un nombre maximal (livré) ; à construire (#38) : des inter-arrivées tirées d'une loi d'auto-opti"
+          AC-025-01 "Source temporisée : un événement crée périodiquement une entité et se replanifie jusqu'à un nombre maximal (livré) ; des inter-arrivées tirées d'une loi passent par la façade auto-sim.alea (#38)"
           AC-025-02 "À construire (D-16) — Délai aléatoire : un événement rejoué après une durée tirée d'une loi d'auto-opti"
         }
       }
@@ -849,7 +849,7 @@ product "auto-sim" {
         acceptance-criteria {
           AC-015-01 "Le noyau est écrit en Clojure portable (cljc), sans recoder l'aléa (DD-11)"
           AC-015-02 "Mêmes résultats JVM/JS possibles à graine fixée avec un générateur portable ; non garantis avec un générateur natif rapide (D-07)"
-          AC-015-03 "À construire (#38) — Tout aléa d'un modèle passe par une façade unique vers auto-opti (D-02) ; auto-opti est déclaré en dépendance (D-33) mais des appels directs subsistent (N-28)"
+          AC-015-03 "Réalisé (#38) — Tout aléa d'un modèle passe par une façade unique vers auto-opti, auto-sim.alea (D-02) ; plus aucun appel direct (N-28 corrigé)"
           AC-015-04 "À vérifier au fil de l'usage : conformité spec↔code et identité réelle des résultats clj/cljs (hephaistox#35)"
           AC-015-05 "ÉCART N-16 (#21, D-40) : le départage des simultanés par hash et les identifiants temporels font diverger deux exécutions à graine égale"
         }
@@ -884,7 +884,7 @@ product "auto-sim" {
               écran de simulation sans les refaire." {
         acceptance-criteria {
           AC-041-01 "Barre de pilotage par itération, saisie directe d'itération, réglage de vitesse, sélecteur de date borné (livrés) ; ÉCART : les boutons retour rapide, pause et avance rapide n'ont pas d'action"
-          AC-041-02 "À construire (#54) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (D-37)"
+          AC-041-02 "Partiel (#54 : le démonstrateur π s'en sert ; la barre générique control-bar reste à brancher) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (D-37)"
           AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul des deux canevas existants est gardé (Q-12, N-22)"
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
@@ -908,7 +908,7 @@ product "auto-sim" {
       "Écrire des composants partagés entre démonstrateurs dès la v1 : un seul composant d'abord, découpé quand un second démonstrateur en aura besoin (#47)"
     }
     stories {
-      US-016 "À construire (#47) — En tant qu'assembleur, je veux le démonstrateur Monte-Carlo lancé par une commande
+      US-016 "Réalisé (#47 ; publication du webjar sur GitHub Packages à faire, D-38) — En tant qu'assembleur, je veux le démonstrateur Monte-Carlo lancé par une commande
               dédiée, afin de montrer la chaîne de bout en bout." {
         acceptance-criteria {
           AC-016-01 "Une commande dédiée lance un serveur de dev local et ouvre l'écran dans le navigateur ; la simulation tourne sans visuel et l'affichage la lit ; l'intégration à la landing vient plus tard (D-34)"

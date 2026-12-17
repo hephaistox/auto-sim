@@ -74,14 +74,14 @@ Gravité : **haute** (résultat de simulation faux ou perdu), **moyenne** (contr
 
 | ID | Écart | Gravité | Source | Issue |
 |----|-------|---------|--------|-------|
-| N-28 | Requires directs d'auto-opti hors de la future façade `auto-sim.alea`. | basse | `ui/time_picker.cljc`, `auto_opti/routings.cljc`, démos | #38 |
+| N-28 | Requires directs de l'aléa d'auto-opti hors de la future façade `auto-sim.alea` (`auto-opti.maths` reste requis directement, D-52). | basse | `auto_opti/routings.cljc`, démos | corrigé (#38, 2026-12-17) ; #38 |
 | N-29 | `package.json` déclare MIT ; le README pointe les badges et le wiki d'auto-core ; « Main features » vide. | basse | `package.json`, `README.org` | D-41 |
 
 ## Ancien audit (2026-12-15) : devenir
 
 | Ancien | Devenir |
 |--------|---------|
-| E-01 auto-opti non déclaré, deux noms | résolu par #52 ; reste la façade (N-28, #38) |
+| E-01 auto-opti non déclaré, deux noms | résolu par #52 ; façade réalisée par #38 (N-28 corrigé) |
 | E-02 renommage `automaton-*` | résolu par #52 (#41) |
 | E-07 `preemptive-repeat` | toujours à construire (#13), reporté après la phase 1 |
 | E-08 `state-contains` hors annuaire | caduc : plus d'annuaire, critère disponible (#42) |

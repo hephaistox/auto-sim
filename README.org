@@ -23,7 +23,15 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - *Production*: entities follow routings, operation after operation.
 - *Reproducible*: same seed, same results, on the JVM and in JavaScript; randomness and probability laws come from [[https://github.com/hephaistox/auto-opti][auto-opti]].
 - *Web rendering*: re-frame / reagent components to show and step through a simulation, kept apart from the engine.
-- Planned: step-by-step control, replications, online indicators, Monte-Carlo demonstrator. See the product requirements in [[file:specs/auto_sim.prd][specs/auto_sim.prd]].
+- *Pilot*: pure functions to step, go back, advance to a date or an iteration, over a bounded history of snapshots.
+- *Replications*: one replication per seed drawn from a master seed, a free stopping rule, mean and confidence interval, convergence series.
+- *Monte-Carlo demonstrator*: the estimation of π, told step by step, in French and English; delivered drawing with auto-opti, checked against a version written from scratch.
+- Planned: delegating replications to auto-opti, online indicators. See the product requirements in [[file:specs/auto_sim.prd][specs/auto_sim.prd]].
+
+* Commands
+- ~bb montecarlo~: compiles the Monte-Carlo demonstrator, serves it on http://localhost:3010 and opens it.
+- ~bb webjar~: builds the webjar ~com.github.hephaistox/demo-montecarlo~ of the demonstrator in ~target/~, its bundle under the resource path ~public/demos/montecarlo~.
+- ~bb clj-test~, ~bb cljs-node-test~, ~bb lint~, ~bb format~: tests, lint and format.
 
 * LICENCE
 Dual licensed: AGPL-3.0 (see [[LICENSE.md]]) or a commercial license from Hephaistox.

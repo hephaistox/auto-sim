@@ -16,7 +16,13 @@
   ## Simultaneous events
   Two or more events are simultaneous if they happen at the same date in the scheduler."
   (:require
-   [auto-sim :as-alias sim]))
+   [auto-core.data.sequence :as core-sequence]
+   [auto-sim                :as-alias sim]))
+
+(defn- position
+  "Position of `x` in `coll`, -1 when absent."
+  [coll x]
+  (or (core-sequence/idx-of coll x) -1))
 
 (defn fields
   "Returns a function to compare `e1` and `e2` based on values of field `field`. `nil` values are considered like `infinity`."
@@ -39,7 +45,7 @@
       (cond
         (nil? te1) 666
         (nil? te2) -666
-        (not= te1 te2) (- (.indexOf evt-type-priorities te1) (.indexOf evt-type-priorities te2))
+        (not= te1 te2) (- (position evt-type-priorities te1) (position evt-type-priorities te2))
         :else 0))))
 
 (defn- sequences

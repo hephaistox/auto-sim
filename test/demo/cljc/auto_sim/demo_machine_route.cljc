@@ -2,9 +2,8 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-opti                      :as-alias opti]
-   [auto-opti.prng                 :as opt-prng]
    [auto-sim                       :as-alias sim]
+   [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.entity         :as sim-entity]
    [auto-sim.engine.event-ordering :as sim-ordering]
@@ -45,9 +44,7 @@
 (defn create-model
   [{::sim/keys [first-bucket waiting-time max-nb-entity routes seed]
     :as model-data}]
-  (let [routings (sim-routings/start routes
-                                     (opt-prng/prng #::opti{:prng-name :xoroshiro128
-                                                            :seed seed}))]
+  (let [routings (sim-routings/start routes (sim-alea/prng seed))]
     (-> model-data
         (sim-engine/initial-snapshot
          first-bucket

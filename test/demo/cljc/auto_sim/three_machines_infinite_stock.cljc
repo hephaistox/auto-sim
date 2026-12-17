@@ -3,9 +3,8 @@
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-opti                      :as-alias opti]
-   [auto-opti.prng                 :as opt-prng]
    [auto-sim                       :as-alias sim]
+   [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
    [auto-sim.production.routings   :as sim-routings]))
@@ -60,10 +59,7 @@
 (defn run
   []
   (-> #::sim{:sorter order-stub
-             :event-registry {:new-job (new-job (sim-routings/start
-                                                 routes
-                                                 (opt-prng/prng #::opti{:prng-name :xoroshiro128
-                                                                        :seed seed})))
+             :event-registry {:new-job (new-job (sim-routings/start routes (sim-alea/prng seed)))
                               :new-op new-op}}
       (sim-engine/initial-snapshot 0
                                    {:n-jobs 0}

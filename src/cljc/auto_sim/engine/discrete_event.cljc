@@ -34,6 +34,7 @@
 
   Specification: `specs/auto_sim.sysreq` (REQ-SIM-*), decisions in `specs/decisions.md`."
   (:require
+   [auto-core.error                   :as auto-error]
    [auto-sim                          :as-alias sim]
    [auto-sim.engine.stopping-criteria :as sim-sc]))
 
@@ -119,21 +120,20 @@
               :else
               (let [iteration-offset (inc iteration-offset)
                     rfuture-events (vec rfuture-events)
-                    event-return
-                    (try (event-execution #::sim{:state state
-                                                 :future-events rfuture-events}
-                                          current-event
-                                          event-bucket)
-                         (catch #?(:clj Exception
-                                   :cljs :default)
-                           e
-                           #::sim{:state state
-                                  :future-events rfuture-events
-                                  :stopping-criteria
-                                  [#::sim{:id ::sim/failed-event-execution
-                                          :doc ["Internal error - failed execution of event"]
-                                          :current-event current-event
-                                          :exception e}]}))
+                    event-return (auto-error/try-all
+                                  (event-execution #::sim{:state state
+                                                          :future-events rfuture-events}
+                                                   current-event
+                                                   event-bucket)
+                                  (fn [e]
+                                    #::sim{:state state
+                                           :future-events rfuture-events
+                                           :stopping-criteria
+                                           [#::sim{:id ::sim/failed-event-execution
+                                                   :doc
+                                                   ["Internal error - failed execution of event"]
+                                                   :current-event current-event
+                                                   :exception e}]}))
                     {new-future-events ::sim/future-events
                      new-state ::sim/state
                      new-stopping-criteria ::sim/stopping-criteria

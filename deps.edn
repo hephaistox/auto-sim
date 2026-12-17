@@ -41,8 +41,12 @@
   :test-clj {:extra-paths ["test/unit/cljc"]
              :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/unit/cljc"]}
   :test-demo {:extra-paths ["test/demo/cljc"]
-              :main-opts ["-m" "cognitect.test-runner" "-r" ".*" "-d" "test/demo/cljc"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "4daad858b335bb19b3062bb9e3c3de29722f4e3e"
+              :main-opts ["-m" "cognitect.test-runner" "-r" ".*" "-d" "test/demo/cljc"]}
+  :webjar {:deps {io.github.clojure/tools.build {:git/sha
+                                                 "aef6defb060f73940d283e521b1379c05f414265"}}
+           :ns-default webjar
+           :paths ["env/montecarlo/build"]}}
+ :deps {com.github.hephaistox/auto-core {:git/sha "f73988aa3b7909c6c3642133ae00efa56d139dde"
                                          :hephaistox/dir "../auto_core"}
         com.github.hephaistox/auto-opti {:git/sha "8b600b2d7fea698068ae658fc02a789d01a29e7e"
                                          :hephaistox/dir "../auto_opti"}}

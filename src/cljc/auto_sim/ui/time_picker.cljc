@@ -5,7 +5,7 @@
   - completly predefined with `min` and `max`.
   - with a `max` to be discoverd when you advance in time. In that case `last`"
   (:require
-   [auto-opti.maths :refer [ceil]]
+   [auto-opti.maths :as opt-maths]
    [auto-sim        :as-alias sim]))
 
 (def after-last "When the last element is not reached, this extends the range" 1.2)
@@ -76,7 +76,7 @@
                :min min
                :disabled max-not-defined
                :value time
-               :max (if max max (ceil (* after-last time)))
+               :max (if max max (opt-maths/ceil (* after-last time)))
                :style (when-not max-not-defined {:cursor "grab"})
                :on-change #(when (and (not max-not-defined) (fn? change-value-fn*))
                              (-> %

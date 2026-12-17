@@ -27,12 +27,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de déblocage et de préemption"
   // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/entity.cljc
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie daté (créée, vivante, détruite) et des erreurs par entité"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_sim/production/routings.cljc (deux représentations des gammes)
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_sim/production/routings.cljc
   subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires), les faire suivre par les entités et les exécuter sur des machines"
   // Classification confirmée le 2026-12-16 — evidence: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/**
   subdomain RenduEtAnimation supporting :: "Montrer une simulation dans le navigateur : barre de contrôle d'itération, sélecteur de temps, vitesse, animation des trajectoires, canevas d'éléments de rendu, graphiques"
-  // Classification confirmée le 2026-12-16 ; aucun code dans le nouveau moteur (à construire, #39/#40)
-  subdomain Replications supporting :: "Définir les réplications d'une simulation (graines paresseuses, arrêt libre) pour l'étude statistique ; exécution confiée au moteur d'auto-opti — à construire"
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/replications.cljc (#39, boucle locale en R1)
+  subdomain Replications supporting :: "Définir les réplications d'une simulation (graines paresseuses, arrêt libre) pour l'étude statistique ; exécution locale en R1, confiée au moteur d'auto-opti ensuite"
   // Classification confirmée le 2026-12-16 ; aucun code (à construire, tb-var d'auto-opti)
   subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation (passages, longueur de file pondérée, occupation) sur les tb-var d'auto-opti — à construire"
   // Classification confirmée le 2026-12-16 ; préoccupation TRANSVERSE, sans module : déterminisme à graine fixée, causes d'arrêt documentées, erreurs par entité, démos-tests
@@ -232,15 +232,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (D-45, #38)" {
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (aucun port : appel direct d'auto-opti par les démos et routings)
-      spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible. Aujourd'hui appelé en direct (auto-opti.proba-dist, auto-opti.prng) ; la façade auto-sim.alea est à construire (#38)" meta { aConstruire = true issue = "#38" } {
+      // source: src/cljc/auto_sim/alea.cljc (#38), seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist)
+      spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible, par la façade auto-sim.alea [prng, distribution, draw, resolve, replication-seeds]" {
         describes ProbaDistAutoOpti
         distribution(parametres: MapLibre) : LoiDeProbabilite :: "Construit une loi (:dstb-name, :prng ou :seed, paramètres) [auto-opti.proba-dist/distribution]"
         tirer(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/draw]"
         resoudre(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/resolve]"
       }
 
-      // source: src/cljc/auto_sim/production/routings.cljc, test/demo/cljc/auto_sim/*.cljc (require auto-opti.proba-dist, auto-opti.prng)
+      // source: src/cljc/auto_sim/alea.cljc (require auto-opti.prng, auto-opti.proba-dist)
       infrastructure service ProbaDistAutoOpti :: "Les lois et générateurs d'auto-opti, consommés tels quels" {
         described-by AleaEtLois
         operations {
@@ -992,16 +992,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
-    // Réplications — à construire
+    // Réplications
     // #########################################################################
-    module Replications :: "Définir l'étude répliquée d'une simulation ; exécution confiée à auto-opti — à construire" meta { aConstruire = true issue = "#39 #40" } {
+    module Replications :: "Définir l'étude répliquée d'une simulation [auto-sim.replications] ; boucle locale en R1, exécution confiée à auto-opti ensuite (#39)" {
       depends on { MoteurAEvenementsDiscrets }
 
-      // source: specs/auto_sim.prd US-010, specs/decisions.md D-21 — aucun code
-      value Replication :: "Même modèle rejoué, une graine par réplication, tant que la règle d'arrêt du client le demande — à construire" meta { aConstruire = true issue = "#39 #40" } {
+      // source: src/cljc/auto_sim/replications.cljc (run, results, model ; D-21, D-50)
+      value Replication :: "Même modèle rejoué, une graine par réplication, tant que la règle d'arrêt du client le demande" {
         fields {
           modele : ModeleDeSimulation required
-          graines : list<uuid> required :: "Séquence paresseuse, fournie par auto-opti (graines par adresse)"
+          graines : list<uuid> required :: "Séquence paresseuse tirée d'une graine maîtresse (D-50) ; par adresse après R1 (#40)"
           conditionDArret : FonctionClojure required :: "Règle libre du client sur les résultats déjà obtenus"
         }
       }

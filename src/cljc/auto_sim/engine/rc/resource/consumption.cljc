@@ -7,7 +7,13 @@
     (`::sim-engine/last-consumption-id`), so ids are the same on every execution and platform (decision D-40).
   - All related informations are stored in the `resource` under the `::sim-engine/consumption` key."
   (:require
-   [auto-sim :as-alias sim-engine]))
+   [auto-core.data.sequence :as core-sequence]
+   [auto-sim                :as-alias sim-engine]))
+
+(defn- position
+  "Position of `x` in `coll`, -1 when absent."
+  [coll x]
+  (or (core-sequence/idx-of coll x) -1))
 
 (defn start
   "The `resource` consumes `quantity` items, store these informations in the `:auto-sim/consumption` attribute of the resource.
@@ -64,7 +70,7 @@
     (cond
       (nil? a) 666
       (nil? b) -666
-      (not= a b) (- (.indexOf order a) (.indexOf order b))
+      (not= a b) (- (position order a) (position order b))
       :else 0)))
 
 (defn consumption-by-priority

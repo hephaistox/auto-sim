@@ -83,8 +83,29 @@
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
                   exit)}
+  montecarlo
+  {:doc "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010 and opens it"
+   :requires [[babashka.process :as p] [babashka.wait :as wait] [babashka.fs :as fs]]
+   :task (let [url "http://localhost:3010"
+               js "target/webjar/public/demos/montecarlo/js/montecarlo.js"
+               _ (fs/delete-if-exists js)
+               watch (p/process {:inherit true} "npx shadow-cljs watch montecarlo")]
+           (wait/wait-for-path js {:timeout 600000})
+           (wait/wait-for-port "localhost" 3010 {:timeout 60000})
+           (p/shell (if (fs/which "open") "open" "xdg-open") url)
+           (deref watch))}
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:repl] 7008)
-                  exit)}}}
+                  exit)}
+  webjar
+  {:doc
+   "Webjar com.github.hephaistox/demo-montecarlo in target/ (release bundle under public/demos/montecarlo)"
+   :requires [[babashka.fs :as fs]]
+   :task (do (fs/delete-tree "target/demo-montecarlo")
+             (shell "npx" "shadow-cljs"
+                    "release" "montecarlo"
+                    "--config-merge"
+                    "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}")
+             (apply shell "clojure -T:webjar jar" *command-line-args*))}}}

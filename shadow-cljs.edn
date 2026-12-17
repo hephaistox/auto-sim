@@ -20,10 +20,15 @@
   :ltest {:autorun true
           :ns-regexp "-test$"
           :output-to "target/ltest.js"
-          :target :node-test}}
+          :target :node-test}
+  :montecarlo {:asset-path "/demos/montecarlo/js"
+               :modules {:montecarlo {:init-fn auto-sim.demo.montecarlo-ui/init}}
+               :output-dir "target/webjar/public/demos/montecarlo/js"
+               :target :browser}}
  :deps {:aliases [:cljs-deps]}
  :dev-http
  {3002
   ["env/devcards/resources" "target/devcards" "resources/public" "../auto_web/resources/public"]
+  3010 ["env/montecarlo/resources" "target/webjar/public"]
   8290 ["target/browser-test"]}
  :nrepl {:port 7002}}
