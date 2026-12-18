@@ -10,13 +10,13 @@
   {:extra-deps
    {binaryage/devtools {:mvn/version "1.0.7"}
     com.github.hephaistox/auto-web-cljc {:deps/root "auto_web_cljc"
-                                         :git/sha "63b8fa1034e11f788941154b0dfde174154873a1"
+                                         :git/sha "c22fed59168f75805b0b425b1f54d54509339449"
                                          :git/url "https://github.com/hephaistox/auto-web"
                                          :hephaistox/dir "../auto_web"
                                          :hephaistox/root "auto_web_cljc"
                                          :hephaistox/url "https://github.com/hephaistox/auto-web"}
     com.github.hephaistox/auto-web-cljs {:deps/root "auto_web_cljs"
-                                         :git/sha "63b8fa1034e11f788941154b0dfde174154873a1"
+                                         :git/sha "c22fed59168f75805b0b425b1f54d54509339449"
                                          :git/url "https://github.com/hephaistox/auto-web"
                                          :hephaistox/dir "../auto_web"
                                          :hephaistox/root "auto_web_cljs"
