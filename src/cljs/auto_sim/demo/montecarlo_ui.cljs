@@ -16,7 +16,9 @@
   views, or the story above them; on a narrow screen, the view in focus is brought into sight.
 
   The voice is recorded by `bb voice` and served with the demonstrator; the voice of the browser stands in for a
-  missing file.
+  missing file. It is on by default; when the browser refuses to play a sound before the visitor has touched the page
+  (autoplay policy), the story goes on at the pace of reading and the voice comes back at the next scene after a touch,
+  or at once with its button.
 
   The simulation is piloted by the pure functions of `auto-sim.engine.pilot`; only the timer of the automatic mode
   lives here. Everything is drawn in SVG, styles are inline (CSP compatible); colors are CSS variables `--mc-*`, with
@@ -330,8 +332,10 @@
 
 (defn- speak!
   "Reads aloud the scene `i` in `lang` at the pace `rate`, with its recorded voice, else the browser's, then calls
-  `on-end`; `on-duration` is called with the seconds of the recorded voice when they are known, at its normal pace."
-  [i level lang rate on-duration on-end]
+  `on-end`; `on-duration` is called with the seconds of the recorded voice when they are known, at its normal pace.
+  `on-allowed` is called with true when the recording plays, with false when the browser refuses to play it before
+  the visitor has touched the page: the voice of the browser would be refused as well, it is not tried."
+  [i level lang rate on-duration on-end on-allowed]
   (silence!)
   (let [a (js/Audio. (str voice-dir (mc/voice-file level lang i)))
         fallback (fn []
@@ -343,7 +347,11 @@
     (set! (.-onended a) #(when (identical? a @audio) (on-end)))
     (set! (.-onerror a) fallback)
     (-> (.play a)
-        (.catch fallback))))
+        (.then #(when (identical? a @audio) (on-allowed true)))
+        (.catch (fn [e]
+                  (if (= "NotAllowedError" (.-name e))
+                    (when (identical? a @audio) (reset! audio nil) (on-allowed false))
+                    (fallback)))))))
 
 ;; ********************************************************************************
 ;; Play
@@ -411,7 +419,9 @@
               (fn [seconds]
                 (when (and (identical? token (:utterance @state)) (js/isFinite seconds))
                   (swap! state assoc :read-end (+ now (/ (* 1000 seconds) (pace @state))))))
-              #(when (identical? token (:utterance @state)) (swap! state assoc :heard? true))))
+              #(when (identical? token (:utterance @state)) (swap! state assoc :heard? true))
+              #(when (identical? token (:utterance @state))
+                 (swap! state assoc :voice-blocked? (not %)))))
     (tick! state)))
 
 (defn- draw! [state] (swap! state assoc :utterance nil) (swap! state update :pilot sim-pilot/step))
@@ -434,7 +444,7 @@
   read while its draws are played, or, for a scene `:draws-after` some seconds, before its draws played in these
   seconds; then, after a short silence, comes the next scene."
   [state]
-  (let [{:keys [pilot phase voice? heard? read-end after?]
+  (let [{:keys [pilot phase voice? voice-blocked? heard? read-end after?]
          i :scene
          :as state-value}
         @state
@@ -452,7 +462,9 @@
                  (after! state (/ (* 1000 (or look 0)) (pace state-value))))
       :looked (read! state)
       :read (let [now (js/Date.now)
-                  read? (or heard? (and (not voice?) (>= now read-end)) (> now (+ read-end 8000)))]
+                  read? (or heard?
+                            (and (or (not voice?) voice-blocked?) (>= now read-end))
+                            (> now (+ read-end 8000)))]
               (cond
                 (and draws-after (not after?))
                 (if read?
@@ -1378,14 +1390,23 @@
         (when-not phone? tutorials)])]))
 
 (defn- voice-button
+  "Turns the voice on or off. A voice the browser refused to play (autoplay policy) shows off: the button, a touch of
+  the visitor, plays it at once when the scene is being read."
   [state tr]
-  (let [{:keys [voice?]
+  (let [{:keys [voice-blocked?]
          :as state-value}
         @state
+        voice? (and (:voice? state-value) (not voice-blocked?))
         label (tr (if voice? :voice-on :voice-off))
         phone? (phone? state-value)]
     (when (exists? js/Audio)
-      [:button {:on-click #(do (swap! state update :voice? not) (when voice? (silence!)))
+      [:button {:on-click #(let [{:keys [voice-blocked? playing? phase]} @state]
+                             (cond
+                               voice-blocked? (do (swap! state assoc :voice-blocked? false)
+                                                  (when (and playing? (= :read phase))
+                                                    (read! state)))
+                               voice? (do (swap! state assoc :voice? false) (silence!))
+                               :else (swap! state assoc :voice? true)))
                 :aria-pressed (boolean voice?)
                 :aria-label label
                 :title label
@@ -1768,7 +1789,7 @@
                        :phase :start
                        :lang (if (#{"en" :en} lang) :en :fr)
                        :pace 1
-                       :voice? false
+                       :voice? true
                        :width js/window.innerWidth
                        :height js/window.innerHeight
                        :playing? false})

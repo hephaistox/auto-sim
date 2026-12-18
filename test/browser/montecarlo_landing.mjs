@@ -30,6 +30,9 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 's
   "connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; " +
   "form-action 'self'; frame-ancestors 'none'; report-uri /csp-report; report-to csp";
 
+// Where the recorded voice lives before the webjar puts it under public/demos/montecarlo/voice.
+const VOICE_ROOT = "env/montecarlo/resources";
+
 const LANGS = ["fr", "en"];
 const LEVELS = ["discovery", "school", "expert"];
 const SCENES = 17;
@@ -67,8 +70,11 @@ const server = createServer((req, res) => {
   if (url.pathname === "/favicon.ico") return res.writeHead(204, headers).end();
   const page = url.pathname.match(/^\/(fr|en)\.html$/);
   if (page) return res.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(host(page[1]));
-  const file = normalize(join(publicDir, url.pathname));
-  if (!file.startsWith(normalize(publicDir)) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404, headers).end();
+  // The bundle, then the voice the webjar adds beside it (env/montecarlo/build/webjar.clj): the voice is on by default.
+  const file = [publicDir, VOICE_ROOT].map(root => [root, normalize(join(root, url.pathname))])
+    .filter(([root, f]) => f.startsWith(normalize(root)) && existsSync(f) && statSync(f).isFile())
+    .map(([, f]) => f)[0];
+  if (!file) return res.writeHead(404, headers).end();
   res.writeHead(200, { ...headers, "Content-Type": TYPES[extname(file)] || "application/octet-stream" }).end(readFileSync(file));
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
