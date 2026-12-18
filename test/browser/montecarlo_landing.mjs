@@ -86,7 +86,7 @@ function chromePath() {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9800 + Math.floor(Math.random() * 150);
-const chrome = spawn(chromePath(), ["--headless=new", `--remote-debugging-port=${port}`, "--no-sandbox", "--hide-scrollbars",
+const chrome = spawn(chromePath(), ["--headless=new", `--remote-debugging-port=${port}`, "--no-sandbox", "--hide-scrollbars", "--mute-audio",
   "--autoplay-policy=no-user-gesture-required", `--user-data-dir=${mkdtempSync(join(tmpdir(), "mc-chrome-"))}`, "about:blank"],
   { stdio: "ignore" });
 let targets;
