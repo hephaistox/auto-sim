@@ -6,7 +6,6 @@
    [auto-sim.demo.montecarlo       :as sut]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.pilot          :as sim-pilot]
-   [clojure.string                 :as str]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
@@ -51,46 +50,7 @@
     (is (= (sut/draw-point (sim-alea/child-seed sut/master-seed 7)) (points 7))
         "The dart of a date is drawn with the child of the master seed numbered by the date")))
 
-(deftest scenes-test
-  (is (every? (fn [{:keys [title text]}] (every? #(and (% title) (% text)) [:fr :en])) sut/scenes)
-      "Every scene has its title and text in French and English")
-  (is (= [0 sut/n-max] [(first (:draws (first sut/scenes))) (second (:draws (peek sut/scenes)))])
-      "The scenes go from no draw to all of them")
-  (is (every? (fn [[a b]] (= (second (:draws a)) (first (:draws b)))) (partition 2 1 sut/scenes))
-      "Each scene starts where the previous one ends")
-  (is (= #{} (sut/revealed 0)) "At the start, the text alone")
-  (is (= #{:square :circle :points :table :counter :chart :band}
-         (sut/revealed (dec (count sut/scenes)))))
-  (is (= 0 (sut/scene-of 0)))
-  (is (= 4 (sut/scene-of 1)))
-  (is (= 6 (sut/scene-of 2)))
-  (is (= 9 (sut/scene-of 11)))
-  (is (= :decimals (:id (sut/scenes (sut/scene-of sut/n-max))))))
-
-(deftest voice-test
-  (is (str/starts-with? (sut/spoken 0 :school :fr) "Pi vaut trois virgule un, quatre"))
-  (is (str/starts-with? (sut/spoken 3 :school :en) "Let us throw points at random in the square")
-      "A scene may say its text another way")
-  (is (= "en/expert/square.mp3" (sut/voice-file :expert :en 1)))
-  (is (= (* 2 3 (count sut/scenes)) (count (sut/voice-texts)))
-      "One file per scene, level and language")
-  (is (not-any? #(str/includes? % "**") (vals (sut/voice-texts)))))
-
 (deftest master-seed-test
   (let [[first-point second-point] (sut/points (sim-engine/continue (sut/model sut/master-seed 2)))]
     (is (::sut/in? first-point) "The story shows a green point first")
     (is (not (::sut/in? second-point)) "then a red one")))
-
-(deftest levels-test
-  (is (some #{sut/default-level} sut/levels))
-  (is (= (get-in sut/scenes [0 :text :fr]) (sut/text 0 :school :fr))
-      "The middle level reads the scene's own text")
-  (is (every? (fn [i] (every? #(and (sut/text i % :fr) (sut/text i % :en)) sut/levels))
-              (range (count sut/scenes)))
-      "Every scene has a text at each level, in French and English")
-  (is (str/starts-with? (sut/spoken 0 :discovery :fr) "Connais-tu pi ?")))
-
-(deftest tutorial-test
-  (is (every? (fn [{[from to] :draws}] (= from to)) (filter :tutorial? sut/scenes))
-      "A tutorial scene draws nothing: leaving it out keeps the draws of the story")
-  (is (not (:tutorial? (first sut/scenes)))))

@@ -6,7 +6,7 @@
   and the three modes of play, and the story. The scene and the number of draws shown are the shared state: the
   story and the views follow them, the slider and the buttons move them.
 
-  The story is told in scenes (`auto-sim.demo.montecarlo/scenes`). Played, a scene is read, with the time to read
+  The story is told in scenes (`auto-sim.demo.montecarlo-scene/story`, read by `auto-sim.story`). Played, a scene is read, with the time to read
   it or the voice reading it, then its draws are played at its speed, very slowly at first; the screen appears part
   by part, the text alone at the very start. Each scene puts the focus on some views: they are outlined, the others
   fade. The slider runs over the scenes, each one taking the same length, so the start is as reachable as the end.
@@ -28,14 +28,20 @@
   the language (buttons FR / EN in the dev build only, never in the webjar), the parameter `scene` of the address (`?scene=6`) the scene it starts at. The browser keeps where the visitor
   stopped, the voice and the settings (`localStorage`): the demonstrator starts again from there."
   (:require
-   ["react-dom"              :as react-dom]
-   [auto-sim                 :as-alias sim]
-   [auto-sim.demo.montecarlo :as mc]
-   [auto-sim.engine.pilot    :as sim-pilot]
-   [cljs.reader              :as reader]
-   [clojure.string           :as str]
-   [reagent.core             :as r]
-   [reagent.dom.client       :as rdc]))
+   ["react-dom"                    :as react-dom]
+   [auto-sim                       :as-alias sim]
+   [auto-sim.demo.montecarlo       :as mc]
+   [auto-sim.demo.montecarlo-scene :as mcs]
+   [auto-sim.engine.pilot          :as sim-pilot]
+   [auto-sim.story                 :as sim-story]
+   [cljs.reader                    :as reader]
+   [clojure.string                 :as str]
+   [reagent.core                   :as r]
+   [reagent.dom.client             :as rdc]))
+
+(def ^:private story "The story told, its scenes read by `auto-sim.story`." mcs/story)
+
+(def ^:private scenes "The scenes of the story." (:scenes story))
 
 ;; ********************************************************************************
 ;; Texts and colors
@@ -211,14 +217,14 @@
   [greens i]
   (mc/estimate ((:at greens) i) (inc i)))
 
-(defn- scene [state-value] (mc/scenes (:scene state-value)))
+(defn- scene [state-value] (scenes (:scene state-value)))
 
 (defn- shown-scene
   "The scene `i` if the visitor sees it, else the nearest one seen in the direction `dir` (1 or -1), else the nearest
   one seen in the other direction: the tutorial scenes may be left out."
   [{:keys [tutorial?]} i dir]
-  (let [seen? #(or tutorial? (not (:tutorial? (mc/scenes %))))
-        in? #(< -1 % (count mc/scenes))
+  (let [seen? #(or tutorial? (not (:tutorial? (scenes %))))
+        in? #(< -1 % (count scenes))
         from-i (fn [d] (first (filter seen? (take-while in? (iterate #(+ % d) i)))))]
     (or (from-i dir) (from-i (- dir)) i)))
 
@@ -254,8 +260,8 @@
   one seen in the direction `dir` (1 by default). The scene is read again when played from its start."
   ([state i n] (show! state i n 1))
   ([state i n dir]
-   (let [i (shown-scene @state (max 0 (min (dec (count mc/scenes)) i)) dir)
-         [from to] (:draws (mc/scenes i))
+   (let [i (shown-scene @state (max 0 (min (dec (count scenes)) i)) dir)
+         [from to] (:draws (scenes i))
          n (max from (min to n))]
      (swap! state assoc :scene i :phase (if (> n from) :looked :start))
      (advance! state (inc n)))))
@@ -263,15 +269,15 @@
 (defn- position
   "The position of the slider."
   [{:keys [scene pilot]}]
-  (let [[from to] (:draws (mc/scenes scene))
+  (let [[from to] (:draws (scenes scene))
         n (n-shown pilot)]
     (+ (* scene scene-steps)
        (if (= from to) 0 (js/Math.round (* scene-steps (/ (- n from) (- to from))))))))
 
 (defn- show-position!
   [state v]
-  (let [i (min (dec (count mc/scenes)) (quot v scene-steps))
-        [from to] (:draws (mc/scenes i))]
+  (let [i (min (dec (count scenes)) (quot v scene-steps))
+        [from to] (:draws (scenes i))]
     (show! state
            i
            (+ from (js/Math.round (* (- to from) (/ (- v (* i scene-steps)) scene-steps)))))))
@@ -339,10 +345,10 @@
   the visitor has touched the page: the voice of the browser would be refused as well, it is not tried."
   [i level lang rate on-duration on-end on-allowed]
   (silence!)
-  (let [a (js/Audio. (str voice-dir (mc/voice-file level lang i)))
+  (let [a (js/Audio. (str voice-dir (sim-story/voice-file story level lang i)))
         fallback (fn []
                    (when (identical? a @audio)
-                     (synthesize! (mc/spoken i level lang) lang rate on-end)))]
+                     (synthesize! (sim-story/spoken story i level lang) lang rate on-end)))]
     (reset! audio a)
     (set! (.-playbackRate a) rate)
     (set! (.-onloadedmetadata a) #(when (identical? a @audio) (on-duration (.-duration a))))
@@ -412,7 +418,8 @@
       :utterance token
       :heard? false
       :after? false
-      :read-end (+ now (/ (reading-ms (mc/text i (:level @state) lang)) (pace @state))))
+      :read-end (+ now
+                   (/ (reading-ms (sim-story/text story i (:level @state) lang)) (pace @state))))
     (when voice?
       (speak! i
               (:level @state)
@@ -480,7 +487,7 @@
                 read? (do (swap! state assoc :phase :pause)
                           (after! state (/ pause-ms (pace state-value))))
                 :else (after! state 200)))
-      (let [j (if (< i (dec (count mc/scenes))) (shown-scene state-value (inc i) 1) i)]
+      (let [j (if (< i (dec (count scenes))) (shown-scene state-value (inc i) 1) i)]
         (if (> j i)
           (do (swap! state assoc :scene j :phase :start) (scroll-to-focus! state) (tick! state))
           (stop-timer! state))))))
@@ -493,7 +500,7 @@
   "Shows the start of the scene `i`; played, it is read again."
   [state i]
   (pause! state)
-  (show! state i (first (:draws (mc/scenes i))))
+  (show! state i (first (:draws (scenes i))))
   (scroll-to-focus! state))
 
 (defn- step-forward!
@@ -1293,7 +1300,7 @@
                    (tr :tutorials)]
         n (n-shown pilot)
         at-start? (and (zero? i) (zero? n))
-        at-end? (and (= i (dec (count mc/scenes))) (>= n mc/n-max))
+        at-end? (and (= i (dec (count scenes))) (>= n mc/n-max))
         select-style {:padding "0.3rem"
                       :border-radius "6px"
                       :border (str "1px solid " (color :line))
@@ -1326,7 +1333,7 @@
        :fast-forward
        tr
        at-end?
-       #(do (pause! state) (show! state (dec (count mc/scenes)) mc/n-max))]]
+       #(do (pause! state) (show! state (dec (count scenes)) mc/n-max))]]
      [:label {:style {:flex (if phone? "1 1 100%" "1 1 240px")
                       :order (if phone? 1 0)
                       :min-width 0
@@ -1336,7 +1343,7 @@
                       :gap "0.5rem"
                       :white-space "nowrap"
                       :font-weight 600}}
-       [:span (tr :scene) " " (inc i) (str " / " (count mc/scenes))]
+       [:span (tr :scene) " " (inc i) (str " / " (count scenes))]
        [:span {:style {:color (color :muted)}}
         (tr :draws)
         " : "
@@ -1344,7 +1351,7 @@
         (when-not phone? (str " / " mc/n-max))]]
       [:input {:type "range"
                :min 0
-               :max (dec (* scene-steps (count mc/scenes)))
+               :max (dec (* scene-steps (count scenes)))
                :value (position state-value)
                :style {:width "100%"
                        :accent-color (color :accent)}
@@ -1506,7 +1513,7 @@
            :title (tr :level)
            :style {:display "flex"
                    :gap "0.3rem"}}
-     (for [l mc/levels
+     (for [l (:levels story)
            :let [on? (= l chosen)
                  c (color (if on? :accent :muted))]]
        ^{:key l}
@@ -1627,7 +1634,7 @@
                   :line-height 1.65
                   :color (color :text)
                   :margin 0}}
-      [rich-text (mc/text i level lang)]]]))
+      [rich-text (sim-story/text story i level lang)]]]))
 
 (defn- whole-story
   "The whole story, on the full height of a wide screen: every scene with its title and text, the scene shown
@@ -1679,9 +1686,9 @@
                           :flex "1 1 auto"
                           :min-height 0
                           :padding "0.6rem 1rem 40vh"}}
-            (for [j (range (count mc/scenes))
+            (for [j (range (count scenes))
                   :when (= j (shown-scene state-value j 1))
-                  :let [{:keys [title tutorial?]} (mc/scenes j)
+                  :let [{:keys [title tutorial?]} (scenes j)
                         current? (= i j)]]
               ^{:key j}
               [:section {:id (str "mc-scene-" j)
@@ -1706,7 +1713,7 @@
                             :line-height 1.6
                             :color (color :text)
                             :margin 0}}
-                [rich-text (mc/text j (:level state-value) lang)]]])]]))})))
+                [rich-text (sim-story/text story j (:level state-value) lang)]]])]]))})))
 
 (defn- layout
   "The screen for its width: three columns on a wide screen; on a medium one, two columns, the story with the chart
@@ -1785,17 +1792,17 @@
     (when-let [level (some #{(some-> (js/URLSearchParams. js/window.location.search)
                                      (.get "level")
                                      keyword)}
-                           mc/levels)]
+                           (:levels story))]
       (swap! state assoc :level level))
-    (when (and asked (<= 1 asked (count mc/scenes)))
-      (show! state (dec asked) (first (:draws (mc/scenes (dec asked))))))))
+    (when (and asked (<= 1 asked (count scenes)))
+      (show! state (dec asked) (first (:draws (scenes (dec asked))))))))
 
 (defn montecarlo
   "The demonstrator. At start, the story plays by itself: first the text alone, then the screen appears part by part."
   [lang]
   (let [state (r/atom {:pilot (sim-pilot/start (mc/model))
                        :scene 0
-                       :level mc/default-level
+                       :level (:default-level story)
                        :tutorial? true
                        :phase :start
                        :lang (if (#{"en" :en} lang) :en :fr)
@@ -1870,7 +1877,7 @@
                        {:folded label
                         :on-unfold #(swap! state update-in [:unfolded i] (fnil conj #{}) k)}
                        :else :shown))
-              shown (mc/revealed i)]
+              shown (sim-story/revealed story i)]
           [:div {:on-click-capture #(let [target (.. % -target)]
                                       (when (and menu?
                                                  (or (not (.closest target "#mc-controls"))
@@ -1907,7 +1914,7 @@
              (not (phone? state-value)) [control-bar state tr]
              menu? [:div {:id "mc-controls"}
                     [control-bar state tr]]
-             :else (let [at-end? (and (= i (dec (count mc/scenes))) (>= (n-shown pilot) mc/n-max))]
+             :else (let [at-end? (and (= i (dec (count scenes))) (>= (n-shown pilot) mc/n-max))]
                      [:div {:style {:display "flex"
                                     :align-items "center"
                                     :gap "0.6rem"
@@ -1934,7 +1941,7 @@
                         (tr :scene)
                         " "
                         (inc i)
-                        (str " / " (count mc/scenes))]]
+                        (str " / " (count scenes))]]
                       (if (:playing? state-value)
                         [button :pause tr false #(pause! state) true]
                         [button :play tr at-end? #(play! state) true])]))

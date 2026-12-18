@@ -33,12 +33,14 @@
 (defn- texts
   "The file and text of every paragraph, from the story itself."
   []
-  (-> (p/shell {:out :string}
-               "clojure" "-M"
-               "-e"
-               "(require 'auto-sim.demo.montecarlo) (prn (auto-sim.demo.montecarlo/voice-texts))")
-      :out
-      edn/read-string))
+  (->
+    (p/shell
+     {:out :string}
+     "clojure" "-M"
+     "-e"
+     "(require 'auto-sim.story 'auto-sim.demo.montecarlo-scene) (prn (auto-sim.story/voice-texts auto-sim.demo.montecarlo-scene/story))")
+    :out
+    edn/read-string))
 
 (defn- record!
   [piper voices-dir file text]

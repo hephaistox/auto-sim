@@ -897,7 +897,7 @@ product "auto-sim" {
           AC-042-03 "L'estimation à une date quelconque reste en O(1), mesurée avant et après ; mêmes résultats en clj et en cljs"
         }
       }
-      US-043 "À construire, prévu le 2026-12-21 (#74) — En tant qu'assembleur, je veux une API de récit qui reçoit les scènes
+      US-043 "Réalisé (#74) — En tant qu'assembleur, je veux une API de récit qui reçoit les scènes
               en argument, afin de raconter n'importe quelle simulation sans en réécrire la logique." {
         acceptance-criteria {
           AC-043-01 "Un namespace cljc générique fournit révélé, scène d'un nombre de tirages, texte, texte lu, fichier de voix, textes de la voix et niveaux de lecture, le récit passé en paramètre"

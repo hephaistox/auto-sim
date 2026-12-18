@@ -987,6 +987,26 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
       }
+      // source: src/cljc/auto_sim/story.cljc (#74, US-043) ; les scènes de π sont dans demo/montecarlo_scene.cljc
+      value Recit :: "Un récit raconté sur une simulation, passé par le démonstrateur : auto-sim n'embarque aucune scène [auto-sim.story]" {
+        fields {
+          scenes : list<MapLibre> required :: "Jouées l'une après l'autre : id, titre et texte par langue, :say, :levels, :reveal, :focus, :draws [de à], :tutorial? [:scenes]"
+          langues : list<string> required :: "[:langs]"
+          niveaux : list<string> required :: "Niveaux de lecture, du plus simple à l'expert [:levels]"
+          niveauParDefaut : string required :: "[:default-level]"
+          prononciations : MapLibre optional :: "Mots lus autrement, p. ex. π lu pi [:say-as]"
+        }
+        operations {
+          revele(scene: int) : list<string> :: "[revealed]"
+          sceneDesTirages(tirages: long) : int :: "[scene-of]"
+          texte(scene: int, niveau: string, langue: string) : string :: "[text]"
+          texteLu(scene: int, niveau: string, langue: string) : string :: "[spoken]"
+          fichierDeVoix(niveau: string, langue: string, scene: int) : string :: "[voice-file]"
+          textesDeLaVoix() : MapLibre :: "[voice-texts]"
+          anomalies() : list<MapLibre> :: "En données, sans Malli (#59) [anomalies]"
+        }
+      }
+
       // NOTE: canevas (canvas.cljs et canvas2.cljs, deux versions), sauvegarde en local storage (canvas2), graphiques
       // Chart.js (charts.cljs), fenêtre modale (modal.cljs) et curseur de vitesse (ui/speed.cljc) : présentation pure (infrastructure).
     }

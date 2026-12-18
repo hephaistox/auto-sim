@@ -790,6 +790,16 @@ requirements "Rendu web" scoped-to RenduWeb {
      présenter aucun défaut d'accessibilité WCAG 2.2 A et AA relevé par axe, en mode clair et sombre, à 1366 et 320 px.
      Le titre de la page revient à la page hôte : le démonstrateur n'en affiche pas."
     priority must
+
+  REQ-UI-016 "Récit d'une simulation" : event-driven
+    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/cljc/auto_sim/story.cljc ; demo/montecarlo_scene.cljc ; test: story_test.cljc (récit fictif), montecarlo_scene_test.cljc, montecarlo_voice_test.clj"
+    :: "Raconter n'importe quelle simulation sans réécrire la logique du récit ; auto-sim n'embarque aucune scène"
+    "Quand un démonstrateur passe son récit (scènes, langues, niveaux de lecture, prononciations), auto-sim doit en
+     rendre, pour une scène, les parties révélées jusque-là, la scène d'un nombre de tirages, le texte à un niveau de
+     lecture et dans une langue, le texte lu à voix haute, le fichier de voix et l'ensemble des textes de la voix, et
+     doit rendre en données les anomalies du récit (scène sans identifiant ou en double, titre ou texte manquant dans
+     une langue, tirages invalides ou non contigus, scène de tutoriel qui tire, niveau par défaut inconnu)."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
