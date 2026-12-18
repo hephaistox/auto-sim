@@ -154,6 +154,8 @@
         ;; #a65200 and not the #b35900 of the landing: 5:1 on the soft accent, the 4.5:1 of WCAG AA (4.4 with #b35900)
         :accent "var(--mc-accent, #a65200)"
         :accent-soft "var(--mc-accent-soft, #fff3e0)"
+        ;; Text and icons drawn on the accent: white on the dark orange, dark on the light orange of a dark mode
+        :on-accent "var(--mc-on-accent, #ffffff)"
         :green "var(--mc-green, #2e7d32)"
         :red "var(--mc-red, #c62828)"
         :faded-green "var(--mc-faded-green, #a5d6a7)"
@@ -1260,7 +1262,7 @@
           :width (if primary? 20 16)
           :height (if primary? 20 16)}
     [:path {:d (icons k)
-            :fill (if primary? "#ffffff" (color :text))}]]])
+            :fill (if primary? (color :on-accent) (color :text))}]]])
 
 (defn- phone?
   "Whether the screen is a phone's: narrow, or low as a phone held flat. The controls and the levels of reading are
@@ -1426,7 +1428,7 @@
                         :border-radius "8px"
                         :border (str "1px solid " (color :accent))
                         :background (if voice? (color :accent) (color :card))
-                        :color (if voice? "#ffffff" (color :accent))
+                        :color (if voice? (color :on-accent) (color :accent))
                         :cursor "pointer"}}
        (str (if voice? "🔊" "🔈") (when-not phone? (str " " label)))])))
 
@@ -1897,7 +1899,7 @@
                                    :border-radius "6px"
                                    :border (str "1px solid " (color :accent))
                                    :background (if (= l lang) (color :accent) (color :card))
-                                   :color (if (= l lang) "#ffffff" (color :accent))
+                                   :color (if (= l lang) (color :on-accent) (color :accent))
                                    :cursor (if (= l lang) "default" "pointer")}}
                   (str/upper-case (name l))])]])
            (cond
