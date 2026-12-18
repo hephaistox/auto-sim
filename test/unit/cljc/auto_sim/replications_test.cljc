@@ -1,5 +1,6 @@
 (ns auto-sim.replications-test
   (:require
+   [auto-opti.sample      :as opt-sample]
    [auto-sim              :as-alias sim]
    [auto-sim.alea         :as sim-alea]
    [auto-sim.replications :as sut]
@@ -35,7 +36,7 @@
     (is (= 4 n))
     (is (approx= 2.5 mean))
     (is (approx= 1.2909944487358056 std-dev) "Sample standard deviation")
-    (is (approx= (/ (* sut/z-95 std-dev) 2) ci-half-width) "95% confidence interval")
+    (is (approx= (/ (* opt-sample/z-95 std-dev) 2) ci-half-width) "95% confidence interval")
     (is (approx= (- 2.5 ci-half-width) (first ci))))
   (is (nil? (:ci (sut/aggregate [3]))) "No interval with one value")
   (is (= [1 2 3] (map :n (sut/convergence [5 6 7]))) "One aggregate per value")

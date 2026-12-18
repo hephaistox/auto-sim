@@ -883,12 +883,12 @@ product "auto-sim" {
               écran de simulation sans les refaire." {
         acceptance-criteria {
           AC-041-01 "Barre de pilotage par itération, saisie directe d'itération, réglage de vitesse, sélecteur de date borné (livrés) ; ÉCART : les boutons retour rapide, pause et avance rapide n'ont pas d'action"
-          AC-041-02 "Partiel (#54 : le démonstrateur π s'en sert ; la barre générique control-bar reste à brancher) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (#54)"
+          AC-041-02 "Partiel (#54 : le démonstrateur π s'en sert ; la barre générique control-bar reste à brancher, #70) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (#54)"
           AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul des deux canevas existants est gardé (#18)"
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
       }
-      US-042 "À construire, prévu le 2026-12-19 (auto-opti US-054) — En tant qu'assembleur, je veux qu'auto-opti fournisse l'estimation
+      US-042 "Réalisé (auto-opti#98, auto-opti#99, auto-opti US-054) — En tant qu'assembleur, je veux qu'auto-opti fournisse l'estimation
               d'une moyenne et son intervalle de confiance, afin que ni le moteur ni un démonstrateur ne refassent ce
               calcul." {
         acceptance-criteria {
@@ -897,7 +897,7 @@ product "auto-sim" {
           AC-042-03 "L'estimation à une date quelconque reste en O(1), mesurée avant et après ; mêmes résultats en clj et en cljs"
         }
       }
-      US-043 "À construire, prévu le 2026-12-21 — En tant qu'assembleur, je veux une API de récit qui reçoit les scènes
+      US-043 "À construire, prévu le 2026-12-21 (#74) — En tant qu'assembleur, je veux une API de récit qui reçoit les scènes
               en argument, afin de raconter n'importe quelle simulation sans en réécrire la logique." {
         acceptance-criteria {
           AC-043-01 "Un namespace cljc générique fournit révélé, scène d'un nombre de tirages, texte, texte lu, fichier de voix, textes de la voix et niveaux de lecture, le récit passé en paramètre"
@@ -905,7 +905,7 @@ product "auto-sim" {
           AC-043-03 "Les scènes de π restent dans le démonstrateur, qui les passe à l'API ; bb voice produit les mêmes fichiers"
         }
       }
-      US-044 "À construire, prévu le 2026-12-24 — En tant qu'assembleur, je veux un lecteur web qui raconte un récit sur
+      US-044 "À construire, prévu le 2026-12-24 (#75, #76, #77) — En tant qu'assembleur, je veux un lecteur web qui raconte un récit sur
               une simulation pilotée, afin de ne fournir que mon modèle, mes scènes et mes vues." {
         acceptance-criteria {
           AC-044-01 "Le lecteur porte la lecture d'une scène (regarder, lire, jouer les tirages, pause), la voix enregistrée et la synthèse du navigateur en repli, le minuteur, le rythme, le curseur des scènes, la barre de commande, les niveaux, le récit complet, la mise en page en trois colonnes, le focus, les vues fantômes ou repliées, le localStorage et l'impression"
@@ -914,14 +914,14 @@ product "auto-sim" {
           AC-044-04 "La boucle chaude reste l'avance du pilotage du noyau : le lecteur n'ajoute aucun coût mesurable"
         }
       }
-      US-045 "À construire, prévu le 2026-12-22 — En tant qu'assembleur, je veux une courbe qui trace une estimation, sa
+      US-045 "À construire, prévu le 2026-12-22 (#77) — En tant qu'assembleur, je veux une courbe qui trace une estimation, sa
               bande de confiance et la valeur cible, afin de montrer la convergence de n'importe quel indicateur." {
         acceptance-criteria {
           AC-045-01 "La courbe prend la fonction d'estimation par date, le nombre de points, les bornes en y, la valeur cible facultative et ses libellés"
           AC-045-02 "Elle garde l'échantillonnage à 600 points au plus et reste accessible (rôle image et libellé)"
         }
       }
-      US-047 "À construire, prévu le 2026-12-29 — En tant qu'assembleur, je veux un seul jeu de composants de pilotage,
+      US-047 "À construire, prévu le 2026-12-29 (#70) — En tant qu'assembleur, je veux un seul jeu de composants de pilotage,
               afin de ne pas choisir entre deux barres et deux canevas." {
         acceptance-criteria {
           AC-047-01 "Les anciens composants re-frame (barre de pilotage, canevas, modale, animation, graphiques) et leurs devcards sont remplacés par le lecteur ou retirés"
@@ -966,7 +966,7 @@ product "auto-sim" {
           AC-016-14 "Le démonstrateur est une simulation à événements discrets : à chaque date entière, un événement lance une fléchette, tirée avec la graine enfant de sa date ; un indicateur, variable temporelle d'auto-opti, donne en ligne le nombre de vertes à chaque date, et l'estimation de π et son intervalle de confiance se lisent sur ce seul indicateur, sans réplications (#47)"
         }
       }
-      US-046 "À construire, prévu le 2026-12-27 — En tant qu'assembleur, je veux que le démonstrateur π ne contienne que
+      US-046 "À construire, prévu le 2026-12-27 (après auto-opti#100 et auto-opti#101) — En tant qu'assembleur, je veux que le démonstrateur π ne contienne que
               son modèle, ses scènes, ses vues et ses textes, afin que le démonstrateur suivant coûte peu à monter." {
         acceptance-criteria {
           AC-046-01 "Le namespace du modèle ne contient que le modèle (tirage, événement, indicateur) et les scènes ; le démonstrateur reste à sa place dans auto-sim"

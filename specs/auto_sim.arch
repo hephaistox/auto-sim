@@ -71,6 +71,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides GenerationAleatoire
     provides LoisDeProbabilite
     provides FonctionsMathematiques
+    provides EstimationDUneMoyenne
     provides VariablesTemporelles
     provides MoteurDExecution
     provides GrainesParAdresse
@@ -302,13 +303,19 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       distribution(1: required MapLibre parametres) returns LoiDeProbabilite :: "[auto-opti.proba-dist/distribution]"
       draw(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/draw]"
       resolve(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/resolve]"
-      criticalValue(1: required LoiDeProbabilite loi, 2: required double alpha) returns double :: "Quantile de l'intervalle de confiance [auto-opti.proba-dist/critical-value]"
     }
 
-    // source: src/cljc/auto_sim/ui/time_picker.cljc, replications.cljc, demo/montecarlo.cljc (require auto-opti.maths ; REQ-NFR-008)
+    // source: src/cljc/auto_sim/ui/time_picker.cljc, demo/montecarlo.cljc (require auto-opti.maths ; REQ-NFR-008)
     interface FonctionsMathematiques :: "auto-opti.maths : fonctions numériques portables ; auto-sim n'écrit aucune différence de plateforme (REQ-NFR-008)" {
       safe ceil(1: required double x) returns long :: "[auto-opti.maths/ceil]"
       safe sqrt(1: required double x) returns double :: "[auto-opti.maths/sqrt]"
+    }
+
+    // source: src/cljc/auto_sim/replications.cljc, demo/montecarlo.cljc (require auto-opti.sample ; auto-opti#98, US-042)
+    interface EstimationDUneMoyenne :: "auto-opti.sample : moyenne et intervalle de confiance à 95 %, en ligne ou à partir de comptes ; auto-sim n'en refait aucun calcul (US-042)" {
+      safe convergence(1: required list<double> valeurs) returns list<MapLibre> :: "Agrégat après chaque valeur : nombre, moyenne, écart-type d'échantillon, demi-largeur et bornes de l'intervalle [auto-opti.sample/convergence]"
+      safe aggregate(1: required list<double> valeurs) returns MapLibre :: "[auto-opti.sample/aggregate]"
+      safe proportion(1: required long succes, 2: required long essais, 3: required double echelle) returns MapLibre :: "Moyenne et intervalle à partir des seuls comptes, en temps constant [auto-opti.sample/proportion]"
     }
 
     // source: engine/discrete_event.cljc, entity.cljc (try-all), event_ordering.cljc, rc/resource/consumption.cljc (idx-of) ; REQ-NFR-008
@@ -510,6 +517,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides LancerDesReplications
         requires MoteurDExecution
         requires GrainesParAdresse
+        requires EstimationDUneMoyenne
       }
 
       // source: #14, auto_sim.sysreq REQ-STAT-001 — aucun code
@@ -563,6 +571,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation
         requires GraphiquesDeSimulation
+        requires EstimationDUneMoyenne
       }
     }
 
@@ -633,6 +642,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: #39, auto_sim.sysreq REQ-CTL-004, REQ-ALE-001 — à construire
     connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti:REQ-EXE-002)"
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "par la façade auto-sim.alea (replication-seed, #40)"
+    connect Replications.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "convergence, aggregate (auto-opti#98)"
+    connect DemonstrateurMonteCarlo.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "proportion (auto-opti#98)"
     // source: #14 — à construire
     connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync :: "à construire (#14)"
 
