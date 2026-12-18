@@ -17,8 +17,8 @@
 
   The voice is recorded by `bb voice` and served with the demonstrator; the voice of the browser stands in for a
   missing file. It is on by default; when the browser refuses to play a sound before the visitor has touched the page
-  (autoplay policy), the story goes on at the pace of reading and the voice comes back at the next scene after a touch,
-  or at once with its button.
+  (autoplay policy), the story goes on at the pace of reading and the voice starts at the first touch of the visitor
+  (a click, a tap or a key anywhere on the page).
 
   The simulation is piloted by the pure functions of `auto-sim.engine.pilot`; only the timer of the automatic mode
   lives here. Everything is drawn in SVG, styles are inline (CSP compatible); colors are CSS variables `--mc-*`, with
@@ -1389,9 +1389,18 @@
                     (= :fr (:lang state-value)) (str/replace "." ",")))])]]
         (when-not phone? tutorials)])]))
 
+(defn- unblock-voice!
+  "After a touch of the visitor, plays the voice the browser refused (autoplay policy): at once when the scene is being
+  read, else at the next one."
+  [state]
+  (let [{:keys [voice-blocked? playing? phase]} @state]
+    (when voice-blocked?
+      (swap! state assoc :voice-blocked? false)
+      (when (and playing? (= :read phase)) (read! state)))))
+
 (defn- voice-button
-  "Turns the voice on or off. A voice the browser refused to play (autoplay policy) shows off: the button, a touch of
-  the visitor, plays it at once when the scene is being read."
+  "Turns the voice on or off. A voice the browser refused to play (autoplay policy) shows off: the button, as any touch
+  of the visitor, plays it."
   [state tr]
   (let [{:keys [voice-blocked?]
          :as state-value}
@@ -1400,11 +1409,11 @@
         label (tr (if voice? :voice-on :voice-off))
         phone? (phone? state-value)]
     (when (exists? js/Audio)
-      [:button {:on-click #(let [{:keys [voice-blocked? playing? phase]} @state]
+      ;; Read when clicked, not when drawn: the state may have changed since
+      [:button {:data-mc-voice true
+                :on-click #(let [{:keys [voice? voice-blocked?]} @state]
                              (cond
-                               voice-blocked? (do (swap! state assoc :voice-blocked? false)
-                                                  (when (and playing? (= :read phase))
-                                                    (read! state)))
+                               voice-blocked? (unblock-voice! state)
                                voice? (do (swap! state assoc :voice? false) (silence!))
                                :else (swap! state assoc :voice? true)))
                 :aria-pressed (boolean voice?)
@@ -1799,28 +1808,38 @@
                    (fn [] (react-dom/flushSync #(do (swap! state assoc :print? print?) (r/flush)))))
         on-before-print (printing true)
         on-after-print (printing false)
-        on-scroll #(reset! user-scrolled-at (js/Date.now))]
+        on-scroll #(reset! user-scrolled-at (js/Date.now))
+        ;; The first touch of the visitor lets the browser play a sound: the voice it refused starts then. The voice
+        ;; button handles its own clicks.
+        on-gesture (fn [e]
+                     (let [t (.-target e)]
+                       (when-not (and (instance? js/Element t) (.closest t "[data-mc-voice]"))
+                         (unblock-voice! state))))
+        gesture-events ["pointerup" "keydown"]]
     (r/create-class
      {:display-name "montecarlo"
-      :component-did-mount (fn []
-                             (js/window.addEventListener "resize" on-resize)
-                             (js/window.addEventListener "beforeprint" on-before-print)
-                             (js/window.addEventListener "afterprint" on-after-print)
-                             (js/window.addEventListener "wheel" on-scroll)
-                             (js/window.addEventListener "touchmove" on-scroll)
-                             (restore! state)
-                             (add-watch state
-                                        ::save
-                                        (fn [_ _ old new]
-                                          (when (not= (saved old) (saved new)) (save! new))))
-                             (save! @state)
-                             (play! state))
+      :component-did-mount
+      (fn []
+        (js/window.addEventListener "resize" on-resize)
+        (js/window.addEventListener "beforeprint" on-before-print)
+        (js/window.addEventListener "afterprint" on-after-print)
+        (js/window.addEventListener "wheel" on-scroll)
+        (js/window.addEventListener "touchmove" on-scroll)
+        (doseq [e gesture-events] (js/window.addEventListener e on-gesture true))
+        (restore! state)
+        (add-watch state
+                   ::save
+                   (fn [_ _ old new] (when (not= (saved old) (saved new)) (save! new))))
+        (save! @state)
+        (play! state))
       :component-will-unmount (fn []
                                 (js/window.removeEventListener "resize" on-resize)
                                 (js/window.removeEventListener "beforeprint" on-before-print)
                                 (js/window.removeEventListener "afterprint" on-after-print)
                                 (js/window.removeEventListener "wheel" on-scroll)
                                 (js/window.removeEventListener "touchmove" on-scroll)
+                                (doseq [e gesture-events]
+                                  (js/window.removeEventListener e on-gesture true))
                                 (remove-watch state ::save)
                                 (stop-timer! state))
       :reagent-render

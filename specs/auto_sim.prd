@@ -888,7 +888,7 @@ product "auto-sim" {
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
       }
-      US-042 "À construire, prévu le 2026-12-19 — En tant qu'assembleur, je veux qu'auto-opti fournisse l'estimation
+      US-042 "À construire, prévu le 2026-12-19 (auto-opti US-054) — En tant qu'assembleur, je veux qu'auto-opti fournisse l'estimation
               d'une moyenne et son intervalle de confiance, afin que ni le moteur ni un démonstrateur ne refassent ce
               calcul." {
         acceptance-criteria {
@@ -959,7 +959,7 @@ product "auto-sim" {
           AC-016-07 "Le récit est une suite de scènes ; chacune met le focus sur les vues dont elle parle (entourées, les autres estompées) et joue ses tirages à sa propre vitesse, très lente au début, tant que l'utilisateur n'en choisit pas une"
           AC-016-08 "Le nombre de points verts et rouges est affiché avec le calcul 4 × verts / tirages qui donne l'estimation ; le tableau des dix derniers tirages donne pour chacun ses coordonnées, sa distance au centre, les verts et rouges cumulés et l'estimation"
           AC-016-09 "Jouée automatiquement, une scène laisse le temps de lire son texte avant ses tirages ; au tout début seul le texte est affiché, puis le carré, le cercle, les points, le tableau, le compteur, le graphique et l'intervalle de confiance apparaissent à la scène qui les présente"
-          AC-016-10 "Par défaut, une voix enregistrée lit chaque scène, sans serveur ni coût pour le visiteur, et les tirages attendent la fin de la lecture ; un bouton la coupe. Quand le navigateur refuse le son avant que le visiteur ait touché la page, le récit avance au temps de lecture et la voix revient à la scène suivante, ou tout de suite par son bouton"
+          AC-016-10 "Par défaut, une voix enregistrée lit chaque scène, sans serveur ni coût pour le visiteur, et les tirages attendent la fin de la lecture ; un bouton la coupe. Quand le navigateur refuse le son avant que le visiteur ait touché la page, le récit avance au temps de lecture et la voix démarre au premier geste du visiteur (clic, toucher ou touche du clavier)"
           AC-016-11 "Le curseur parcourt les scènes, chacune sur la même longueur : le début, texte seul compris, est aussi accessible que la fin"
           AC-016-12 "Rien ne bouge quand une vue apparaît ou qu'un nombre change : chaque vue a sa place dès le départ, les nombres des cases de largeur fixe ; sur un écran moyen le récit est à côté des vues, sur un écran étroit au-dessus d'elles"
           AC-016-13 "Seule la version qui calcule avec auto-opti (aléa, moteur et pilotage d'auto-sim) est livrée ; une version écrite sans auto-sim ni auto-opti reste en test, comme référence : mêmes estimations et mêmes intervalles (#47)"
