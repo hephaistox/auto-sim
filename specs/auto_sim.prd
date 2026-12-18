@@ -888,6 +888,46 @@ product "auto-sim" {
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
       }
+      US-042 "À construire, prévu le 2026-12-19 — En tant qu'assembleur, je veux qu'auto-opti fournisse l'estimation
+              d'une moyenne et son intervalle de confiance, afin que ni le moteur ni un démonstrateur ne refassent ce
+              calcul." {
+        acceptance-criteria {
+          AC-042-01 "auto-opti fournit le quantile à 95 %, l'agrégat en ligne de Welford (convergence, agrégat) et l'estimation d'une proportion à partir des seuls comptes k et n, avec un facteur d'échelle"
+          AC-042-02 "auto-sim.replications et l'estimation du démonstrateur π s'appuient dessus ; il ne reste aucun z-95 dans auto-sim"
+          AC-042-03 "L'estimation à une date quelconque reste en O(1), mesurée avant et après ; mêmes résultats en clj et en cljs"
+        }
+      }
+      US-043 "À construire, prévu le 2026-12-21 — En tant qu'assembleur, je veux une API de récit qui reçoit les scènes
+              en argument, afin de raconter n'importe quelle simulation sans en réécrire la logique." {
+        acceptance-criteria {
+          AC-043-01 "Un namespace cljc générique fournit révélé, scène d'un nombre de tirages, texte, texte lu, fichier de voix, textes de la voix et niveaux de lecture, le récit passé en paramètre"
+          AC-043-02 "Il ne contient aucune scène : le moteur n'embarque pas celles d'un démonstrateur ; ses tests utilisent un petit récit fictif"
+          AC-043-03 "Les scènes de π restent dans le démonstrateur, qui les passe à l'API ; bb voice produit les mêmes fichiers"
+        }
+      }
+      US-044 "À construire, prévu le 2026-12-24 — En tant qu'assembleur, je veux un lecteur web qui raconte un récit sur
+              une simulation pilotée, afin de ne fournir que mon modèle, mes scènes et mes vues." {
+        acceptance-criteria {
+          AC-044-01 "Le lecteur porte la lecture d'une scène (regarder, lire, jouer les tirages, pause), la voix enregistrée et la synthèse du navigateur en repli, le minuteur, le rythme, le curseur des scènes, la barre de commande, les niveaux, le récit complet, la mise en page en trois colonnes, le focus, les vues fantômes ou repliées, le localStorage et l'impression"
+          AC-044-02 "Il reçoit une configuration : modèle, nombre de tirages, scènes, vues (id, titre, rendu), correspondance des parties révélées aux vues, dictionnaire, dossier de la voix, élément cible, clé de stockage"
+          AC-044-03 "Il ne connaît ni π ni aucune scène ; ses couleurs sont des variables CSS neutres, avec la palette actuelle par défaut"
+          AC-044-04 "La boucle chaude reste l'avance du pilotage du noyau : le lecteur n'ajoute aucun coût mesurable"
+        }
+      }
+      US-045 "À construire, prévu le 2026-12-22 — En tant qu'assembleur, je veux une courbe qui trace une estimation, sa
+              bande de confiance et la valeur cible, afin de montrer la convergence de n'importe quel indicateur." {
+        acceptance-criteria {
+          AC-045-01 "La courbe prend la fonction d'estimation par date, le nombre de points, les bornes en y, la valeur cible facultative et ses libellés"
+          AC-045-02 "Elle garde l'échantillonnage à 600 points au plus et reste accessible (rôle image et libellé)"
+        }
+      }
+      US-047 "À construire, prévu le 2026-12-29 — En tant qu'assembleur, je veux un seul jeu de composants de pilotage,
+              afin de ne pas choisir entre deux barres et deux canevas." {
+        acceptance-criteria {
+          AC-047-01 "Les anciens composants re-frame (barre de pilotage, canevas, modale, animation, graphiques) et leurs devcards sont remplacés par le lecteur ou retirés"
+          AC-047-02 "Les spécifications sont à jour : FEAT-010, US-041, FEAT-014 et l'architecture"
+        }
+      }
     }
   }
 
@@ -904,7 +944,7 @@ product "auto-sim" {
     advances "Démonstrateur Monte-Carlo montrable"
     non-goals {
       "Intégrer le démonstrateur dans une page de la landing : plus tard, hors phase 1 (#47)"
-      "Écrire des composants partagés entre démonstrateurs dès la v1 : un seul composant d'abord, découpé quand un second démonstrateur en aura besoin (#47)"
+      "Écrire des composants partagés avant que le démonstrateur π marche : il est livré d'abord en un seul composant (#47), puis découpé en lecteur générique avant le démonstrateur network design (US-042 à US-047)"
     }
     stories {
       US-016 "Réalisé (#47 ; publication du webjar sur GitHub Packages à faire) — En tant qu'assembleur, je veux le démonstrateur Monte-Carlo lancé par une commande
@@ -919,11 +959,19 @@ product "auto-sim" {
           AC-016-07 "Le récit est une suite de scènes ; chacune met le focus sur les vues dont elle parle (entourées, les autres estompées) et joue ses tirages à sa propre vitesse, très lente au début, tant que l'utilisateur n'en choisit pas une"
           AC-016-08 "Le nombre de points verts et rouges est affiché avec le calcul 4 × verts / tirages qui donne l'estimation ; le tableau des dix derniers tirages donne pour chacun ses coordonnées, sa distance au centre, les verts et rouges cumulés et l'estimation"
           AC-016-09 "Jouée automatiquement, une scène laisse le temps de lire son texte avant ses tirages ; au tout début seul le texte est affiché, puis le carré, le cercle, les points, le tableau, le compteur, le graphique et l'intervalle de confiance apparaissent à la scène qui les présente"
-          AC-016-10 "Sur demande, une voix enregistrée lit chaque scène, sans serveur ni coût pour le visiteur, et les tirages attendent la fin de la lecture"
+          AC-016-10 "Par défaut, une voix enregistrée lit chaque scène, sans serveur ni coût pour le visiteur, et les tirages attendent la fin de la lecture ; un bouton la coupe. Quand le navigateur refuse le son avant que le visiteur ait touché la page, le récit avance au temps de lecture et la voix revient à la scène suivante, ou tout de suite par son bouton"
           AC-016-11 "Le curseur parcourt les scènes, chacune sur la même longueur : le début, texte seul compris, est aussi accessible que la fin"
           AC-016-12 "Rien ne bouge quand une vue apparaît ou qu'un nombre change : chaque vue a sa place dès le départ, les nombres des cases de largeur fixe ; sur un écran moyen le récit est à côté des vues, sur un écran étroit au-dessus d'elles"
           AC-016-13 "Seule la version qui calcule avec auto-opti (aléa, moteur et pilotage d'auto-sim) est livrée ; une version écrite sans auto-sim ni auto-opti reste en test, comme référence : mêmes estimations et mêmes intervalles (#47)"
           AC-016-14 "Le démonstrateur est une simulation à événements discrets : à chaque date entière, un événement lance une fléchette, tirée avec la graine enfant de sa date ; un indicateur, variable temporelle d'auto-opti, donne en ligne le nombre de vertes à chaque date, et l'estimation de π et son intervalle de confiance se lisent sur ce seul indicateur, sans réplications (#47)"
+        }
+      }
+      US-046 "À construire, prévu le 2026-12-27 — En tant qu'assembleur, je veux que le démonstrateur π ne contienne que
+              son modèle, ses scènes, ses vues et ses textes, afin que le démonstrateur suivant coûte peu à monter." {
+        acceptance-criteria {
+          AC-046-01 "Le namespace du modèle ne contient que le modèle (tirage, événement, indicateur) et les scènes ; le démonstrateur reste à sa place dans auto-sim"
+          AC-046-02 "L'écran ne contient que la configuration du lecteur, le dessin, le compteur, le tableau des derniers tirages et les textes propres à π : environ 700 lignes au lieu de 1 970"
+          AC-046-03 "Rien ne change pour le visiteur : tests du démonstrateur, version de référence écrite sans librairie et contrôle CSP en CI passent ; le webjar garde son nom et son chemin public/demos/montecarlo"
         }
       }
     }
@@ -1308,7 +1356,7 @@ product "auto-sim" {
     theme "Pilotage pur, réplications déléguées à auto-opti et démonstrateur π lancé en local"
     status planned
     depends-on "R0 — Nouveau moteur sur main"
-    includes { "FEAT-004" "FEAT-009" "FEAT-014" }
+    includes { "FEAT-004" "FEAT-009" "FEAT-010" "FEAT-014" }
     entry-criteria {
       "Spécifications relues par le mainteneur (#27)"
     }
@@ -1318,6 +1366,7 @@ product "auto-sim" {
       "L'écran ne porte aucune logique de pas ni de critère d'arrêt : il appelle la couche de pilotage du noyau"
       "À même graine, le démonstrateur rend la même suite de tirages en clj et en cljs"
       "Arrêt par date, erreurs d'un événement qui s'arrête, critères d'arrêt temporaires et départage par séquence corrigés, nécessaires au pilotage (#63)"
+      "Le démonstrateur π est découpé au 2026-12-29 : statistiques dans auto-opti, récit et lecteur web génériques dans auto-sim, le démonstrateur réduit à son modèle, ses scènes et ses vues (US-042 à US-047)"
     }
   }
 
