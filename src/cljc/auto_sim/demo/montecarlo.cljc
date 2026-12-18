@@ -17,6 +17,7 @@
   auto-opti, is its reference, test and documentation: `test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc`."
   (:require
    [auto-opti.maths                :as opt-maths]
+   [auto-opti.sample               :as opt-sample]
    [auto-opti.tb-var               :as opt-tb-var]
    [auto-sim                       :as-alias sim]
    [auto-sim.alea                  :as sim-alea]
@@ -98,26 +99,12 @@
     {:green green
      :red (- n green)}))
 
-(def ^:private z-95
-  "Quantile of the standard normal law for a 95% confidence interval, given by auto-opti."
-  (sim-alea/critical-value {:auto-opti/dstb-name :normal
-                            :auto-opti/location 0
-                            :auto-opti/scale 1}
-                           0.05))
-
 (defn estimate
   "The estimation of π after `n` darts, `green` of them in the circle, read from the indicator: the mean of 4 for a dart
-  in the circle and 0 outside, with its 95% confidence interval (none for a single dart), computed from the counts
-  alone, online."
+  in the circle and 0 outside, with its 95% confidence interval (none for a single dart), computed by auto-opti from
+  the counts alone, in constant time (`auto-opti.sample/proportion`, auto-opti#98)."
   [green n]
-  (let [mean (/ (* 4.0 green) n)
-        half-width (when (> n 1)
-                     (let [variance (/ (+ (* green (- 4.0 mean) (- 4.0 mean))
-                                          (* (- n green) mean mean))
-                                       (dec n))]
-                       (/ (* z-95 (opt-maths/sqrt variance)) (opt-maths/sqrt n))))]
-    {:mean mean
-     :ci (when half-width [(- mean half-width) (+ mean half-width)])}))
+  (opt-sample/proportion green n 4))
 
 ;; ********************************************************************************
 ;; Story

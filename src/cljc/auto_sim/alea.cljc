@@ -29,12 +29,6 @@
 
 (defn draw "A value drawn from `distribution`." [distribution] (opt-dstb/draw distribution))
 
-(defn critical-value
-  "The critical value of the distribution of `params` at risk `alpha`, two-tailed: the quantile `1 - alpha/2`, 1,96 for
-  the standard normal law at 5 %. It draws nothing: the generator of the distribution is the default one."
-  [params alpha]
-  (opt-dstb/critical-value (distribution params (prng opt-seed/default)) alpha))
-
 (defn resolve
   "`value` as is when it is a number, else a value drawn from it, a distribution."
   [value]

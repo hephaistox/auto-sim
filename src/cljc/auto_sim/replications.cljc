@@ -15,9 +15,9 @@
 
   Specification: `specs/auto_sim.sysreq` REQ-CTL-004, REQ-CTL-005."
   (:require
-   [auto-opti.maths :as opt-maths]
-   [auto-sim        :as-alias sim]
-   [auto-sim.alea   :as sim-alea]))
+   [auto-opti.sample :as opt-sample]
+   [auto-sim         :as-alias sim]
+   [auto-sim.alea    :as sim-alea]))
 
 (defn replication
   "The result of the replication number `n` (from 0) of `seed`."
@@ -46,41 +46,14 @@
 ;; Aggregation
 ;; ********************************************************************************
 
-(def z-95
-  "Quantile of the standard normal law for a 95% confidence interval, given by auto-opti."
-  (sim-alea/critical-value {:auto-opti/dstb-name :normal
-                            :auto-opti/location 0
-                            :auto-opti/scale 1}
-                           0.05))
-
-(defn- add-value
-  "Welford's update of the running aggregate `agg` with `x`."
-  [{:keys [n mean m2]
-    :or {n 0
-         mean 0.0
-         m2 0.0}}
-   x]
-  (let [n (inc n)
-        delta (- x mean)
-        mean (+ mean (/ delta n))
-        m2 (+ m2 (* delta (- x mean)))
-        variance (if (> n 1) (/ m2 (dec n)) 0.0)
-        std-dev (opt-maths/sqrt variance)
-        half-width (if (> n 1) (/ (* z-95 std-dev) (opt-maths/sqrt n)) nil)]
-    {:n n
-     :mean mean
-     :m2 m2
-     :std-dev std-dev
-     :ci-half-width half-width
-     :ci (when half-width [(- mean half-width) (+ mean half-width)])}))
-
 (defn convergence
-  "The aggregates after each of the `values`: number, mean, standard deviation, half width and bounds of the 95%
-  confidence interval (normal approximation; nil for a single value)."
+  "The aggregates of the `values`, results of the replications, after each one: number, mean, sample standard
+  deviation, half width and bounds of the 95% confidence interval (normal approximation; nil for a single value).
+  Computed by auto-opti (`auto-opti.sample/convergence`, auto-opti#98)."
   [values]
-  (mapv #(dissoc % :m2) (rest (reductions add-value {} values))))
+  (opt-sample/convergence values))
 
 (defn aggregate
   "The aggregate of `values`, see [[convergence]]."
   [values]
-  (peek (convergence values)))
+  (opt-sample/aggregate values))
