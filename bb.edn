@@ -1,4 +1,4 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "569e4740b99b6fca73df3198d4c9e6b69a9dd772"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "9904a50890423506856008643cae0c3e2e52ee5d"}}
  :paths []
  :tasks
  {:requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
@@ -111,7 +111,6 @@
    "Release bundle of the Monte-Carlo demonstrator in target/demo-montecarlo/public/demos/montecarlo/js"
    :requires [[babashka.fs :as fs]]
    :task (do (fs/delete-tree "target/demo-montecarlo")
-             ;; A stale release cache left a broken react-dom in the bundle (2026-12-17): always start from scratch.
              (fs/delete-tree ".shadow-cljs/builds/montecarlo/release")
              (shell "npx" "shadow-cljs"
                     "release" "montecarlo"
@@ -129,9 +128,8 @@
    :requires [[voice]]
    :task (voice/-main)}
   webjar
-  {:doc
+  {:depends [montecarlo-release]
+   :doc
    "Webjar com.github.hephaistox/demo-montecarlo in target/ (release bundle under public/demos/montecarlo); `bb webjar <version>`"
-   :depends [montecarlo-release]
-   ;; `bb webjar 0.1.0`: the version as given, quoted for the -T call
    :task (shell "clojure -T:webjar jar :version"
                 (pr-str (or (first *command-line-args*) "0.0.1-SNAPSHOT")))}}}
