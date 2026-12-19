@@ -185,8 +185,8 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
   REQ-SIM-021 "Arrêt quand l'état contient une valeur" : event-driven
     depends-on REQ-SIM-007
     source "AC-003-01 ; #42 ; engine/stopping_criteria.cljc:stop-state-contains, stop-state-contains-sd ; test: stopping_criteria_test.cljc:stop-state-contains-sd-test"
-    "Quand l'état courant contient une valeur non nulle sous le chemin demandé, auto-sim doit arrêter l'exécution par
-     un document state-contains qui porte cette valeur et l'état."
+    "Quand l'état courant contient une valeur autre que nil ou false sous le chemin demandé, auto-sim doit
+     arrêter l'exécution par un document state-contains qui porte cette valeur et l'état."
     // NOTE : l'identifiant de ce document est qualifié par le namespace stopping-criteria, pas par auto-sim comme
     // les autres (engine/stopping_criteria.cljc:stop-state-contains-sd).
     priority should

@@ -51,6 +51,7 @@
                   :context nil}))
 
 (defn stop-state-contains-sd
+  "Stops when the state contains a value at `state-path`; `nil` and `false` do not stop."
   [state-path]
   (fn [snapshot]
     (let [snapshot-state (get snapshot ::sim-engine/state {})]
@@ -82,6 +83,7 @@
       (add-to-stopping-definition (stop-iteration-sd iteration))))
 
 (defn stop-state-contains
+  "Stops when the state contains a value at `state-path`; `nil` and `false` do not stop."
   [model state-path]
   (-> model
       (add-to-stopping-definition (stop-state-contains-sd state-path))))
