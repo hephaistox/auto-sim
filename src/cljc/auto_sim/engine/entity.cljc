@@ -30,21 +30,22 @@
 
   Returns `state` updated."
   [state bucket entity-name entity-id entity-data]
-  (-> state
-      (update-in [::sim/entity entity-id]
-                 (fn [entity]
-                   (if (some? (::sim/created entity))
-                     (clojure.core/update entity
-                                          ::sim/errors
-                                          (fnil conj [])
-                                          #::sim{:why ::sim/already-created
-                                                 :entity-id entity-id
-                                                 :entity-name entity-name
-                                                 :entity-state entity-data
-                                                 :bucket bucket})
-                     #::sim{:created bucket
-                            :living bucket
-                            :entity-state entity-data})))))
+  (->
+    state
+    (update-in
+     [::sim/entity entity-id]
+     (fn [entity]
+       (if (some? (::sim/created entity))
+         (clojure.core/update entity
+                              ::sim/errors
+                              (fnil conj [])
+                              #::sim{:why ::sim/already-created
+                                     :entity-id entity-id
+                                     :entity-name entity-name
+                                     :entity-state entity-data
+                                     :bucket bucket})
+         ;; The errors already documented, e.g. a failing update before the creation, are kept
+         (assoc entity ::sim/created bucket ::sim/living bucket ::sim/entity-state entity-data))))))
 
 (defn assign-event
   "Assign `entity-id` to `event`.
@@ -337,10 +338,15 @@
 ;; ********************************************************************************
 
 (defn evt-sink
-  "Dispose the `entity` in the `event`.
+  "Dispose the `entity` in the `event`, its data are removed, see [[evt-sink-with-history]] to keep them.
 
   Returns an updated `event-return`."
-  ([event-return event bucket] (evt-sink event-return event bucket false))
-  ([event-return event bucket dissoc-state?]
-   (-> event-return
-       (clojure.core/update ::sim/state dispose* bucket event dissoc-state?))))
+  [event-return event bucket]
+  (clojure.core/update event-return ::sim/state dispose event bucket))
+
+(defn evt-sink-with-history
+  "Dispose the `entity` in the `event`, its data are kept.
+
+  Returns an updated `event-return`."
+  [event-return event bucket]
+  (clojure.core/update event-return ::sim/state dispose-with-history event bucket))

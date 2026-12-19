@@ -41,7 +41,7 @@ conventions:
     OrdonnerLesEvenements: "auto-sim.engine.event-ordering : fields, types, hashes (comparateurs), sorter (composition, tri complet)"
     DefinirLArret: "auto-sim.engine.stopping-criteria : stop-bucket, stop-iteration, stop-now, stop-state-contains (ajoutent une fonction à ::stopping-definition), eval"
     EnroberLesExecutions: "auto-sim.engine.middleware : wrap-tap-request, wrap-tap-response, wrap-rendering, wrap — signature (f current-event state future-events), plus alignée sur le moteur ni branchée"
-    FaireVivreLesEntites: "auto-sim.engine.entity : create, update, state, dispose, dispose-with-history, lifecycle-status, is-created?, is-living?, is-disposed?, errors, entity-errors, schedule, schedule-new-entity, schedule-events, schedule-entity-every, create-entities-evt, evt-sink"
+    FaireVivreLesEntites: "auto-sim.engine.entity : create, update, state, dispose, dispose-with-history, lifecycle-status, is-created?, is-living?, is-disposed?, errors, entity-errors, schedule, schedule-new-entity, schedule-events, schedule-entity-every, create-entities-evt, evt-sink, evt-sink-with-history"
     PartagerLesRessources: "auto-sim.engine.rc : define-resource, seize, dispose, update-capacity, nb-consumed-resources, nb-available-resources, schedule-now ; politiques passées en argument : unqueueing-policy/{fifo, lifo}, preemption-policy/no-preemption"
     FaireSuivreUneGamme: "auto-sim.production.route (séquence dans l'entité), auto-sim.production.machine"
     TirerLesGammes: "auto-sim.production.routings : machines, start, pick-route-id, draw"
