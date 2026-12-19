@@ -417,4 +417,28 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                                       :old-entity nil
                                                       :why
                                                       ::sim/disposing-a-not-created-entity}]}}}}
-         (sut/evt-sink {} {::sim/entity-id :uuid-1} 2))))
+         (sut/evt-sink {} {::sim/entity-id :uuid-1} 2)))
+  (let [event {::sim/entity-id :uuid-1}
+        event-return {::sim/state (sut/create {} 1 :product :uuid-1 {:a :b})}]
+    (is (= #::sim{:created 1
+                  :living 1
+                  :disposed 2}
+           (get-in (sut/evt-sink event-return event 2) [::sim/state ::sim/entity :uuid-1]))
+        "The data of the entity are removed")
+    (is (= #::sim{:created 1
+                  :living 1
+                  :disposed 2
+                  :entity-state {:a :b}}
+           (get-in (sut/evt-sink-with-history event-return event 2)
+                   [::sim/state ::sim/entity :uuid-1]))
+        "The data of the entity are kept with the history")))
+
+(deftest create-after-a-failed-update-test
+  (is (= [::sim/exception-during-update]
+         (let [event {::sim/entity-id :uuid-1}]
+           (-> {}
+               (sut/update event 1 (fn [_] (throw (ex-info "Failing update" {}))))
+               (sut/create 2 :product :uuid-1 {:a :b})
+               (sut/entity-errors event)
+               (->> (mapv ::sim/why)))))
+      "The errors documented before the creation are kept"))
