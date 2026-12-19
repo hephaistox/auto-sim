@@ -11,9 +11,9 @@
    [auto-sim                :as-alias sim-engine]))
 
 (defn- position
-  "Position of `x` in `coll`, -1 when absent."
+  "Position of `x` in `coll`, after the last one when absent."
   [coll x]
-  (or (core-sequence/idx-of coll x) -1))
+  (or (core-sequence/idx-of coll x) (count coll)))
 
 (defn start
   "The `resource` consumes `quantity` items, store these informations in the `:auto-sim/consumption` attribute of the resource.
@@ -64,11 +64,12 @@
 (defn compare-by-order
   "Returns a comparator that implement java.util.Comparator.
 
-  First element in the order will be sorted first in a collection sorted with this comparator"
+  First element in the order will be sorted first in a collection sorted with this comparator, the ones absent of the
+  order come after, then `nil`"
   [order]
   (fn [a b]
     (cond
-      (nil? a) 666
+      (nil? a) (if (nil? b) 0 666)
       (nil? b) -666
       (not= a b) (- (position order a) (position order b))
       :else 0)))
