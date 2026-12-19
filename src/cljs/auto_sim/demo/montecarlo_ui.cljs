@@ -1024,19 +1024,22 @@
              " = " (fmt lang mean 4)))]]))
 
 (defn- last-draws
-  "The 10 last draws, newest first, hover linked with the drawing; a row hovered tells its draw in words."
+  "The 10 last draws, newest first, hover linked with the drawing; a row hovered tells its draw in words.
+
+  On a 320 px phone, the gaps between columns and the totals shrink, so that numbers of 6 digits stay in the frame."
   [state lang tr points greens rows]
   (let [n (count points)
         {:keys [hover row-top level]} @state
+        padding "0.35em clamp(1px, calc(2cqi - 4px), 0.3em)"
         th {:text-align "right"
-            :padding "0.35em 0.3em"
+            :padding padding
             :white-space "nowrap"
             :font-weight 600
             :font-size "0.85em"
             :color (color :muted)
             :border-bottom (str "2px solid " (color :line))}
         td {:text-align "right"
-            :padding "0.35em 0.3em"
+            :padding padding
             :white-space "nowrap"
             :font-variant-numeric "tabular-nums"}]
     [:div {:style {:position "relative"
@@ -1101,7 +1104,7 @@
                                     :red 0})
              total (assoc td
                           :font-weight 800
-                          :font-size "1.15em"
+                          :font-size "clamp(1em, 3.6cqi, 1.15em)"
                           :border-top (str "2px solid " (color :text)))]
          [:tr
           [:td {:style total}
