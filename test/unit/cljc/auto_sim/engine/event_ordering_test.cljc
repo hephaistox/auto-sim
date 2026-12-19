@@ -10,7 +10,8 @@
   (is (pos? ((sut/fields :foo) {:foo 1} {:foo 0})) "second is lower")
   (is (zero? ((sut/fields :foo) {:foo 2} {:foo 2})) "equality")
   (is (pos? ((sut/fields :foo) {} {:foo 2})) "first not defined is considered like infinity")
-  (is (neg? ((sut/fields :foo) {:foo 1} {})) "second not defined is considered like infinity"))
+  (is (neg? ((sut/fields :foo) {:foo 1} {})) "second not defined is considered like infinity")
+  (is (zero? ((sut/fields :foo) {} {})) "both not defined are equal"))
 
 (deftest types-test
   (is (neg? ((sut/types [:a :b]) {::sim/type :a} {::sim/type :b})) "first is lower")
@@ -19,7 +20,14 @@
   (is (pos? ((sut/types [:a :b :c]) {} {::sim/type :b}))
       "first not defined is considered like infinity")
   (is (neg? ((sut/types [:a :b :c]) {::sim/type :a} {}))
-      "second not defined is considered like infinity"))
+      "second not defined is considered like infinity")
+  (is (zero? ((sut/types [:a]) {} {})) "both not defined are equal")
+  (is (pos? ((sut/types [:a :b]) {::sim/type :unlisted} {::sim/type :b}))
+      "a type absent of the priorities comes after the listed ones")
+  (is (neg? ((sut/types [:a :b]) {::sim/type :unlisted} {}))
+      "a type absent of the priorities comes before a missing type")
+  (is (zero? ((sut/types [:a]) {::sim/type :unlisted} {::sim/type :unlisted-2}))
+      "two types absent of the priorities are equal"))
 
 (deftest sequences-test
   (is (= [#::sim{:type :a

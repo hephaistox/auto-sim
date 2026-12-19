@@ -55,7 +55,10 @@
 (deftest compare-by-order-test
   (is (neg? ((sut/compare-by-order [:a :b]) :a :b)) "a is before b -> negative value")
   (is (pos? ((sut/compare-by-order [:a :b]) :b :a)) "b is before a -> positive value")
-  (is (zero? ((sut/compare-by-order [:a :b]) :b :b)) "b equals b -> zero"))
+  (is (zero? ((sut/compare-by-order [:a :b]) :b :b)) "b equals b -> zero")
+  (is (pos? ((sut/compare-by-order [:a :b]) :unlisted :b)) "unlisted is after the listed ones")
+  (is (pos? ((sut/compare-by-order [:a :b]) nil :unlisted)) "nil is the last one")
+  (is (zero? ((sut/compare-by-order [:a :b]) nil nil)) "nil equals nil -> zero"))
 
 (deftest consumption-by-priority-test
   (is (= [#::sim{:entity-id :entity-uuid

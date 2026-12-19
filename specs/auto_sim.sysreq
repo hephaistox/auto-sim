@@ -207,9 +207,6 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      du précédent."
     priority must
 
-  // ÉCART : fields et types rendent 666 dès que la première valeur manque, même si la seconde manque aussi ;
-  // comparer deux événements sans valeur n'est pas antisymétrique, ce qui viole le contrat d'un comparateur
-  // (engine/event_ordering.cljc:fields, types).
   REQ-SIM-023 "Valeur absente triée en dernier" : unwanted
     depends-on REQ-SIM-005
     source "engine/event_ordering.cljc:fields, types ; test: event_ordering_test.cljc:fields-test, types-test ; #21"
@@ -217,11 +214,9 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      et tenir pour égaux deux événements où elle manque."
     priority must
 
-  // ÉCART : un type absent de la liste de priorités a la position -1 (.indexOf) et passe donc avant tous les types
-  // connus (engine/event_ordering.cljc:types).
   REQ-SIM-024 "Type non listé après les types connus" : unwanted
     depends-on REQ-SIM-005
-    source "#21 ; engine/event_ordering.cljc:types"
+    source "#21 ; engine/event_ordering.cljc:types ; test: event_ordering_test.cljc:types-test"
     "Si le type d'un événement est absent de la liste de priorités, alors auto-sim doit le placer après les événements
      dont le type est listé."
     priority must

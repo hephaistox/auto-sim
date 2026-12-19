@@ -20,30 +20,33 @@
    [auto-sim                :as-alias sim]))
 
 (defn- position
-  "Position of `x` in `coll`, -1 when absent."
+  "Position of `x` in `coll`, after the last one when absent."
   [coll x]
-  (or (core-sequence/idx-of coll x) -1))
+  (or (core-sequence/idx-of coll x) (count coll)))
 
 (defn fields
-  "Returns a function to compare `e1` and `e2` based on values of field `field`. `nil` values are considered like `infinity`."
+  "Returns a function to compare `e1` and `e2` based on values of field `field`. `nil` values are considered like `infinity`, so two of them are equal."
   [field]
   (fn [e1 e2]
     (let [d1 (field e1)
           d2 (field e2)]
       (cond
-        (nil? d1) 666
+        (nil? d1) (if (nil? d2) 0 666)
         (nil? d2) -666
         :else (compare d1 d2)))))
 
 (defn types
   "Compares two events `e1` and `e2` with their types, based on their ordering in `evt-type-priorities`, list of event priorities, ordered with higher priority first in the list.
-  Returns the difference of their position in the `evt-type-priorities`, which is `0` in case of equality, negative if `e1` is before `e2`."
+  Returns the difference of their position in the `evt-type-priorities`, which is `0` in case of equality, negative if `e1` is before `e2`.
+
+  The types absent of `evt-type-priorities` come after the ones in it, and are equal to each other; the events without
+  type come last."
   [evt-type-priorities]
   (fn [e1 e2]
     (let [te1 (::sim/type e1)
           te2 (::sim/type e2)]
       (cond
-        (nil? te1) 666
+        (nil? te1) (if (nil? te2) 0 666)
         (nil? te2) -666
         (not= te1 te2) (- (position evt-type-priorities te1) (position evt-type-priorities te2))
         :else 0))))

@@ -292,7 +292,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_sim/engine/event_ordering.cljc
       enum OrdreFourni :: "Comparateurs fournis par la bibliothèque" {
         fields :: "Par valeur d'un champ (typiquement ::sim/bucket) ; une valeur absente passe après tout [fields]"
-        types :: "Par position du type dans une liste de priorités ; type absent de la liste : indexOf -1, donc AVANT les types connus [types]"
+        types :: "Par position du type dans une liste de priorités ; type absent de la liste : après les types connus ; type manquant : en dernier [types]"
         hashes :: "Par hash de l'événement — dépend de la plateforme (clj/cljs) [hashes]"
       }
 
