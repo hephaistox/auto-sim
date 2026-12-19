@@ -32,7 +32,7 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - ~bb montecarlo~: compiles the Monte-Carlo demonstrator, serves it on http://localhost:3010 and opens it.
 - ~bb webjar~: builds the webjar ~com.github.hephaistox/demo-montecarlo~ of the demonstrator in ~target/~, its bundle under the resource path ~public/demos/montecarlo~.
 - ~bb clj-test~, ~bb cljs-node-test~, ~bb lint~, ~bb format~: tests, lint and format.
-- ~bb prop-test~: property tests of ~test/prop~, on the JVM; not executed by the CI nor ~bb bp~.
+- ~bb prop-test~: property tests of ~test/prop~, on the JVM; executed by the CI in its own job, not by ~bb bp~.
 
 * LICENCE
 Dual licensed: AGPL-3.0 (see [[LICENSE.md]]) or a commercial license from Hephaistox.

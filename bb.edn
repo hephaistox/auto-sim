@@ -117,7 +117,8 @@
                     "--config-merge"
                     "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}"))}
   prop-test
-  {:doc "Property tests (test/prop), kept out of clj-test, bp and gha not to slow them down"
+  {:doc
+   "Property tests (test/prop), kept out of clj-test, bp and gha not to slow them down: the CI runs it in its own job"
    :task (shell "clojure"
                 "-Sdeps"
                 (pr-str

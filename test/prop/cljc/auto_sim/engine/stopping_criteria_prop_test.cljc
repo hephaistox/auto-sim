@@ -1,7 +1,7 @@
 (ns auto-sim.engine.stopping-criteria-prop-test
   "Property tests of the stopping criteria (REQ-SIM-007, 018, 019, 020, 021, 022), alone then driving the engine.
 
-  Not executed by the CI: `test/prop` is in no alias nor shadow-cljs build, run it with `bb prop-test`."
+  `test/prop` is in no alias nor shadow-cljs build: run it with `bb prop-test`, as the CI does in its own job."
   (:require
    [auto-sim                          :as-alias sim]
    [auto-sim.engine.discrete-event    :as sim-engine]

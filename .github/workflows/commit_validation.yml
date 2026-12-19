@@ -75,6 +75,37 @@ jobs:
         run: bb gha
       - name: print infos just for debugging, and the logs
         run: bb heph-info
+  prop-test:
+    # The property tests (test/prop), in a job of their own: they slow down neither the tests above nor `bb bp`. A
+    # failure prints its seed and the smallest case found.
+    permissions:
+       contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install java
+        uses: actions/setup-java@v6
+        with:
+           distribution: 'temurin'
+           java-version: '21'
+           check-latest: true
+      - name: Install clojure tools
+        # See https://github.com/DeLaGuardo/setup-clojure/commits/main/
+        uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 #v13.7.0
+        with:
+          cli: 1.12.8.1686
+          bb: 1.13.230
+      - name: Cache clojure dependencies
+        uses: actions/cache@v6
+        with:
+          path: /home/runner/.m2/repository
+          key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn', '.github/workflows/commit_validation.yml') }}
+          restore-keys: cljdeps-
+      - name: Property tests
+        run: bb prop-test
   montecarlo:
     # The release bundle of the Monte-Carlo demonstrator as the landing serves it: its exact CSP on every scene and
     # level (any violation fails), then axe by tools/audit.mjs of auto-web (socle:REQ-SWB-020, REQ-UI-015)
