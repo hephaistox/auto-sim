@@ -116,6 +116,18 @@
                     "release" "montecarlo"
                     "--config-merge"
                     "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}"))}
+  prop-test
+  {:doc "Property tests (test/prop), kept out of clj-test, bp and gha not to slow them down"
+   :task (shell "clojure"
+                "-Sdeps"
+                (pr-str
+                 '{:aliases
+                   {:test-prop
+                    {:extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}}
+                     :extra-paths ["test/prop/cljc"]
+                     :main-opts
+                     ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/prop/cljc"]}}})
+                "-M:clj-test-runner:test-prop")}
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]

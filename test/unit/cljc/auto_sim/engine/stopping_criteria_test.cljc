@@ -58,7 +58,11 @@
                 :id ::sut/state-contains
                 :context #::sim{:snapshot-state {:foo {:bar true}}
                                 :state-entry true}}
-         ((sut/stop-state-contains-sd [:foo :bar]) #::sim{:state {:foo {:bar true}}}))))
+         ((sut/stop-state-contains-sd [:foo :bar]) #::sim{:state {:foo {:bar true}}})))
+  (is (nil? ((sut/stop-state-contains-sd [:foo :bar]) #::sim{:state {:foo {:bar false}}}))
+      "`false` does not stop")
+  (is (nil? ((sut/stop-state-contains-sd [:foo :bar]) #::sim{:state {:foo {:bar nil}}}))
+      "`nil` does not stop"))
 
 ;; *********************************************
 ;; Public API
