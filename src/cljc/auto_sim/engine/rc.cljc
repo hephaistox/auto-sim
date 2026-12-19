@@ -48,7 +48,11 @@
   * If resources are lacking, the consumption is postponed, and the `postponable-event` stored in the `queue` of the `resource`. It may be triggered latter on, when freeing or capacity updating.
   * If resources are sufficient, a consumption is added in the `resource`, the `postponable-event` is planned to be executed now by adding it in the `future-events`.
 
-  The `priority` defines.
+  The `priority` is stored with the consumption, or with the event in the queue: `dispose` gives back the consumptions
+  of an entity in the order of their priorities.
+
+  An event without entity, or a `quantity` which is not a strictly positive integer, is an error: nothing is consumed
+  nor queued.
 
   Returns a map:
   * `state`
@@ -76,31 +80,34 @@
                                                   vec)})))
 
 (defn schedule-now
+  "Schedules at `bucket` the events of the queue elements `events`, after the future events already there, each one for
+  its own entity."
   [model events bucket]
-  (-> model
-      (update ::sim-engine/future-events
-              concat
-              (mapv #(-> %
-                         ::sim-engine/event
-                         (assoc ::sim-engine/bucket bucket))
-                    events))))
+  (update model
+          ::sim-engine/future-events
+          (fnil into [])
+          (map #(assoc (::sim-engine/event %) ::sim-engine/bucket bucket))
+          events))
 
 (defn dispose
-  "Dispose a resource called `resource-name` for entity of `postponable-event`.
+  "Dispose `quantity` items of the resource called `resource-name`, among the ones consumed by the entity of `event`; the
+  consumptions of the other entities are left untouched. `priority-comp` orders the consumptions of that entity.
 
   The new available resources can be used by some other entities. `unqueueing-policy-fn` is used to select events to unqueue.
 
   Returns a pair:
   * `state`
   * `future-events`"
-  [model _event bucket resource-name quantity unqueueing-policy-fn priority-comp]
+  [model event bucket resource-name quantity unqueueing-policy-fn priority-comp]
   (if-let [resource (get-in model [::sim-engine/state ::sim-engine/resource resource-name])]
-    (let [{:keys [events resource errors]}
-          (sim-rc-resource/dispose resource priority-comp unqueueing-policy-fn quantity)]
+    (let [{:keys [events resource errors]} (sim-rc-resource/dispose resource
+                                                                    (::sim-engine/entity-id event)
+                                                                    priority-comp
+                                                                    unqueueing-policy-fn
+                                                                    quantity)]
       (cond-> model
         resource (assoc-in [::sim-engine/state ::sim-engine/resource resource-name] resource)
         (seq events) (schedule-now events bucket)
-        ;;TODO This adding miss the bucket starting date should be replaced with a function. Where to define this function. Start here and think where to move it?
         (seq errors) (update ::sim-engine/errors #(reduce (fnil conj []) % errors))))
     (update model
             ::sim-engine/errors
@@ -110,16 +117,20 @@
                           :quantity quantity})))
 
 (defn update-capacity
-  "Update the resource capacity."
-  [model event bucket resource-name new-capacity preemption-policy-fn unqueueing-policy-fn]
+  "Update the resource capacity.
+
+  When it increases, the waiting events that fit now are scheduled at `bucket`, each one for its own entity. When it
+  decreases, `preemption-policy-fn` is called; its `preempts` are not applied yet, see hephaistox/auto-sim#13."
+  [model _event bucket resource-name new-capacity preemption-policy-fn unqueueing-policy-fn]
   (if-let [resource (get-in model [::sim-engine/state ::sim-engine/resource resource-name])]
-    (let [{:keys [events _preempt resource]} (sim-rc-resource/update-capacity resource
-                                                                              preemption-policy-fn
-                                                                              unqueueing-policy-fn
-                                                                              new-capacity)]
+    (let [{:keys [events resource errors]} (sim-rc-resource/update-capacity resource
+                                                                            preemption-policy-fn
+                                                                            unqueueing-policy-fn
+                                                                            new-capacity)]
       (cond-> model
         resource (assoc-in [::sim-engine/state ::sim-engine/resource resource-name] resource)
-        events (sim-entity/schedule-events event bucket events bucket)))
+        (seq events) (schedule-now events bucket)
+        (seq errors) (update ::sim-engine/errors #(reduce (fnil conj []) % errors))))
     (update model
             ::sim-engine/errors
             (fnil conj [])

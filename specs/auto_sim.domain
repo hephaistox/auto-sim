@@ -637,19 +637,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             unsafe
             // source: rc.cljc seize, rc/resource.cljc seize — ressource inconnue : erreur resource-not-found, rien d'autre.
           }
-          liberer(tranche: long, nom: string, quantite: int, politiqueDeDeblocage: PolitiqueDeDeblocage, comparateur: ComparateurDePriorite) : RetourDEvenement :: "Libère quantite items, consommation par consommation dans l'ordre des priorités, puis tente de débloquer la file [dispose]" {
+          liberer(evenement: Evenement, tranche: long, nom: string, quantite: int, politiqueDeDeblocage: PolitiqueDeDeblocage, comparateur: ComparateurDePriorite) : RetourDEvenement :: "Libère quantite items parmi les consommations de l'entité de l'événement, dans l'ordre des priorités, puis tente de débloquer la file [dispose]" {
             unsafe
-            // source: rc/resource.cljc dispose — la consommation libérée n'est PAS choisie par entité : la première dans
-            // l'ordre des priorités, éventuellement en partie ; la docstring de rc/dispose dit « pour l'entité » (déduit).
+            // source: rc/resource.cljc dispose — libération ciblée (#22) : les consommations des autres entités sont intactes.
             // Un événement sorti de file DÉMARRE SA CONSOMMATION à la sortie (unqueue-attempts) et est replanifié à la
             // tranche de la libération (test rc_test dispose-test « at the disposing bucket »).
           }
           modifierLaCapacite(evenement: Evenement, tranche: long, nom: string, nouvelleCapacite: int, politiqueDePreemption: PolitiqueDePreemption, politiqueDeDeblocage: PolitiqueDeDeblocage) : RetourDEvenement :: "Hausse : la capacité change et la file est débloquée. Baisse : la politique de préemption est appelée [update-capacity]" {
             unsafe
-            // source: rc/resource.cljc update-capacity — en baisse, la ressource n'est pas rendue ({:preempts …}), donc
-            // rc/update-capacity ne l'enregistre pas : la baisse de capacité est PERDUE (comportement par défaut, déduit).
-            // ÉCART (#13, #22) : en hausse, les entrées débloquées sont planifiées enveloppées (EntreeDeFile, pas
-            // l'événement) et pour l'entité de l'événement courant (schedule-events), contrairement à liberer. À corriger.
+            // source: rc/resource.cljc update-capacity — la capacité est enregistrée dans les deux cas ; en baisse, les
+            // préemptions rendues par la politique ne sont pas encore appliquées (#13).
           }
           libererConsommation(politiqueDeDeblocage: PolitiqueDeDeblocage, consommationId: uuid) : Ressource :: "Termine une consommation précise puis débloque la file ; utilisé par aucune fonction de rc [dispose-consumption-uuid]" {
             unsafe

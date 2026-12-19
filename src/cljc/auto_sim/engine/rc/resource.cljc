@@ -43,16 +43,19 @@
 (defn seize
   "If a `resource` contains enough available items, a `consumption` is created and stored in the `resource`.
   Otherwise, no `consumption` is created and the `event` is queued in the `resource`, to test the seizing later on.
+  An `event` without entity is neither consuming nor queued.
 
   In any case, it returns a map with:
   * `consumption-uuid` or `nil` if the execution is postponed awaiting for a resource disposal
   *  updated `resource` reflecting the consumption
   * `errors`"
   [resource event consumption-quantity priority postponable-event]
-  (if (>= (compare (nb-available-resources resource) consumption-quantity) 0)
+  (if (or (nil? (::sim-engine/entity-id event))
+          (>= (compare (nb-available-resources resource) consumption-quantity) 0))
     (sim-rc-consumption/start resource event consumption-quantity priority)
     (sim-rc-queue/queue-event resource
-                              (sim-entity/copy-entity-id event postponable-event)
+                              (cond->> postponable-event
+                                (seq postponable-event) (sim-entity/copy-entity-id event))
                               consumption-quantity
                               priority)))
 
@@ -97,7 +100,7 @@
 
 (defn update-capacity
   "Returns a map with
-  * `events` list of events that should be seized again
+  * `events` list of the queue elements to schedule, their resource being seized already
   * `resource` updated with the resource capacity
   * `preempts` the list of event to stop execution of
 
@@ -110,60 +113,69 @@
         resource (assoc resource ::sim-engine/capacity new-capacity)]
     (if (< new-capacity capacity)
       ;;NOTE Capacity decrease
-      {:preempts (preemption-policy-fn resource)}
+      (merge {:resource resource} (preemption-policy-fn resource))
       ;;NOTE Capacity increase
       (unqueue-attempts resource unqueueing-policy-fn))))
 
 (defn dispose
-  "Dispose `quantity` items of `resource`
+  "Dispose `quantity` items of `resource`, among the consumptions of the entity `entity-id` only, in the order of
+  `priority-comp`, the last one partially if necessary.
+
+  The capacity may be zero: the items seized before a capacity decrease are still to be disposed.
 
   `unqueueing-policy-fn` is used to determine in which order events should be released.
 
   Returns a map with:
-  * `events` list of events that should be try to seize again the resource.
+  * `events` list of the queue elements to schedule, their resource being seized already
   * `resource` updated with consumptions removed.
-  * `errors` if consumption-uuid found are not existing"
-  [resource priority-comp unqueueing-policy-fn quantity]
+  * `errors` if the resource has no capacity, if `quantity` is not a positive integer or is more than what the entity
+    consumes; there is no `resource` then"
+  [resource entity-id priority-comp unqueueing-policy-fn quantity]
   (let [capacity (::sim-engine/capacity resource)]
-    (if-not (and (integer? capacity) (pos? capacity))
+    (cond
+      (not (and (integer? capacity) (>= capacity 0)))
       {:errors [#::sim-engine{:why :resource-dont-have-capacity
-                              :capacity (::sim-engine/capacity resource)}]}
-      (let [consumptions (sim-rc-consumption/consumption-by-priority resource priority-comp)]
-        (loop [[[consumption-uuid consumption] & rconsumptions] consumptions
-               quantity-to-dispose quantity
-               resource resource
-               all-errors []]
-          (cond
-            (= 0 quantity-to-dispose)
-            ;;NOTE The quantity to dispose is achieved
-            (cond-> (unqueue-attempts resource unqueueing-policy-fn)
-              (seq all-errors) (assoc :errors all-errors))
-            (and (or (nil? consumption-uuid) (empty? consumption)) (> quantity-to-dispose 0))
-            ;;NOTE No more consumption but the disposed quantity is not reach yet
-            {:errors [#::sim-engine{:why :cant-dispose-quantity
-                                    :capacity capacity
-                                    :consumption-uuid consumption-uuid
-                                    :quantity quantity
-                                    :quantity-to-dispose quantity-to-dispose}]}
-            :else (let [{::sim-engine/keys [consumption-quantity]} consumption]
-                    (if-not (and (integer? consumption-quantity) (pos? consumption-quantity))
-                      ;;NOTE Consumption is malformed
-                      {:errors [#::sim-engine{:why :consumption-malformed
-                                              :consumption-quantity consumption-quantity}]}
-                      (if (>= quantity-to-dispose consumption-quantity)
-                        ;;NOTE Even after that consumption removed, there are still to dispose
-                        (let [{:keys [resource errors]} (sim-rc-consumption/ended resource
-                                                                                  consumption-uuid)]
-                          (recur rconsumptions
-                                 (- quantity-to-dispose consumption-quantity)
-                                 resource
-                                 (reduce conj all-errors errors)))
-                        ;;NOTE Just a part of this consumption should be removed
-                        (let [resource (update-in resource
-                                                  [::sim-engine/consumption consumption-uuid]
-                                                  update
-                                                  ::sim-engine/consumption-quantity
-                                                  -
-                                                  quantity-to-dispose)]
-                          (cond-> (unqueue-attempts resource unqueueing-policy-fn)
-                            (seq all-errors) (assoc :errors all-errors))))))))))))
+                              :capacity capacity}]}
+      (not (and (integer? quantity) (>= quantity 0))) {:errors
+                                                       [#::sim-engine{:why :disposed-quantity-wrong
+                                                                      :quantity quantity}]}
+      :else (let [consumptions
+                  (sim-rc-consumption/consumption-by-priority resource entity-id priority-comp)]
+              (loop [[[consumption-uuid consumption] & rconsumptions] consumptions
+                     quantity-to-dispose quantity
+                     resource resource
+                     all-errors []]
+                (cond
+                  (= 0 quantity-to-dispose)
+                  ;;NOTE The quantity to dispose is achieved
+                  (cond-> (unqueue-attempts resource unqueueing-policy-fn)
+                    (seq all-errors) (assoc :errors all-errors))
+                  (and (or (nil? consumption-uuid) (empty? consumption)) (> quantity-to-dispose 0))
+                  ;;NOTE No more consumption but the disposed quantity is not reach yet
+                  {:errors [#::sim-engine{:why :cant-dispose-quantity
+                                          :capacity capacity
+                                          :entity-id entity-id
+                                          :quantity quantity
+                                          :quantity-to-dispose quantity-to-dispose}]}
+                  :else (let [{::sim-engine/keys [consumption-quantity]} consumption]
+                          (if-not (and (integer? consumption-quantity) (pos? consumption-quantity))
+                            ;;NOTE Consumption is malformed
+                            {:errors [#::sim-engine{:why :consumption-malformed
+                                                    :consumption-quantity consumption-quantity}]}
+                            (if (>= quantity-to-dispose consumption-quantity)
+                              ;;NOTE Even after that consumption removed, there are still to dispose
+                              (let [{:keys [resource errors]}
+                                    (sim-rc-consumption/ended resource consumption-uuid)]
+                                (recur rconsumptions
+                                       (- quantity-to-dispose consumption-quantity)
+                                       resource
+                                       (reduce conj all-errors errors)))
+                              ;;NOTE Just a part of this consumption should be removed
+                              (let [resource (update-in resource
+                                                        [::sim-engine/consumption consumption-uuid]
+                                                        update
+                                                        ::sim-engine/consumption-quantity
+                                                        -
+                                                        quantity-to-dispose)]
+                                (cond-> (unqueue-attempts resource unqueueing-policy-fn)
+                                  (seq all-errors) (assoc :errors all-errors))))))))))))

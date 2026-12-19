@@ -129,7 +129,16 @@
                                             :priority :high
                                             :consumption-quantity 20}]}}
            (sut/seize #::sim{:capacity 12} #::sim{:entity-id :entity-uuid} 20 :high #::sim{:a :b}))
-        "A too high capacity required is queueing all events")))
+        "A too high capacity required is queueing all events")
+    (is (= [[:event-miss-entity-id] nil]
+           (let [{:keys [resource errors]} (sut/seize #::sim{:capacity 0} {} 1 :high #::sim{:a :b})]
+             [(mapv ::sim/why errors) (::sim/queue resource)]))
+        "An event without entity is not queued")
+    (is (= [[:queuing-an-empty-event] nil]
+           (let [{:keys [resource errors]}
+                 (sut/seize #::sim{:capacity 0} #::sim{:entity-id :entity-uuid} 1 :high {})]
+             [(mapv ::sim/why errors) (::sim/queue resource)]))
+        "An empty event is not queued")))
 
 (deftest dispose-consumption-uuid-test
   (is (= {:resource {}
@@ -159,16 +168,17 @@
 (deftest dispose-test
   (is (= {:errors [#::sim{:why :resource-dont-have-capacity
                           :capacity nil}]}
-         (sut/dispose {} (sim-rc-consumption/compare-by-order []) fifo 1))
+         (sut/dispose {} :entity-id-stub (sim-rc-consumption/compare-by-order []) fifo 1))
       "Disposing a non-existing resource is noop on the resource and documents an error")
   (is (= {:errors [#::sim{:why :cant-dispose-quantity
                           :capacity 20
                           :quantity-to-dispose 1
-                          :consumption-uuid nil
+                          :entity-id :entity-id-stub
                           :quantity 1}]}
          (sut/dispose #::sim{:capacity 20
                              :consumption {}
                              :queue []}
+                      :entity-id-stub
                       (sim-rc-consumption/compare-by-order [])
                       fifo
                       1))
@@ -181,7 +191,7 @@
                     :consumption {:consumption-uuid-stub #::sim{:consumption-quantity 1
                                                                 :entity-id :entity-id-stub}}
                     :queue []}
-             (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 1)))
+             (sut/dispose :entity-id-stub (sim-rc-consumption/compare-by-order []) fifo 1)))
       "Dispose the last consumption, no other event is pending")
   (is (= {:resource #::sim{:capacity 20
                            :consumption {:consumption-uuid-stub #::sim{:consumption-quantity 7
@@ -192,14 +202,16 @@
                     :consumption {:consumption-uuid-stub #::sim{:consumption-quantity 10
                                                                 :entity-id :entity-id-stub}}
                     :queue []}
-             (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 3)))
+             (sut/dispose :entity-id-stub (sim-rc-consumption/compare-by-order []) fifo 3)))
       "Dispose a part of a consumption, so a part of that consumption remains")
   (let [{:keys [resource events]}
         (sut/dispose #::sim{:capacity 20
-                            :consumption {:consumption-stub #::sim{:consumption-quantity 13}}
+                            :consumption {:consumption-stub #::sim{:entity-id :entity-1
+                                                                   :consumption-quantity 13}}
                             :queue [#::sim{:event {:a :b
                                                    ::sim/entity-id :entity-2}
                                            :consumption-quantity 12}]}
+                     :entity-1
                      (sim-rc-consumption/compare-by-order [])
                      fifo
                      13)]
@@ -234,7 +246,7 @@
              :resource
              (sut/seize #::sim{:entity-id :entity-uuid} 3 :high #::sim{:a :b3})
              :resource
-             (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 1)))
+             (sut/dispose :entity-uuid (sim-rc-consumption/compare-by-order []) fifo 1)))
       "Disposing 1 which is not enough for next event")
   (is
    (= {:events [#::sim{:event #::sim{:a :b2
@@ -255,7 +267,7 @@
           :resource
           (sut/seize #::sim{:entity-id :entity-uuid} 3 :high #::sim{:a :b3})
           :resource
-          (sut/dispose (sim-rc-consumption/compare-by-order []) fifo 1)
+          (sut/dispose :entity-uuid (sim-rc-consumption/compare-by-order []) fifo 1)
           ((fn [{:keys [events resource]}]
              {:events events
               :consumption (vals (::sim/consumption resource))
@@ -280,4 +292,8 @@
                            :queue []}
           :events nil}
          (sut/update-capacity #::sim{:capacity 5} no-preemption fifo 12))
-      "Preemption is defaulted to no-preemption"))
+      "Preemption is defaulted to no-preemption")
+  (is (= {:resource #::sim{:capacity 2}
+          :preempts []}
+         (sut/update-capacity #::sim{:capacity 5} no-preemption fifo 2))
+      "A decrease is stored, and the preemption policy is called"))

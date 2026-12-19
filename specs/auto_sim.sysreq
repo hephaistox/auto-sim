@@ -405,19 +405,19 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
      correspondante."
     priority must
 
-  // NOTE (déduit) : la libération retire des consommations par ordre de priorité, sans lien avec l'entité qui libère.
   REQ-RC-011 "Libération d'une quantité" : event-driven
     depends-on REQ-RC-001
     source "AC-006-01 ; engine/rc.cljc:dispose ; engine/rc/resource.cljc:dispose ; test: rc_test.cljc:dispose-test, resource_test.cljc:dispose-test"
+    :: "Libération ciblée (#22) : les consommations des autres entités restent intactes"
     "Quand un consommateur libère une quantité d'une ressource, auto-sim doit retirer cette quantité des consommations
-     prises dans l'ordre de priorité fourni, en réduisant partiellement la dernière si besoin."
+     de l'entité qui libère, prises dans l'ordre de priorité fourni, en réduisant partiellement la dernière si besoin."
     priority must
 
   REQ-RC-012 "Libération impossible" : unwanted
     depends-on REQ-RC-011
     source "engine/rc/resource.cljc:dispose ; test: rc_test.cljc:dispose-test"
-    "Si la quantité à libérer dépasse les items consommés, si la capacité n'est pas un entier strictement positif, ou si
-     une consommation est mal formée, alors auto-sim doit laisser la ressource inchangée et rendre l'erreur
+    "Si la quantité à libérer dépasse les items consommés par l'entité ou n'est pas un entier positif ou nul, si la
+     capacité n'est pas un entier positif ou nul, ou si une consommation est mal formée, alors auto-sim doit laisser la ressource inchangée et rendre l'erreur
      correspondante."
     priority must
 
@@ -430,9 +430,6 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
      la date de libération, en s'arrêtant au premier qui ne tient pas."
     priority must
 
-  // ÉCART (déduit, non testé) : à la hausse, engine/rc.cljc:update-capacity planifie les éléments de file eux-mêmes
-  // (enveloppe ::event/::priority) via entity/schedule-events, avec l'entité de l'événement déclencheur, au lieu de
-  // l'événement en attente et de son entité comme le fait la libération (engine/rc.cljc:schedule-now). Issues : #13, #22.
   REQ-RC-005 "Hausse de capacité" : event-driven
     depends-on REQ-RC-002
     source "AC-021-01 ; engine/rc.cljc:update-capacity ; engine/rc/resource.cljc:update-capacity ; test: rc_test.cljc:update-capacity-test, resource_test.cljc:update-capacity-test"
@@ -440,16 +437,16 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
      la file selon la politique de déblocage fournie."
     priority must
 
-  // ÉCART : à la baisse, engine/rc/resource.cljc:update-capacity rend {:preempts …} sans :resource ; la nouvelle
-  // capacité est perdue et la ressource reste inchangée (cas non testé). Issues : #13, #22.
+  // État actuel : la nouvelle capacité est enregistrée et la politique appelée, mais ses préemptions ne sont pas encore
+  // appliquées (#13).
   REQ-RC-013 "Baisse de capacité" : event-driven
     depends-on REQ-RC-003
-    source "AC-021-01 ; engine/rc/resource.cljc:update-capacity"
+    source "AC-021-01 ; engine/rc/resource.cljc:update-capacity ; test: rc_test.cljc:update-capacity-test, resource_test.cljc:update-capacity-test"
     "Quand un modèle baisse la capacité d'une ressource, auto-sim doit enregistrer la nouvelle capacité et appliquer la
      politique de préemption fournie aux consommations en excès."
     priority must
 
-  // État actuel : seule no-preemption existe ; ses préemptions sont ignorées par engine/rc.cljc:update-capacity (_preempt). Issues : #13, #22.
+  // État actuel : seule no-preemption existe ; ses préemptions sont ignorées par engine/rc.cljc:update-capacity. Issue : #13.
   REQ-RC-003 "Politique de préemption" : event-driven
     source "AC-007-01 ; #13 ; engine/rc/preemption_policy.cljc:no-preemption"
     :: "Les politiques de préemption sont de simples fonctions ; no-preemption est le défaut"

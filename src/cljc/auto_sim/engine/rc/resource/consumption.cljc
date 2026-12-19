@@ -75,10 +75,11 @@
       :else 0)))
 
 (defn consumption-by-priority
-  "Returns `consumptions` from a `resource` ordered with their priority thanks to `priority-comparator`; at equal
-  priority, the first started comes first (its id is lower)."
-  [resource priority-comparator]
+  "Returns the `consumptions` of the entity `entity-id` in a `resource`, ordered with their priority thanks to
+  `priority-comparator`; at equal priority, the first started comes first (its id is lower)."
+  [resource entity-id priority-comparator]
   (->> (::sim-engine/consumption resource)
+       (filter (fn [[_ consumption]] (= entity-id (::sim-engine/entity-id consumption))))
        (sort (fn [[id1 c1] [id2 c2]]
                (let [c (priority-comparator (::sim-engine/priority c1) (::sim-engine/priority c2))]
                  (if (zero? c) (compare id1 id2) c))))
