@@ -147,9 +147,9 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
   REQ-SIM-017 "Échec d'exécution" : unwanted
     depends-on REQ-SIM-006
     source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot (try/catch) ; test: discrete_event_test.cljc:continue-test"
-    "Si la fonction d'exécution d'un événement lève une exception, alors auto-sim doit conserver l'état précédent,
+    "Si la fonction d'exécution d'un événement lève une exception, ou si l'événement n'a pas de date, alors auto-sim doit conserver l'état précédent,
      déplacer l'événement dans les événements passés en avançant l'itération, et arrêter par le document
-     ::failed-event-execution qui porte l'événement et l'exception."
+     ::failed-event-execution qui porte l'événement et, s'il y en a une, l'exception."
     priority must
 
   REQ-SIM-007 "Arrêt sur définitions d'arrêt" : ubiquitous
@@ -320,8 +320,8 @@ requirements "Entités" scoped-to Entites {
   // État actuel : les anomalies sont enregistrées (REQ-ENT-008, REQ-ENT-010) mais aucune définition d'arrêt ne les lit.
   REQ-ENT-006 "Arrêt sur cycle de vie corrompu" : unwanted
     depends-on REQ-ENT-008, REQ-SIM-007
-    source "AC-020-02 ; #27 ; #23"
-    "À construire (#23) — Si une entité porte une erreur de cycle de vie et que le modèle l'a demandé, alors auto-sim doit
+    source "AC-020-02 ; #27 ; #80"
+    "À construire (#80) — Si une entité porte une erreur de cycle de vie et que le modèle l'a demandé, alors auto-sim doit
      arrêter la simulation par une définition d'arrêt dédiée qui cite l'entité et ses erreurs."
     priority should
 

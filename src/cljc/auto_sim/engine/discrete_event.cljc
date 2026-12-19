@@ -17,7 +17,7 @@
   - `::sim/missing-sorter` when a user forget to set a valid `sorter`
   - `::sim/causality-broken` when an event try to execute in the past
   - `::sim/execution-not-found` when no execution found for this `event-type`
-  - `::sim/failed-event-execution` when an exception is raised during event-execution
+  - `::sim/failed-event-execution` when an exception is raised during event-execution, or when the event has no date
   - `::sim/no-future-events` when simulation stops due to lack of future-events
   - `::sim/error-happens` when an event execution has returned an error
 
@@ -107,6 +107,12 @@
                        :event current-event
                        :possible-types (vec (keys event-registry))
                        :not-found-type (::sim/type current-event)}])
+              ;; Compared to the current date, it would raise on the JVM but not in JavaScript
+              (nil? event-bucket)
+              (-> (on-next-event [#::sim{:id ::sim/failed-event-execution
+                                         :doc ["Event has no date (event is `%s`)" current-event]
+                                         :current-event current-event}])
+                  (update ::sim/iteration inc))
               (< event-bucket bucket)
               (on-next-event
                [#::sim{:id ::sim/causality-broken

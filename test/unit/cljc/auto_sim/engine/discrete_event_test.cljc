@@ -250,7 +250,28 @@
                            ::sim/stopping-criteria
                            ::sim/future-events])
              (update-in [::sim/stopping-criteria 0 ::sim/exception] some?)))
-      "When execution is failing, returns a failed-event-execution"))
+      "When execution is failing, returns a failed-event-execution")
+  (is (= #::sim{:bucket 1
+                :future-events []
+                :iteration 2
+                :state {:foo :bar}
+                :past-events [#::sim{:type :a}]
+                :stopping-criteria [#::sim{:id ::sim/failed-event-execution
+                                           :doc ["Event has no date (event is `%s`)"
+                                                 #::sim{:type :a}]
+                                           :current-event #::sim{:type :a}}]}
+         (-> #::sim{:sorter order-stub
+                    :event-registry {:a (fn [event-return _ _]
+                                          (assoc event-return ::sim/state :executed))}}
+             (sut/initial-snapshot 1 {:foo :bar} [#::sim{:type :a}])
+             continue
+             (select-keys [::sim/iteration
+                           ::sim/bucket
+                           ::sim/state
+                           ::sim/past-events
+                           ::sim/stopping-criteria
+                           ::sim/future-events])))
+      "An event without date is not executed, it returns a failed-event-execution"))
 
 (deftest run-to-test
   (is (= #::sim{:iteration 1

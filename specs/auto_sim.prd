@@ -505,7 +505,7 @@ product "auto-sim" {
               et d'arrêter la simulation si je le demande." {
         acceptance-criteria {
           AC-020-01 "Le cycle de vie a deux états métier, vivant et détruit, interrogeables avec leur date ; ÉCART assumé : le code garde en plus un marqueur « créé »"
-          AC-020-02 "À construire (#23) — À la demande du modèle, une entité porteuse d'une erreur de cycle de vie (mise à jour d'une entité détruite ou inconnue, double destruction) arrête la simulation par une cause qui cite l'entité et ses erreurs (#23)"
+          AC-020-02 "À construire (#80) — À la demande du modèle, une entité porteuse d'une erreur de cycle de vie (mise à jour d'une entité détruite ou inconnue, double destruction) arrête la simulation par une cause qui cite l'entité et ses erreurs (#80)"
         }
       }
       US-033 "En tant que développeur, je veux planifier des événements pour l'entité qui agit ou pour celle qu'elle vient
@@ -728,7 +728,7 @@ product "auto-sim" {
       US-013 "En tant que développeur, je veux un événement puits prêt à l'emploi, afin de faire sortir une entité du
               système sans le recoder." {
         acceptance-criteria {
-          AC-013-01 "L'événement puits détruit l'entité et efface ses données, sans planifier d'autre événement ; une variante « avec historique » les garde (#23) ; ÉCART : le puits garde aujourd'hui les données (#23)"
+          AC-013-01 "L'événement puits détruit l'entité et efface ses données, sans planifier d'autre événement ; une variante « avec historique » les garde (#23)"
         }
       }
       US-025 "En tant que développeur, je veux une source temporisée et un délai aléatoire, afin de brancher une loi
