@@ -198,7 +198,7 @@
 
   It is initialiazed with `future-events` (will be turned into a vec to maintain proper order) and `state`.
 
-  Starts at `iteration` and `id` `1`, `bucket` 0, with no `past-events`."
+  Starts at `iteration` `1` and date `bucket`, with no `past-events`."
   [model bucket state future-events]
   (assoc model
          ::sim/bucket bucket
