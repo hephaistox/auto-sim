@@ -4,7 +4,7 @@
       :cljs [cljs.test :refer [deftest is] :include-macros true])
    [auto-sim                             :as-alias sim]
    [auto-sim.engine.rc.resource.queue    :as sut]
-   [auto-sim.engine.rc.unqueueing-policy :refer [fifo]]))
+   [auto-sim.engine.rc.unqueueing-policy :refer [fifo lifo]]))
 
 (deftest queue-event-test
   (is (= {:resource nil
@@ -45,6 +45,21 @@
              ::sim/queue
              count))
       "Further events are queued"))
+
+(deftest queue-after-unqueue-test
+  (let [element (fn [id]
+                  #::sim{:event {:id id}
+                         :priority :low
+                         :consumption-quantity 1})
+        queue-after (fn [policy]
+                      (-> {::sim/queue (mapv element [:a :b :c])}
+                          (sut/unqueue-event 1 policy)
+                          :resource
+                          (sut/queue-event {:id :d} 1 :low)
+                          (get-in [:resource ::sim/queue])
+                          (->> (mapv (comp :id ::sim/event)))))]
+    (is (= [:b :c :d] (queue-after fifo)) "The event queued after an unqueuing is the last one")
+    (is (= [:a :b :d] (queue-after lifo)) "Whatever the policy")))
 
 (deftest unqueue-event-test
   (is (= {:resource #::sim{:queue []}} (sut/unqueue-event {::sim/queue []} 1 fifo))

@@ -48,6 +48,8 @@
   * `unqueued` events,
   * and the updated `resource` without these events in the queue anymore.
 
+  The queue stays a vector whatever the policy returns, so the next queued event is added at its end.
+
   The consumption of an unqueued event starts when it leaves the queue: its items are reserved before it is executed
   (REQ-RC-002)."
   [resource available-capacity unqueueing-policy-fn]
@@ -65,15 +67,15 @@
             (nil? unqueued)
             ;;NOTE All events have been unqueued
             {:unqueued unqueued-events
-             :resource (assoc resource ::sim/queue queue)}
+             :resource (assoc resource ::sim/queue (vec queue))}
             (> available-capacity new-released-quantity)
             ;;NOTE There are still available quantity,  loop again
             (recur (conj unqueued-events unqueued) new-queue new-released-quantity)
             (= available-capacity new-released-quantity)
             ;;NOTE There is no more available quantity
             {:unqueued (conj unqueued-events unqueued)
-             :resource (assoc resource ::sim/queue new-queue)}
+             :resource (assoc resource ::sim/queue (vec new-queue))}
             :else
             ;;NOTE The last unqueued element has a too big released-quantity, don't take the last unqueing into account
             {:unqueued unqueued-events
-             :resource (assoc resource ::sim/queue queue)}))))))
+             :resource (assoc resource ::sim/queue (vec queue))}))))))

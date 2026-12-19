@@ -79,7 +79,7 @@
                               2
                               :b)
                    :resource
-                   (sut/consumption-by-priority (sut/compare-by-order [:a :b])))))
+                   (sut/consumption-by-priority :entity-uuid (sut/compare-by-order [:a :b])))))
       "Returns `a` first as the order is describing")
   (is (= [#::sim{:entity-id :entity-uuid
                  :priority :b
@@ -99,5 +99,5 @@
                               2
                               :b)
                    :resource
-                   (sut/consumption-by-priority (sut/compare-by-order [:b :a])))))
+                   (sut/consumption-by-priority :entity-uuid (sut/compare-by-order [:b :a])))))
       "Returns `b` first as the order is describing"))

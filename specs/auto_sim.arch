@@ -246,9 +246,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       seize(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required long quantity, 6: required Evenement postponableEvent, 7: optional MotCle priority)
         returns RetourDEvenement :: "Saisit, ou met l'événement en file faute d'items [seize]"
       dispose(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required long quantity, 6: required PolitiqueDeDeblocage unqueueingPolicyFn, 7: required ComparateurDePriorite priorityComp)
-        returns RetourDEvenement :: "Libère par ordre de priorité, quelle que soit l'entité (#22) [dispose]"
+        returns RetourDEvenement :: "Libère les consommations de l'entité de l'événement, par ordre de priorité [dispose]"
       updateCapacity(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName, 5: required long newCapacity, 6: required PolitiqueDePreemption preemptionPolicyFn, 7: required PolitiqueDeDeblocage unqueueingPolicyFn)
-        returns RetourDEvenement :: "Baisse perdue, hausse mal planifiée (#13, #22) [update-capacity]"
+        returns RetourDEvenement :: "Enregistre la capacité ; hausse : débloque la file ; baisse : appelle la politique, préemptions pas encore appliquées (#13) [update-capacity]"
       scheduleNow(1: required RetourDEvenement model, 2: required list<MapLibre> events, 3: required Tranche bucket)
         returns RetourDEvenement :: "Planifie maintenant les entrées débloquées [schedule-now]"
       safe nbConsumedResources(1: required RetourDEvenement model, 2: required Evenement event, 3: required Tranche bucket, 4: required MotCle resourceName) returns long :: "[nb-consumed-resources]"

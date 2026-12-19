@@ -68,12 +68,17 @@
                                                        :renewable? true}}}
                 :errors [#::sim{:why :cant-dispose-quantity
                                 :capacity 3
-                                :consumption-uuid nil
+                                :entity-id :entity-1
                                 :quantity 3
                                 :quantity-to-dispose 3}]}
          (-> {}
              (sut/define-resource nil nil ::test {::sim/capacity 3})
-             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))))
+             (sut/dispose {::sim/entity-id :entity-1}
+                          7
+                          ::test
+                          3
+                          fifo
+                          (sim-rc-consumption/compare-by-order []))))
       "Disposing more than what is seized")
   (is (= #::sim{:state {::sim/resource {::test #::sim{:capacity 3
                                                       :consumption {}
@@ -86,13 +91,23 @@
          (-> {}
              (sut/define-resource nil nil ::test {::sim/capacity 3})
              (sut/seize {::sim/entity-id :entity-1} 0 ::test 3 {:event :a} :high)
-             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))))
+             (sut/dispose {::sim/entity-id :entity-1}
+                          7
+                          ::test
+                          3
+                          fifo
+                          (sim-rc-consumption/compare-by-order []))))
       "Disposing exactly what is seized")
   (is (= 2
          (-> {}
              (sut/define-resource nil nil ::test {::sim/capacity 5})
              (sut/seize {::sim/entity-id :entity-1} 0 ::test 5 {:event :a} :high)
-             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))
+             (sut/dispose {::sim/entity-id :entity-1}
+                          7
+                          ::test
+                          3
+                          fifo
+                          (sim-rc-consumption/compare-by-order []))
              (sut/nb-consumed-resources nil nil ::test)))
       "Disposing a part of what is seized")
   (is (= [{:event :a
@@ -105,10 +120,37 @@
              (sut/define-resource nil nil ::test {::sim/capacity 5})
              (sut/seize {::sim/entity-id :entity-1} 0 ::test 5 {:event :a} :high)
              (sut/seize {::sim/entity-id :entity-2} 1 ::test 2 {:event :b} :high)
-             (sut/dispose nil 7 ::test 3 fifo (sim-rc-consumption/compare-by-order []))
+             (sut/dispose {::sim/entity-id :entity-1}
+                          7
+                          ::test
+                          3
+                          fifo
+                          (sim-rc-consumption/compare-by-order []))
              ::sim/future-events
              vec))
-      "Disposing a resource with blocked events release them, at the disposing bucket"))
+      "Disposing a resource with blocked events release them, at the disposing bucket")
+  (let [model (-> {}
+                  (sut/define-resource nil nil ::test {::sim/capacity 5})
+                  (sut/seize {::sim/entity-id :entity-1} 0 ::test 2 {:event :a} :low)
+                  (sut/seize {::sim/entity-id :entity-2} 0 ::test 3 {:event :b} :high))
+        consumed (fn [model]
+                   (into {}
+                         (map (juxt ::sim/entity-id ::sim/consumption-quantity))
+                         (vals (get-in model
+                                       [::sim/state ::sim/resource ::test ::sim/consumption]))))
+        dispose #(sut/dispose model
+                              {::sim/entity-id :entity-1}
+                              7
+                              ::test
+                              %
+                              fifo
+                              (sim-rc-consumption/compare-by-order [:high :low]))]
+    (is (= {:entity-2 3} (consumed (dispose 2)))
+        "Only the consumptions of the entity disposing are given back, whatever the priorities")
+    (is (= [:cant-dispose-quantity] (mapv ::sim/why (::sim/errors (dispose 3))))
+        "An entity can't dispose the items of another one")
+    (is (= [:disposed-quantity-wrong] (mapv ::sim/why (::sim/errors (dispose -1))))
+        "A negative quantity is an error")))
 
 (deftest update-capacity-test
   (is (= {::sim/errors [#::sim{:why :resource-not-found
@@ -130,5 +172,30 @@
                                   7
                                   no-preemption
                                   fifo)))
-      "Existing resource is updated"))
-
+      "Existing resource is updated")
+  (let [model (-> {}
+                  (sut/define-resource nil nil ::test {::sim/capacity 2})
+                  (sut/seize {::sim/entity-id :entity-1} 0 ::test 2 {::sim/type :a} :high)
+                  (sut/seize {::sim/entity-id :entity-2} 1 ::test 1 {::sim/type :b} :high)
+                  (assoc ::sim/future-events []))
+        update-capacity
+        #(sut/update-capacity %1 {::sim/entity-id :entity-3} 4 ::test %2 no-preemption fifo)]
+    (is (= [#::sim{:type :b
+                   :entity-id :entity-2
+                   :bucket 4}]
+           (::sim/future-events (update-capacity model 3)))
+        "Increasing the capacity schedules the waiting event, for its own entity")
+    (is (= 0
+           (-> (update-capacity model 0)
+               (get-in [::sim/state ::sim/resource ::test ::sim/capacity])))
+        "The decrease of the capacity is stored")
+    (is (= 0
+           (-> (update-capacity model 0)
+               (sut/dispose {::sim/entity-id :entity-1}
+                            5
+                            ::test
+                            2
+                            fifo
+                            (sim-rc-consumption/compare-by-order []))
+               (sut/nb-consumed-resources nil nil ::test)))
+        "The items seized before a decrease to zero can be disposed")))
