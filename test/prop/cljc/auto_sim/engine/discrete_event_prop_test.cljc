@@ -176,6 +176,25 @@
                                 (= 1 (count (::sim/past-events stopped))))
                            (= [::sim/no-future-events] (sim-gen/stopping-ids stopped))))))
 
+(defspec event-without-date-fails-after-all-the-others-test
+         500
+         (prop/for-all [model-data (sim-gen/gen-model-data) explicit-nil? gen/boolean]
+                       (let [model (sim-gen/->model model-data)
+                             complete (sut/continue model)
+                             undated (cond-> {::sim/type (first (:types model-data))}
+                                       explicit-nil? (assoc ::sim/bucket nil))
+                             ;; Queued last, so the sequence numbers of the initial events are the same
+                             stopped (sut/continue (update model ::sim/future-events conj undated))
+                             without-seq (fn [snapshot]
+                                           (mapv #(dissoc % ::sim/seq)
+                                                 (::sim/past-events snapshot)))]
+                         (and (= [::sim/failed-event-execution] (sim-gen/stopping-ids stopped))
+                              (= (conj (without-seq complete) undated) (without-seq stopped))
+                              (empty? (::sim/future-events stopped))
+                              (= (inc (::sim/iteration complete)) (::sim/iteration stopped))
+                              (= (select-keys complete [::sim/bucket ::sim/state])
+                                 (select-keys stopped [::sim/bucket ::sim/state]))))))
+
 (defspec
  errors-are-kept-with-the-stopping-criteria-test
  500
