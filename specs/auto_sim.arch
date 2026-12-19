@@ -72,6 +72,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides LoisDeProbabilite
     provides FonctionsMathematiques
     provides EstimationDUneMoyenne
+    provides EstimationDePi
     provides VariablesTemporelles
     provides MoteurDExecution
     provides GrainesParAdresse
@@ -303,13 +304,19 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       resolve(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/resolve]"
     }
 
-    // source: src/cljc/auto_sim/ui/time_picker.cljc, demo/montecarlo.cljc (require auto-opti.maths ; REQ-NFR-008)
+    // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths ; REQ-NFR-008)
     interface FonctionsMathematiques :: "auto-opti.maths : fonctions numériques portables ; auto-sim n'écrit aucune différence de plateforme (REQ-NFR-008)" {
       safe ceil(1: required double x) returns long :: "[auto-opti.maths/ceil]"
       safe sqrt(1: required double x) returns double :: "[auto-opti.maths/sqrt]"
     }
 
-    // source: src/cljc/auto_sim/replications.cljc, demo/montecarlo.cljc (require auto-opti.sample ; auto-opti#98, US-042)
+    // source: src/cljc/auto_sim/demo/montecarlo.cljc (require auto-opti.problems.montecarlo ; auto-opti#101)
+    interface EstimationDePi :: "auto-opti.problems.montecarlo : la fléchette d'une graine et l'estimation de π à partir des comptes ; le démonstrateur n'en refait aucun calcul" {
+      safe dart(1: required uuid graine, 2: required double rayon) returns MapLibre :: "Point uniforme dans [-rayon, rayon[², sa distance au centre et son appartenance au disque [auto-opti.problems.montecarlo/dart]"
+      safe estimate(1: required long vertes, 2: required long tirages, 3: required double valeurCritique) returns MapLibre :: "4·k/n et intervalle de confiance, en temps constant [auto-opti.problems.montecarlo/estimate]"
+    }
+
+    // source: src/cljc/auto_sim/replications.cljc (require auto-opti.sample ; auto-opti#98, US-042)
     interface EstimationDUneMoyenne :: "auto-opti.sample : moyenne et intervalle de confiance à 95 %, en ligne ou à partir de comptes ; auto-sim n'en refait aucun calcul (US-042)" {
       safe convergence(1: required list<double> valeurs) returns list<MapLibre> :: "Agrégat après chaque valeur : nombre, moyenne, écart-type d'échantillon, demi-largeur et bornes de l'intervalle [auto-opti.sample/convergence]"
       safe aggregate(1: required list<double> valeurs) returns MapLibre :: "[auto-opti.sample/aggregate]"
@@ -340,9 +347,10 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: #14, auto_sim.sysreq REQ-STAT-001 — aucun appel
     // source: auto-opti, src/cljc/auto_opti/tb_var.cljc (contrat lu le 2026-12-16) ; aucun appel dans auto-sim.
     // La tranche (bucket) d'une tb-var est un entier naturel, comme la date du moteur.
-    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur, agrégée), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
+    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur, cumulée, agrégée), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
       safe additive(1: required MapLibre options) returns MapLibre :: "Variable additive, stockée par deltas ou de façon contiguë [tb-var-additive-deltas, tb-var-additive-contiguous]"
       safe latest(1: required MapLibre options) returns MapLibre :: "Variable « dernière valeur » : une mesure vaut pour toutes les tranches suivantes [tb-var-latest-deltas, tb-var-latest-contiguous]"
+      safe cumulative(1: required MapLibre options) returns MapLibre :: "Variable cumulée : une mesure s'ajoute à sa tranche et aux suivantes ; compte les vertes du démonstrateur π (auto-opti#100) [tb-var-cumulative-deltas, tb-var-cumulative-contiguous]"
       safe measure(1: required MapLibre tbVar, 2: required Tranche bucket, 3: required MapLibre valeur) returns MapLibre :: "Enregistre une mesure à une tranche [measure]"
       safe getMeasure(1: required MapLibre tbVar, 2: required Tranche bucket) returns MapLibre :: "Valeur à une tranche [get-measure]"
       safe getMeasures(1: required MapLibre tbVar, 2: required MapLibre tranches) returns MapLibre :: "Valeurs sur [début ; fin[ [get-measures]"
@@ -569,7 +577,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation
         requires GraphiquesDeSimulation
-        requires EstimationDUneMoyenne
+        requires EstimationDePi
       }
     }
 
@@ -641,7 +649,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti:REQ-EXE-002)"
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "par la façade auto-sim.alea (replication-seed, #40)"
     connect Replications.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "convergence, aggregate (auto-opti#98)"
-    connect DemonstrateurMonteCarlo.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "proportion (auto-opti#98)"
+    connect DemonstrateurMonteCarlo.EstimationDePi -> AutoOpti.EstimationDePi over "Appel de fonction" sync :: "dart, estimate (auto-opti#101)"
     // source: #14 — à construire
     connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync :: "à construire (#14)"
 
