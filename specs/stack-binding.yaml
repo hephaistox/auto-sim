@@ -48,8 +48,9 @@ conventions:
     GenerationAleatoire: "auto-opti.prng, par la façade auto-sim.alea (prng)"
     LoisDeProbabilite: "auto-opti.proba-dist, par la façade auto-sim.alea (distribution, draw) ; routings reçoit les lois sur le générateur du modèle"
     GrainesParAdresse: "auto-opti.seed, par la façade auto-sim.alea (child-seed, replication-seed)"
-    FonctionsMathematiques: "auto-opti.maths (ceil, sqrt…) : ui.time-picker, demo.montecarlo"
-    EstimationDUneMoyenne: "auto-opti.sample (convergence, aggregate, proportion) : replications, demo.montecarlo"
+    FonctionsMathematiques: "auto-opti.maths (ceil, sqrt…) : ui.time-picker"
+    EstimationDUneMoyenne: "auto-opti.sample (convergence, aggregate, proportion) : replications"
+    EstimationDePi: "auto-opti.problems.montecarlo (dart, estimate) : demo.montecarlo"
     VariablesTemporelles: "aucune (à construire, tb-var d'auto-opti)"
     MoteurDExecution: "aucun (à construire, port d'exécution d'auto-opti, auto-opti:REQ-EXE-002)"
   # Annuaires : un seul subsiste ; le reste est passé en fonctions (REQ-NFR-002 : fonctions dans le moteur, annuaire seulement en bordure)

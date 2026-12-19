@@ -29,6 +29,7 @@
   stopped, the voice and the settings (`localStorage`): the demonstrator starts again from there."
   (:require
    ["react-dom"                    :as react-dom]
+   [auto-opti.problems.montecarlo  :as opt-mc]
    [auto-sim                       :as-alias sim]
    [auto-sim.demo.montecarlo       :as mc]
    [auto-sim.demo.montecarlo-scene :as mcs]
@@ -647,7 +648,7 @@
                          (.fill ctx)))
                      (loop [i from]
                        (when (< i n-old)
-                         (let [{::mc/keys [x y in?]} (points i)]
+                         (let [{::opt-mc/keys [x y in?]} (points i)]
                            (set! (.-fillStyle ctx) (if in? green red))
                            (.fillRect ctx (- (px x) r) (- (py y) r) (* 2 r) (* 2 r)))
                          (recur (inc i))))
@@ -677,7 +678,7 @@
            best nil
            best-d (* radius radius)]
       (if (< i n)
-        (let [{::mc/keys [x y]} (points i)
+        (let [{::opt-mc/keys [x y]} (points i)
               d (+ (* (- x px) (- x px)) (* (- y py) (- y py)))]
           (if (<= d best-d) (recur (inc i) i d) (recur (inc i) best best-d)))
         best))))
@@ -801,7 +802,7 @@
                  :stroke (color :accent)
                  :stroke-width 0.02}])
        (for [i (range n-old n)
-             :let [{::mc/keys [x y in?]} (points i)
+             :let [{::opt-mc/keys [x y in?]} (points i)
                    last? (= i (dec n))]]
          ^{:key i}
          [:circle {:cx x
@@ -811,7 +812,7 @@
                    :stroke (when last? (color :text))
                    :stroke-width 0.014
                    :style {:cursor "pointer"}}])
-       (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (points hover))]
+       (when-let [{::opt-mc/keys [x y in?]} (and hover (< hover n) (points hover))]
          [:circle {:cx x
                    :cy y
                    :r 0.06
@@ -834,7 +835,7 @@
                    (label 0.5 -0.05 0.09 (if (= lang :en) "radius 1" "rayon 1"))
                    (label 0 0.3 0.16 (if (= lang :en) "area π" "surface π"))]
           nil))]
-     (when-let [{::mc/keys [x y distance in?]} (and hover (< hover n) (points hover))]
+     (when-let [{::opt-mc/keys [x y distance in?]} (and hover (< hover n) (points hover))]
        [:div {:style (merge digits
                             {:position "absolute"
                              :left (str (* 100 (/ (+ x 1.06) 2.12)) "%")
@@ -972,7 +973,7 @@
 (defn- draw-told
   "The draw `k` told in words, under its row at `top`: where it fell, why it is green or red, and the estimation of
   π it gives with the draws before it; in darts and a round at the level of discovery."
-  [lang level top {::mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
+  [lang level top {::opt-mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
   (let [en? (= lang :en)
         darts? (= level :discovery)
         c (color (if in? :green :red))
@@ -1060,7 +1061,7 @@
          "π ≈"]]]
       [:tbody
        (for [i (range (dec n) (max -1 (- n (inc rows))) -1)
-             :let [{::mc/keys [distance in?]} (points i)
+             :let [{::opt-mc/keys [distance in?]} (points i)
                    {:keys [green red]} (count-at greens i)
                    newest? (= i (dec n))]]
          ^{:key i}
