@@ -5,7 +5,8 @@
    [auto-sim                       :as-alias sim]
    [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.discrete-event :as sim-engine]
-   [auto-sim.engine.event-ordering :as sim-ordering]))
+   [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.event-queue    :as sim-queue]))
 
 (def model-data
   #::{:routes {:blue [{:m :m1
@@ -55,7 +56,7 @@
                         (cond-> event-return
                           :else (update-in [::sim/state ::nb] (fnil inc 0))
                           :else (update ::sim/future-events
-                                        (fnil conj [])
+                                        sim-queue/plan
                                         (let [route-kw (sim-alea/draw route-prob-distribution)
                                               route (get routes route-kw)]
                                           {::sim/bucket bucket
@@ -63,7 +64,7 @@
                                            ::remain-route route
                                            ::sim/type :process-operation}))
                           (< nb 4) (update ::sim/future-events
-                                           (fnil conj [])
+                                           sim-queue/plan
                                            {::sim/bucket (+ 100 bucket)
                                             ::sim/type :init}))))
               :process-operation (fn [event-return event bucket]
@@ -72,13 +73,13 @@
                                      (if (empty? remain-route)
                                        (update event-return
                                                ::sim/future-events
-                                               (fnil conj [])
+                                               sim-queue/plan
                                                {::sim/bucket bucket
                                                 ::route-kw route-kw
                                                 ::sim/type :end})
                                        (update event-return
                                                ::sim/future-events
-                                               (fnil conj [])
+                                               sim-queue/plan
                                                {::sim/bucket (+ bucket pt)
                                                 ::route-kw route-kw
                                                 ::remain-route rremain-route
@@ -121,7 +122,7 @@
                             (fn [event-return _ _]
                               (-> event-return
                                   (update ::sim/future-events
-                                          conj
+                                          sim-queue/plan
                                           #::sim{:bucket -1
                                                  :type :init}))))
                   sim-engine/run)

@@ -94,7 +94,7 @@ The event registry associates an event type to an event
 
 When the scheduler executes an event, the function receives an `event-return` and can update it:
 
-- `::sim/future-events`: the event execution can add events in future events, so the scheduler will execute that events in the future.
+- `::sim/future-events`: the queue of the events to execute. The event execution can add an event with `auto-sim.engine.event-queue/plan`, so the scheduler will execute it in the future, remove one with `cancel` or move it to another date with `postpone`.
 - `::sim/state`: the state of the simulation, some mutable data.
 
 In the case of our demo, there are `3` event types:
@@ -102,7 +102,7 @@ In the case of our demo, there are `3` event types:
 
 ## Sorter
 
-The scheduler uses the `::sim/sorter` to order the future events in the `future-events` list. One way to create this function is to use `sim-ordering/sorter` helper. Each argument of the function compares two event, if a comparaison can't order two events, then the next argument is tested:
+The scheduler uses the `::sim/sorter` to order the future events in the `future-events` queue: it compares two events. One way to create this function is to use `sim-ordering/sorter` helper. Each argument of the function compares two event, if a comparaison can't order two events, then the next argument is tested:
 
 ```clojure
 (sim-ordering/sorter (sim-ordering/fields ::sim-engine/bucket)

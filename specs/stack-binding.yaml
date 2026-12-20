@@ -38,7 +38,8 @@ conventions:
   interfaces:
     FaireTournerLaSimulation: "auto-sim.engine.discrete-event : initial-snapshot, continue, run, run-to, run-iteration, clear-stopping-definition, clear-stopping-criteria ; le modèle est une map {::event-registry ::sorter ::stopping-definition ::bucket ::state ::future-events ::past-events ::iteration ::stopping-criteria}"
     ExecutionDUnEvenement: "fonction (f event-return event bucket) rangée dans ::event-registry sous son ::type ; rend ::state, ::future-events, et au besoin ::errors ou ::stopping-criteria"
-    OrdonnerLesEvenements: "auto-sim.engine.event-ordering : fields, types, hashes (comparateurs), sorter (composition, tri complet)"
+    ChangerLesEvenementsFuturs: "auto-sim.engine.event-queue : plan, cancel, postpone, next-event, events"
+    OrdonnerLesEvenements: "auto-sim.engine.event-ordering : fields, types, hashes (comparateurs), sorter (composition en un comparateur)"
     DefinirLArret: "auto-sim.engine.stopping-criteria : stop-bucket, stop-iteration, stop-now, stop-state-contains (ajoutent une fonction à ::stopping-definition), eval"
     EnroberLesExecutions: "auto-sim.engine.middleware : wrap-tap-request, wrap-tap-response, wrap-rendering, wrap — signature (f current-event state future-events), plus alignée sur le moteur ni branchée"
     FaireVivreLesEntites: "auto-sim.engine.entity : create, update, state, dispose, dispose-with-history, lifecycle-status, is-created?, is-living?, is-disposed?, errors, entity-errors, schedule, schedule-new-entity, schedule-events, schedule-entity-every, create-entities-evt, evt-sink, evt-sink-with-history"
@@ -71,7 +72,7 @@ types:
   long: long
   decimal: double
   boolean: boolean
-  list<T>: vecteur ou séquence (triée pour les événements futurs)
+  list<T>: vecteur ou séquence ; file auto-sim.engine.event-queue pour les événements futurs
   map<K,V>: map
   struct: map aux clés :auto-sim/*
   enum: keyword
@@ -96,7 +97,7 @@ protocols:
 # Composant → bibliothèque, telles que le code les requiert
 libraries:
   langage:  { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.8.1686 en CI)" }
-  autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity) et auto-core.data.sequence/idx-of (engine.event-ordering, rc.resource.consumption), REQ-NFR-008 ; auto-core.data.priority-map disponible pour #8" }
+  autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity), REQ-NFR-008 ; auto-core.data.priority-map (engine.event-queue, #8)" }
   autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git, épinglé sur main", usage: "par la façade auto-sim.alea : prng, proba-dist, seed (graines par adresse) ; maths (ui.time-picker, replications, demo.montecarlo) ; tb-var (demo.montecarlo, #14 à venir)" }
 
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, devcards)

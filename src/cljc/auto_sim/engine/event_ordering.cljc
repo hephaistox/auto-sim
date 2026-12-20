@@ -16,13 +16,17 @@
   ## Simultaneous events
   Two or more events are simultaneous if they happen at the same date in the scheduler."
   (:require
-   [auto-core.data.sequence :as core-sequence]
-   [auto-sim                :as-alias sim]))
+   [auto-sim :as-alias sim]))
 
-(defn- position
-  "Position of `x` in `coll`, after the last one when absent."
-  [coll x]
-  (or (core-sequence/idx-of coll x) (count coll)))
+(defn position-fn
+  "Returns a function giving the position of a value in `order`, after the last one when it is absent.
+
+  To call once, when a comparator is built: `order` is turned into a map from a value to its position. The function
+  returned is the one called at each comparison, it reads the map instead of going through `order` (#8)."
+  [order]
+  (let [positions (zipmap (distinct order) (range))
+        absent (count order)]
+    (fn [x] (get positions x absent))))
 
 (defn fields
   "Returns a function to compare `e1` and `e2` based on values of field `field`. `nil` values are considered like `infinity`, so two of them are equal."
@@ -42,14 +46,15 @@
   The types absent of `evt-type-priorities` come after the ones in it, and are equal to each other; the events without
   type come last."
   [evt-type-priorities]
-  (fn [e1 e2]
-    (let [te1 (::sim/type e1)
-          te2 (::sim/type e2)]
-      (cond
-        (nil? te1) (if (nil? te2) 0 666)
-        (nil? te2) -666
-        (not= te1 te2) (- (position evt-type-priorities te1) (position evt-type-priorities te2))
-        :else 0))))
+  (let [position (position-fn evt-type-priorities)]
+    (fn [e1 e2]
+      (let [te1 (::sim/type e1)
+            te2 (::sim/type e2)]
+        (cond
+          (nil? te1) (if (nil? te2) 0 666)
+          (nil? te2) -666
+          (= te1 te2) 0
+          :else (- (position te1) (position te2)))))))
 
 (defn- sequences
   "Compares two events with their sequence number `::sim/seq`, given when they enter the queue (#63): at equal date
@@ -57,19 +62,17 @@
   []
   (fn [e1 e2] (compare (::sim/seq e1) (::sim/seq e2))))
 
-(defn- orders
-  "Orders events by date."
-  [order-fns e1 e2]
-  (loop [[order-fn & rorder-fns] order-fns]
-    (if (nil? order-fn) 0 (let [res (order-fn e1 e2)] (if (zero? res) (recur rorder-fns) res)))))
+(defn- then
+  "Comparator comparing with `order-fn1`, then with `order-fn2` in case of equality."
+  [order-fn1 order-fn2]
+  (fn [e1 e2] (let [res (order-fn1 e1 e2)] (if (zero? res) (order-fn2 e1 e2) res))))
 
 (defn sorter
-  "A `sorter` returns a function to sort events. The comparison is done in the order of elements in `order-fns`.
+  "A `sorter` is the comparator of events, as `compare`, giving the order of their execution. The comparison is done in the order of elements in `order-fns`.
 
   The sequence number of the events (#63) is always the last comparison, so the order is total and the same on
   every platform.
 
-  Returns a function with two events as parameters and returning the comparison of them, according to event-orderings."
+  The engine keeps its queue of future events in that order (`auto-sim.engine.event-queue`, #8)."
   [& order-fns]
-  (let [order-fns (concat order-fns [(sequences)])]
-    (fn [events] (sort (fn [e1 e2] (orders order-fns e1 e2)) events))))
+  (reduce then (concat order-fns [(sequences)])))

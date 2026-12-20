@@ -444,7 +444,7 @@ product "auto-sim" {
           AC-002-02 "Les cas limites sont des causes d'arrêt documentées, jamais des exceptions : causalité rompue, type d'événement inconnu, échec d'exécution, plus d'événement futur, ordre manquant, erreur rendue par l'événement"
           AC-002-03 "L'ordre à date égale est composé par le modèle à partir de comparateurs fournis (champ, type selon une liste de priorités), chacun ne départageant que les égalités du précédent"
           AC-002-04 "À construire (#21) — Un type d'événement absent de la liste de priorités passe après les types connus (#21) ; une valeur absente est triée en dernier"
-          AC-002-05 "À construire (#8) — Le coût d'un événement ne croît pas avec un retri complet des événements futurs, pour rester praticable sur des millions d'événements"
+          AC-002-05 "Réalisé (#8) — Le coût d'un événement ne croît pas avec un retri complet des événements futurs, pour rester praticable sur des millions d'événements"
         }
       }
       US-003 "En tant que développeur, je veux arrêter une simulation sur des critères choisis, afin de borner un

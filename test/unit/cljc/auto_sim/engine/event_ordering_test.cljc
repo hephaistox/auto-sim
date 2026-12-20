@@ -36,23 +36,23 @@
                  :seq 2}
           #::sim{:type :a
                  :seq 3}]
-         ((sut/sorter (sut/types [:a]))
-          [#::sim{:type :a
-                  :seq 3}
-           #::sim{:type :a
-                  :seq 1}
-           #::sim{:type :a
-                  :seq 2}]))
+         (sort (sut/sorter (sut/types [:a]))
+               [#::sim{:type :a
+                       :seq 3}
+                #::sim{:type :a
+                       :seq 1}
+                #::sim{:type :a
+                       :seq 2}]))
       "At equal priority, the sequence number decides: the first queued comes first (#63)")
   (is (= [#::sim{:type :a
                  :seq 3}
           #::sim{:type :b
                  :seq 1}]
-         ((sut/sorter (sut/types [:a :b]))
-          [#::sim{:type :b
-                  :seq 1}
-           #::sim{:type :a
-                  :seq 3}]))
+         (sort (sut/sorter (sut/types [:a :b]))
+               [#::sim{:type :b
+                       :seq 1}
+                #::sim{:type :a
+                       :seq 3}]))
       "The sequence number comes after the other comparisons"))
 
 (deftest sorter-test
@@ -60,20 +60,20 @@
            :foo 1}
           {::sim/type :b
            :foo 2}]
-         ((sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
-          [{::sim/type :a
-            :foo 1}
-           {::sim/type :b
-            :foo 2}])))
+         (sort (sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
+               [{::sim/type :a
+                 :foo 1}
+                {::sim/type :b
+                 :foo 2}])))
   (is (= [{::sim/type :a
            :foo 1}
           {::sim/type :b
            :foo 2}]
-         ((sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
-          [{::sim/type :b
-            :foo 2}
-           {::sim/type :a
-            :foo 1}]))))
+         (sort (sut/sorter (sut/fields :foo) (sut/types [:a :b :c]))
+               [{::sim/type :b
+                 :foo 2}
+                {::sim/type :a
+                 :foo 1}]))))
 
 (deftest sorter-fields-test
   (let [f (sut/sorter (sut/fields :foo) (sut/fields :bar))]
@@ -81,31 +81,35 @@
              :bar 2}
             {:foo 2
              :bar 3}]
-           (f [{:foo 1
-                :bar 2}
-               {:foo 2
-                :bar 3}])))
+           (sort f
+                 [{:foo 1
+                   :bar 2}
+                  {:foo 2
+                   :bar 3}])))
     (is (= [{:foo 2
              :bar 30}
             {:foo 3
              :bar 2}]
-           (f [{:foo 3
-                :bar 2}
-               {:foo 2
-                :bar 30}])))
+           (sort f
+                 [{:foo 3
+                   :bar 2}
+                  {:foo 2
+                   :bar 30}])))
     (is (= [{:foo 2
              :bar 2}
             {:foo 2
              :bar 30}]
-           (f [{:foo 2
-                :bar 2}
-               {:foo 2
-                :bar 30}])))
+           (sort f
+                 [{:foo 2
+                   :bar 2}
+                  {:foo 2
+                   :bar 30}])))
     (is (= [{:foo 2
              :bar 30}
             {:foo 2
              :bar 200}]
-           (f [{:foo 2
-                :bar 200}
-               {:foo 2
-                :bar 30}])))))
+           (sort f
+                 [{:foo 2
+                   :bar 200}
+                  {:foo 2
+                   :bar 30}])))))
