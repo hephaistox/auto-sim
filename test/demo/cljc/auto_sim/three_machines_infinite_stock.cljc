@@ -7,6 +7,7 @@
    [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.production.routings   :as sim-routings]))
 
 (def order-stub
@@ -39,11 +40,12 @@
       #::sim{:state (-> state
                         (assoc :n-jobs (inc n-jobs)))
              :future-events (cond-> future-events
-                              (< n-jobs (dec max-jobs)) (conj #::sim{:type :new-job
-                                                                     :bucket (+ 100 bucket)})
-                              :else (conj #::sim{:type :new-op
-                                                 :route route
-                                                 :bucket bucket}))})))
+                              (< n-jobs (dec max-jobs)) (sim-queue/plan #::sim{:type :new-job
+                                                                               :bucket (+ 100
+                                                                                          bucket)})
+                              :else (sim-queue/plan #::sim{:type :new-op
+                                                           :route route
+                                                           :bucket bucket}))})))
 
 (defn new-op
   [event-return event bucket]
@@ -52,9 +54,9 @@
     (-> event-return
         (update ::sim/future-events
                 #(cond-> %
-                   operation (conj #::sim{:type :new-op
-                                          :route (vec roperations)
-                                          :bucket (+ bucket (:pt operation))}))))))
+                   operation (sim-queue/plan #::sim{:type :new-op
+                                                    :route (vec roperations)
+                                                    :bucket (+ bucket (:pt operation))}))))))
 
 (defn run
   []

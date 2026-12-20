@@ -2,7 +2,8 @@
   "Stopping criterias model when the simulation should stop."
   (:refer-clojure :exclude [eval remove])
   (:require
-   [auto-sim :as-alias sim-engine]))
+   [auto-sim                    :as-alias sim-engine]
+   [auto-sim.engine.event-queue :as sim-queue]))
 
 ;; ********************************************************************************
 ;; Private API
@@ -21,7 +22,7 @@
     (let [{snapshot-bucket ::sim-engine/bucket
            future-events ::sim-engine/future-events}
           snapshot
-          next-bucket (::sim-engine/bucket (first future-events))]
+          next-bucket (::sim-engine/bucket (sim-queue/next-event future-events))]
       (when (or (nil? stopping-bucket) (and (some? next-bucket) (> next-bucket stopping-bucket)))
         #::sim-engine{:doc ["Stops before bucket %d, as bucket %d is required"
                             next-bucket

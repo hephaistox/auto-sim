@@ -99,13 +99,13 @@
          1000
          (prop/for-all [orders (gen/vector gen-order 0 3) events gen-events]
                        (= (expected-sort orders events)
-                          ((apply sut/sorter (map ->order-fn orders)) events))))
+                          (sort (apply sut/sorter (map ->order-fn orders)) events))))
 
 (defspec sorter-returns-a-permutation-test
          500
          (prop/for-all [orders (gen/vector gen-order 0 3) events gen-events]
                        (= (frequencies events)
-                          (frequencies ((apply sut/sorter (map ->order-fn orders)) events)))))
+                          (frequencies (sort (apply sut/sorter (map ->order-fn orders)) events)))))
 
 (defspec sorter-does-not-depend-on-the-input-order-test
          1000
@@ -115,7 +115,7 @@
            orders
            (gen/vector gen-order 0 3)]
           (let [sorter (apply sut/sorter (map ->order-fn orders))]
-            (= (sorter events) (sorter shuffled)))))
+            (= (sort sorter events) (sort sorter shuffled)))))
 
 (defspec missing-values-are-last-test
          500
@@ -123,8 +123,8 @@
           [events gen-events priorities gen-priorities]
           (let [missing-last? (fn [field sorted]
                                 (every? #(nil? (field %)) (drop-while #(some? (field %)) sorted)))]
-            (and (missing-last? ::sim/bucket ((sut/sorter (sut/fields ::sim/bucket)) events))
-                 (missing-last? ::sim/type ((sut/sorter (sut/types priorities)) events))))))
+            (and (missing-last? ::sim/bucket (sort (sut/sorter (sut/fields ::sim/bucket)) events))
+                 (missing-last? ::sim/type (sort (sut/sorter (sut/types priorities)) events))))))
 
 ;; *********************************************
 ;; Same order on every platform

@@ -26,7 +26,8 @@
    [auto-sim                       :as-alias sim]
    [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.discrete-event :as sim-engine]
-   [auto-sim.engine.event-ordering :as sim-ordering]))
+   [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.event-queue    :as sim-queue]))
 
 (def master-seed
   "The master seed of the demonstrator, chosen so that the story can tell what it shows: a green point first, then a
@@ -45,8 +46,8 @@
       #::sim{:state (cond-> (update state ::points conj point)
                       (::opt-mc/in? point) (update ::greens opt-tb-var/measure bucket 1))
              :future-events (cond-> future-events
-                              (< (inc bucket) n) (conj #::sim{:type ::throw
-                                                              :bucket (inc bucket)}))})))
+                              (< (inc bucket) n) (sim-queue/plan #::sim{:type ::throw
+                                                                        :bucket (inc bucket)}))})))
 
 (defn model
   "The initial snapshot of the simulation throwing `n` darts (default [[n-max]]), one per date from 0, with `seed`

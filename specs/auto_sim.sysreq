@@ -73,8 +73,8 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
     depends-on REQ-SIM-001, REQ-SIM-005
     source "AC-002-01 ; engine/discrete_event.cljc:continue, run-snapshot ; test: discrete_event_test.cljc:continue-test"
     :: "Un événement est indivisible et instantané, à une date"
-    "Quand un utilisateur poursuit un modèle (continue), auto-sim doit trier les événements futurs avec le trieur du
-     modèle, exécuter le premier, avancer la date courante à la sienne, incrémenter l'itération, l'ajouter à la fin
+    "Quand un utilisateur poursuit un modèle (continue), auto-sim doit exécuter le premier des événements futurs selon le
+     trieur du modèle, avancer la date courante à la sienne, incrémenter l'itération, l'ajouter à la fin
      des événements passés, et recommencer jusqu'à ce qu'un critère d'arrêt soit levé, puis rendre le dernier
      instantané avec ses critères d'arrêt."
     priority must
@@ -223,19 +223,21 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-025 "Départage identique d'une plateforme à l'autre" : ubiquitous
     depends-on REQ-SIM-005
-    source "#63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/discrete_event.cljc:number-events ; test: discrete_event_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
+    source "#63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/event_queue.cljc:plan ; test: discrete_event_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
     :: "Le départage des simultanés ne doit pas casser la reproductibilité JVM/JS (REQ-NFR-001)"
     "auto-sim doit départager les événements simultanés de la même façon sur la JVM et en JavaScript, et d'une
      exécution à l'autre, à données et graine identiques."
     priority must
 
-  // État actuel : le trieur retrie toute la liste des événements futurs à chaque itération
-  // (engine/discrete_event.cljc:run-snapshot, engine/event_ordering.cljc:sorter).
+  // NOTE (#8, 2026-12-20) : les exécutions d'événements reçoivent et rendent la file elle-même, plus un vecteur : c'est
+  // ce qui évite de la convertir et de comparer ce qui a changé. Coût par événement avant → après : 1 en file 0,62 →
+  // 0,71 µs ; 3 : 1,08 → 0,96 ; 10 : 3,1 → 1,2 ; 100 : 40 → 1,5 ; 1000 : 358 → 2,0.
   REQ-SIM-026 "File des événements futurs en priority-map" : ubiquitous
     depends-on REQ-SIM-005
-    source "#8 ; auto-core#25"
-    "À construire (#8) — auto-sim doit tenir les événements futurs dans la priority-map immuable d'auto-core, sans
-     retrier toute la liste à chaque itération."
+    source "#8 ; auto-core#25 ; engine/event_queue.cljc ; test: event_queue_test.cljc, discrete_event_test.cljc:returned-future-events-test, discrete_event_prop_test.cljc:changed-queue-follows-the-reference-engine-test"
+    :: "Le trieur est un comparateur d'événements ; une exécution planifie, annule ou reporte par auto-sim.engine.event-queue"
+    "auto-sim doit tenir les événements futurs dans la priority-map immuable d'auto-core, sans retrier toute la liste à
+     chaque itération."
     priority should
 
   // ÉCART : les middlewares gardent l'ancienne signature (f current-event state future-events) alors que le moteur

@@ -3,6 +3,7 @@
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sut]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])))
@@ -12,8 +13,8 @@
   [{::sim/keys [state future-events]} _ bucket]
   #::sim{:state (update state :n (fnil inc 0))
          :future-events (cond-> future-events
-                          (< bucket 40) (conj #::sim{:type :tick
-                                                     :bucket (+ 10 bucket)}))})
+                          (< bucket 40) (sim-queue/plan #::sim{:type :tick
+                                                               :bucket (+ 10 bucket)}))})
 
 (def model
   (sim-engine/initial-snapshot #::sim{:sorter (sim-ordering/sorter (sim-ordering/fields
@@ -82,7 +83,7 @@
              (-> (sut/advance-to-bucket p 25)
                  sut/current
                  ::sim/future-events
-                 first
+                 sim-queue/next-event
                  ::sim/bucket))))
     (is (= [2 1]
            (shown (-> p

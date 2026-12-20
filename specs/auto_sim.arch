@@ -48,6 +48,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides ExecutionDUnEvenement
     consumes FaireTournerLaSimulation
     consumes OrdonnerLesEvenements
+    consumes ChangerLesEvenementsFuturs
     consumes DefinirLArret
     consumes EnroberLesExecutions
     consumes FaireVivreLesEntites
@@ -61,7 +62,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
   }
 
   // source: deps.edn (:deps com.github.hephaistox/auto-core)
-  externalSystem AutoCore :: "auto-core : code portable (erreurs, positions dans une séquence, REQ-NFR-008), structures de données (priority-map)" {
+  externalSystem AutoCore :: "auto-core : code portable (erreurs, REQ-NFR-008), structures de données (priority-map)" {
     provides CodePortable
     provides FileDePriorite
   }
@@ -180,6 +181,15 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     interface ExecutionDUnEvenement :: "Contrat d'une fonction d'exécution rangée dans ::sim/event-registry sous son ::sim/type ; rend ::sim/state, ::sim/future-events et au besoin ::sim/errors ou ::sim/stopping-criteria" satisfies [REQ-SIM-004, REQ-SIM-011, REQ-SIM-012] {
       execute(1: required RetourDEvenement eventReturn, 2: required Evenement event, 3: required Tranche bucket)
         returns RetourDEvenement :: "Reçoit l'état et les événements futurs sans l'événement courant ; une exception est attrapée en cause ::sim/failed-event-execution"
+    }
+
+    // source: src/cljc/auto_sim/engine/event_queue.cljc (#8)
+    interface ChangerLesEvenementsFuturs :: "auto-sim.engine.event-queue : ce qu'une exécution d'événement lit et change dans ::sim/future-events" satisfies [REQ-SIM-026] {
+      safe plan(1: required MapLibre futureEvents, 2: required Evenement event) returns MapLibre :: "Ajoute un événement, après ceux que le trieur tient pour égaux [plan]"
+      safe cancel(1: required MapLibre futureEvents, 2: required Evenement event) returns MapLibre :: "Retire un événement [cancel]"
+      safe postpone(1: required MapLibre futureEvents, 2: required Evenement event, 3: required Tranche bucket) returns MapLibre :: "Reporte un événement à une autre date [postpone]"
+      safe nextEvent(1: required MapLibre futureEvents) returns Evenement :: "Le prochain événement, nil s'il n'y en a pas [next-event]"
+      safe events(1: required MapLibre futureEvents) returns list<Evenement> :: "Tous les événements, dans l'ordre d'exécution [events]"
     }
 
     // source: src/cljc/auto_sim/engine/event_ordering.cljc
@@ -325,25 +335,21 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe proportion(1: required long succes, 2: required long essais, 3: required double echelle) returns MapLibre :: "Moyenne et intervalle à partir des seuls comptes, en temps constant [auto-opti.sample/proportion]"
     }
 
-    // source: engine/discrete_event.cljc, entity.cljc (try-all), event_ordering.cljc, rc/resource/consumption.cljc (idx-of) ; REQ-NFR-008
+    // source: engine/discrete_event.cljc, entity.cljc (try-all) ; REQ-NFR-008
     // Les identifiants d'entités et de consommations sont des compteurs depuis #63 : auto-core.uuid n'est plus utilisé.
     interface CodePortable :: "auto-core : ce qui diffère d'une plateforme à l'autre, pour que le noyau n'en contienne rien (REQ-NFR-008)" {
       tryAll(1: required ValeurEdn expression, 2: required ValeurEdn gestionnaire) returns ValeurEdn :: "[auto-core.error/try-all]"
-      safe idxOf(1: required list<ValeurEdn> sequence, 2: required ValeurEdn valeur) returns long :: "[auto-core.data.sequence/idx-of]"
     }
 
-    // source: stack-binding.yaml (libraries.autoCore : auto-core.data.priority-map disponible pour #8) — aucun appel
-    // source: auto-core, src/cljc/auto_core/data/priority_map.cljc (contrat lu le 2026-12-16) ; aucun appel
-    // dans auto-sim. À priorité égale, les clés sortent dans l'ordre où leur priorité a été posée (premier entré,
-    // premier sorti, compteur interne) : c'est le numéro de séquence (#63) ; re-poser la priorité d'un événement
-    // reporté lui donne un nouveau rang, comme le veut #63.
-    interface FileDePriorite :: "auto-core.data.priority-map : priority-map immuable, cible de la file des événements futurs (#8)" meta { aConstruire = true issue = "#8" } satisfies [REQ-SIM-026] {
-      safe priorityMapBy(1: required MapLibre comparateur) returns MapLibre :: "File vide, priorités comparées par le comparateur fourni [priority-map-by]"
-      safe assoc(1: required MapLibre file, 2: required MapLibre cle, 3: required MapLibre priorite) returns MapLibre :: "Ajoute une clé ou change sa priorité, O(log n) [assoc]"
-      safe dissoc(1: required MapLibre file, 2: required MapLibre cle) returns MapLibre :: "Retire une clé (annulation), O(log n) [dissoc]"
+    // source: auto-core, src/cljc/auto_core/data/priority_map.cljc ; appelée par engine/event_queue.cljc (#8)
+    // La clé est le numéro de séquence ::sim/seq (#63), la priorité est l'événement lui-même, comparé par ::sim/sorter.
+    interface FileDePriorite :: "auto-core.data.priority-map : priority-map immuable, file des événements futurs (#8)" satisfies [REQ-SIM-026] {
+      safe priorityMapBy(1: required Trieur comparateur) returns MapLibre :: "File vide, priorités comparées par le comparateur fourni [priority-map-by]"
+      safe assoc(1: required MapLibre file, 2: required long cle, 3: required Evenement priorite) returns MapLibre :: "Ajoute une clé ou change sa priorité, O(log n) [assoc]"
+      safe dissoc(1: required MapLibre file, 2: required long cle) returns MapLibre :: "Retire une clé (annulation), O(log n) [dissoc]"
       safe peek(1: required MapLibre file) returns MapLibre :: "La clé de plus petite priorité et sa priorité, O(log n) [peek]"
       safe pop(1: required MapLibre file) returns MapLibre :: "La file sans son minimum, O(log n) [pop]"
-      safe priority(1: required MapLibre file, 2: required MapLibre cle) returns MapLibre :: "Priorité d'une clé, O(1) [priority]"
+      safe seq(1: required MapLibre file) returns list<MapLibre> :: "Les clés et leurs priorités, dans l'ordre des priorités [seq]"
     }
 
     // source: #14, auto_sim.sysreq REQ-STAT-001 — aucun appel
@@ -465,17 +471,18 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     container NoyauPortable :: "Noyau portable : moteur à événements discrets, entités, ressources, production et gammes ; fonctions pures sur des maps :auto-sim/*, sans aucune dépendance de rendu (engine/ et production/ ne requièrent qu'auto-core, pour le code portable)" technology "Clojure/ClojureScript (.cljc), bibliothèque deps.edn consommée par :git/sha" satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-003, REQ-NFR-007, REQ-RND-004, REQ-VV-001] {
 
       // source: src/cljc/auto_sim/engine/discrete_event.cljc
-      component MoteurAEvenementsDiscrets :: "Ordonnanceur : trie les événements futurs avec ::sim/sorter, évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events) ; pilotage pur pas à pas (auto-sim.engine.pilot, #54)" satisfies [REQ-CTL-006, REQ-SIM-001, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
+      component MoteurAEvenementsDiscrets :: "Ordonnanceur : tient les événements futurs dans une priority-map ordonnée par ::sim/sorter (event-queue, #8), évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events) ; pilotage pur pas à pas (auto-sim.engine.pilot, #54)" satisfies [REQ-CTL-006, REQ-SIM-001, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-SIM-026, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
         provides FaireTournerLaSimulation
+        provides ChangerLesEvenementsFuturs
         requires ExecutionDUnEvenement
         requires DefinirLArret
         requires CodePortable
+        requires FileDePriorite
       }
 
       // source: src/cljc/auto_sim/engine/event_ordering.cljc
       component OrdreDesEvenements :: "Comparateurs fournis (champ, type, hash) et leur composition en trieur ; le trieur est rangé par le client dans ::sim/sorter, le moteur ne requiert pas ce namespace" satisfies [REQ-SIM-005, REQ-SIM-023, REQ-SIM-024, REQ-SIM-025] realizes module OrdreDesEvenements {
         provides OrdonnerLesEvenements
-        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
@@ -498,7 +505,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       component RessourcesEtConsommateurs :: "Ressources de capacité limitée sous ::sim/resource : saisie, file d'attente, libération, changement de capacité ; politiques FIFO/LIFO et sans préemption passées en fonctions ; consommations identifiées par uuid" satisfies [REQ-RC-001, REQ-RC-002, REQ-RC-007, REQ-RC-008, REQ-RC-011, REQ-RC-014] realizes module RessourcesEtConsommateurs {
         provides PartagerLesRessources
         requires FaireVivreLesEntites
-        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/production/route.cljc, production/machine.cljc (hors de engine/, dépend de lui, #16)
@@ -616,6 +622,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: test/demo/cljc/auto_sim/demo_resource.cljc (usage type d'un client)
     connect Developpeur -> CodeDAssemblage over "Appel de fonction" sync :: "écrit le modèle et ses exécutions d'événements"
     connect CodeDAssemblage -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync
+    connect CodeDAssemblage -> MoteurAEvenementsDiscrets.ChangerLesEvenementsFuturs over "Appel de fonction" sync :: "depuis ses exécutions d'événements"
     connect CodeDAssemblage -> OrdreDesEvenements.OrdonnerLesEvenements over "Appel de fonction" sync :: "construit le trieur rangé dans ::sim/sorter"
     connect CodeDAssemblage -> CriteresDArret.DefinirLArret over "Appel de fonction" sync
     connect CodeDAssemblage -> Entites.FaireVivreLesEntites over "Appel de fonction" sync :: "depuis ses exécutions d'événements"
@@ -636,11 +643,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Production.FaireVivreLesEntites -> Entites.FaireVivreLesEntites over "Appel de fonction" sync
 
     // Vers auto-core et auto-opti (requires directs, sans façade).
-    // source: src/cljc/auto_sim/engine/discrete_event.cljc, entity.cljc (try-all), event_ordering.cljc, consumption.cljc (idx-of)
+    // source: src/cljc/auto_sim/engine/discrete_event.cljc, entity.cljc (try-all)
     connect MoteurAEvenementsDiscrets.CodePortable -> AutoCore.CodePortable over "Macro" sync
-    connect OrdreDesEvenements.CodePortable -> AutoCore.CodePortable over "Appel de fonction" sync
+    // source: src/cljc/auto_sim/engine/event_queue.cljc (#8)
+    connect MoteurAEvenementsDiscrets.FileDePriorite -> AutoCore.FileDePriorite over "Appel de fonction" sync
     connect Entites.CodePortable -> AutoCore.CodePortable over "Macro" sync
-    connect RessourcesEtConsommateurs.CodePortable -> AutoCore.CodePortable over "Appel de fonction" sync
     // source: src/cljc/auto_sim/production/routings.cljc (require auto-opti.proba-dist)
     connect Gammes.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: #38, src/cljc/auto_sim/alea.cljc

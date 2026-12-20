@@ -4,7 +4,8 @@
    [auto-sim.engine.discrete-event :as sut]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-sim.engine.event-ordering :as sim-ordering]))
+   [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.event-queue    :as sim-queue]))
 
 ;; ********************************************************************************
 ;;  Helpers
@@ -13,7 +14,7 @@
 (def order-stub (sim-ordering/sorter (sim-ordering/fields :foo) (sim-ordering/types [:a :b :c])))
 
 (defn- strip-seq
-  "Removes the sequence numbers (#63), tested on their own in `sequence-test`."
+  "The future events as a vector, without the sequence numbers (#63), tested on their own in `sequence-test`."
   [snapshot]
   (let [strip (fn [events] (mapv #(dissoc % ::sim/seq) events))
         strip-doc (fn [doc]
@@ -22,9 +23,10 @@
                       (::sim/current-event doc) (update ::sim/current-event dissoc ::sim/seq)
                       (::sim/doc doc)
                       (update ::sim/doc (fn [d] (mapv #(if (map? %) (dissoc % ::sim/seq) %) d)))))]
-    (cond-> (dissoc snapshot ::sim/next-seq)
+    (cond-> snapshot
       (contains? snapshot ::sim/past-events) (update ::sim/past-events strip)
-      (contains? snapshot ::sim/future-events) (update ::sim/future-events strip)
+      (contains? snapshot ::sim/future-events) (update ::sim/future-events
+                                                       (comp strip sim-queue/events))
       (contains? snapshot ::sim/stopping-criteria) (update ::sim/stopping-criteria
                                                            #(mapv strip-doc %)))))
 
@@ -184,9 +186,9 @@
                                        (-> event-return
                                            (update-in [::sim/state :foo] (comp inc (fnil inc 0)))))
                                   :b (fn [{::sim/keys [state future-events]} _ _]
-                                       #::sim{:future-events (conj future-events
-                                                                   #::sim{:type :a
-                                                                          :bucket 10})
+                                       #::sim{:future-events (sim-queue/plan future-events
+                                                                             #::sim{:type :a
+                                                                                    :bucket 10})
                                               :state (update state :bar (fnil inc 0))})}}
           (sut/initial-snapshot 0
                                 {}
@@ -397,7 +399,7 @@
                                        (-> event-return
                                            (update-in [::sim/state :foo] (fnil inc 0))
                                            (update ::sim/future-events
-                                                   conj
+                                                   sim-queue/plan
                                                    #::sim{:type :a
                                                           :bucket 9})
                                            (assoc ::sim/stopping-criteria
@@ -443,19 +445,20 @@
                                           :spawn (fn [event-return _ bucket]
                                                    (update event-return
                                                            ::sim/future-events
-                                                           conj
+                                                           sim-queue/plan
                                                            #::sim{:type :a
                                                                   :bucket bucket
                                                                   :name :spawned}))
                                           :reschedule (fn [event-return _ _]
-                                                        (update event-return
-                                                                ::sim/future-events
-                                                                (fn [events]
-                                                                  (mapv #(if (= :late
-                                                                                (::sim/name %))
-                                                                           (assoc % ::sim/bucket 5)
-                                                                           %)
-                                                                        events))))}}
+                                                        (update
+                                                         event-return
+                                                         ::sim/future-events
+                                                         (fn [future-events]
+                                                           (sim-queue/postpone
+                                                            future-events
+                                                            (some #(when (= :late (::sim/name %)) %)
+                                                                  (sim-queue/events future-events))
+                                                            5))))}}
                   (sut/initial-snapshot 0
                                         {}
                                         [#::sim{:type :a
@@ -478,8 +481,39 @@
      (=
       [[:spawn 1 2] [:also-at-1 1 5] [:spawned 1 6] [:reschedule 2 4] [:first-at-5 5 3] [:late 5 7]]
       (mapv (juxt ::sim/name ::sim/bucket ::sim/seq) (::sim/past-events model)))
-     "Initial events are numbered in their order; at equal date, the first queued runs first; a new event gets the next number; a rescheduled event gets a new number, so it runs after the events already queued at its new date (#63)")
-    (is (= 8 (::sim/next-seq model)) "The counter is kept in the snapshot")))
+     "Initial events are numbered in their order; at equal date, the first queued runs first; a new event gets the next number; a rescheduled event gets a new number, so it runs after the events already queued at its new date (#63)")))
+
+(deftest returned-future-events-test
+  (let [run (fn [change]
+              (-> #::sim{:sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket))
+                         :event-registry {:change
+                                          (fn [event-return _ _]
+                                            (update event-return ::sim/future-events change))
+                                          :a (fn [event-return _ _] event-return)}}
+                  (sut/initial-snapshot 0
+                                        {}
+                                        [#::sim{:type :change
+                                                :bucket 1}
+                                         #::sim{:type :a
+                                                :bucket 2}
+                                         #::sim{:type :a
+                                                :bucket 3}])
+                  sut/continue))
+        summary (juxt #(mapv ::sim/bucket (::sim/past-events %))
+                      #(mapv ::sim/id (::sim/stopping-criteria %)))]
+    (is (= [[1 3] [::sim/no-future-events]]
+           (summary (run #(sim-queue/cancel % (sim-queue/next-event %)))))
+        "A cancelled event is not executed")
+    (is (= [[1 3] [::sim/no-future-events]]
+           (summary (run #(filter (comp odd? ::sim/bucket) (sim-queue/events %)))))
+        "A collection of events replaces the future events")
+    (is (= [[1] [::sim/no-future-events]] (summary (run (constantly nil))))
+        "Without future events, the run ends")
+    (is (= [[1] [::sim/failed-event-execution]]
+           (summary (run #(conj %
+                                #::sim{:type :a
+                                       :bucket 4}))))
+        "An event added with `conj` would be lost: the event execution fails")))
 
 (deftest errors-with-stopping-criteria-test
   (is (= [::stop-asked ::sim/error-happens]

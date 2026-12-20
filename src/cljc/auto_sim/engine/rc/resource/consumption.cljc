@@ -7,13 +7,8 @@
     (`::sim-engine/last-consumption-id`), so ids are the same on every execution and platform (#63).
   - All related informations are stored in the `resource` under the `::sim-engine/consumption` key."
   (:require
-   [auto-core.data.sequence :as core-sequence]
-   [auto-sim                :as-alias sim-engine]))
-
-(defn- position
-  "Position of `x` in `coll`, after the last one when absent."
-  [coll x]
-  (or (core-sequence/idx-of coll x) (count coll)))
+   [auto-sim                       :as-alias sim-engine]
+   [auto-sim.engine.event-ordering :as sim-ordering]))
 
 (defn start
   "The `resource` consumes `quantity` items, store these informations in the `:auto-sim/consumption` attribute of the resource.
@@ -65,14 +60,18 @@
   "Returns a comparator that implement java.util.Comparator.
 
   First element in the order will be sorted first in a collection sorted with this comparator, the ones absent of the
-  order come after, then `nil`"
+  order come after, then `nil`.
+
+  Build it once, outside the execution of the events: the positions of `order` are computed here, for the comparisons to
+  be quick."
   [order]
-  (fn [a b]
-    (cond
-      (nil? a) (if (nil? b) 0 666)
-      (nil? b) -666
-      (not= a b) (- (position order a) (position order b))
-      :else 0)))
+  (let [position (sim-ordering/position-fn order)]
+    (fn [a b]
+      (cond
+        (nil? a) (if (nil? b) 0 666)
+        (nil? b) -666
+        (= a b) 0
+        :else (- (position a) (position b))))))
 
 (defn consumption-by-priority
   "Returns the `consumptions` of the entity `entity-id` in a `resource`, ordered with their priority thanks to

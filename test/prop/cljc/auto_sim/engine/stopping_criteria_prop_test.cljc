@@ -6,6 +6,7 @@
    [auto-sim                          :as-alias sim]
    [auto-sim.engine.discrete-event    :as sim-engine]
    [auto-sim.engine.event-ordering    :as sim-ordering]
+   [auto-sim.engine.event-queue       :as sim-queue]
    [auto-sim.engine.stopping-criteria :as sut]
    [clojure.test.check.clojure-test   :refer [defspec]]
    [clojure.test.check.generators     :as gen]
@@ -46,7 +47,7 @@
   [{::sim/keys [state future-events]} {:keys [flag children]} bucket]
   #::sim{:state (cond-> (update state :executed (fnil inc 0))
                   flag (assoc-in [:flags flag] bucket))
-         :future-events (into future-events (map #(plan bucket %)) children)})
+         :future-events (reduce sim-queue/plan future-events (map #(plan bucket %) children))})
 
 (def ^:private gen-model
   (gen/fmap (fn [events]
@@ -82,9 +83,8 @@
 (defn- progress
   "What two equivalent runs share: everything but the stopping causes and definition"
   [snapshot]
-  (select-keys
-   snapshot
-   [::sim/bucket ::sim/iteration ::sim/state ::sim/past-events ::sim/future-events ::sim/next-seq]))
+  (select-keys snapshot
+               [::sim/bucket ::sim/iteration ::sim/state ::sim/past-events ::sim/future-events]))
 
 (defn- n-executed [snapshot] (count (::sim/past-events snapshot)))
 
@@ -145,10 +145,11 @@
                 stopped (sim-engine/run-to model bucket)]
             (and (= (filterv #(<= (::sim/bucket %) bucket) (::sim/past-events complete))
                     (::sim/past-events stopped))
-                 (every? #(> (::sim/bucket %) bucket) (::sim/future-events stopped))
+                 (every? #(> (::sim/bucket %) bucket)
+                         (sim-queue/events (::sim/future-events stopped)))
                  ;; The current bucket is the one of the last executed event
                  (= (::sim/bucket (peek (::sim/past-events stopped)) 0) (::sim/bucket stopped))
-                 (= (if (empty? (::sim/future-events stopped))
+                 (= (if (nil? (sim-queue/next-event (::sim/future-events stopped)))
                       [::sim/no-future-events]
                       [::sim/bucket-stopping])
                     (ids stopped))))))
@@ -165,7 +166,7 @@
                          (and (= expected (::sim/iteration stopped))
                               (= (subvec (::sim/past-events complete) 0 (dec expected))
                                  (::sim/past-events stopped))
-                              (= (if (empty? (::sim/future-events stopped))
+                              (= (if (nil? (sim-queue/next-event (::sim/future-events stopped)))
                                    [::sim/no-future-events]
                                    [::sim/iteration-stopping])
                                  (ids stopped))))))
@@ -176,7 +177,7 @@
                        (let [stopped (sim-engine/continue (sut/stop-now model))]
                          (and (zero? (n-executed stopped))
                               (= (::sim/state model) (::sim/state stopped))
-                              (= (if (empty? (::sim/future-events model))
+                              (= (if (nil? (sim-queue/next-event (::sim/future-events model)))
                                    [::sim/no-future-events]
                                    [::sim/stop-now])
                                  (ids stopped))))))
@@ -198,7 +199,7 @@
                 together (sim-engine/continue (reduce add-criterion model criteria))
                 n-first (apply min (map n-executed alone))]
             (and (= n-first (n-executed together))
-                 (= (if (empty? (::sim/future-events together))
+                 (= (if (nil? (sim-queue/next-event (::sim/future-events together)))
                       [::sim/no-future-events]
                       ;; Every criterion met there gives its cause, in the order of the definitions
                       (into [] (comp (filter #(= n-first (n-executed %))) (mapcat ids)) alone))

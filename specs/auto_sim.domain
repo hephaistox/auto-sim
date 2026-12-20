@@ -81,7 +81,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns « Events are functions »)
-      value RetourDEvenement :: "Ce que rend l'exécution d'un événement, et ce qu'elle reçoit en entrée : l'état et les événements futurs (sans l'événement courant). Report = re-dater un événement de la liste, annulation = l'en retirer [event-return]" {
+      value RetourDEvenement :: "Ce que rend l'exécution d'un événement, et ce qu'elle reçoit en entrée : l'état et les événements futurs (sans l'événement courant). On planifie, annule ou reporte un événement par auto-sim.engine.event-queue [event-return]" {
         fields {
           etat : EtatDeSimulation required :: "L'état mis à jour [::sim/state]"
           evenementsFuturs : list<Evenement> required :: "Les événements futurs mis à jour [::sim/future-events]"
@@ -108,7 +108,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           tranche : long required :: "Tranche courante, celle du dernier événement exécuté [::sim/bucket]"
           iteration : int required :: "Numéro d'itération : 1 à l'instant initial, +1 par événement exécuté [::sim/iteration]"
           etat : EtatDeSimulation required :: "[::sim/state]"
-          evenementsFuturs : list<Evenement> ordered :: "Événements à exécuter, triés par le trieur à chaque itération [::sim/future-events]"
+          evenementsFuturs : list<Evenement> ordered :: "Événements à exécuter, dans l'ordre du trieur : une file tenue par une priority-map (#8) [::sim/future-events]"
           evenementsPasses : list<Evenement> ordered :: "Événements consommés, exécutés ou écartés [::sim/past-events]"
           trieur : Trieur required :: "Ordre total des événements futurs [::sim/sorter]"
           annuaireDesEvenements : map<string, ExecutionDEvenement> required :: "Seul annuaire du moteur : type d'événement → exécution [::sim/event-registry]"
@@ -211,7 +211,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           derouler(modele: ModeleDeSimulation, trieur: Trieur, definitionDArret: list<DefinitionDArret>, annuaire: map<string, ExecutionDEvenement>) : ModeleDeSimulation :: "La boucle de l'ordonnanceur [run-snapshot]" {
             safe
-            // source: discrete_event.cljc run-snapshot — à chaque tour, les événements futurs sont triés, puis dans l'ordre :
+            // source: discrete_event.cljc run-snapshot, event_queue.cljc — les événements futurs sont tenus triés (#8) ; à chaque tour, dans l'ordre :
             //  1. plus d'événement futur → cause noFutureEvents, snapshot inchangé ;
             //  2. la définition d'arrêt, évaluée sur le snapshot courant, rend des causes → arrêt avant l'événement ;
             //  3. pas d'exécution (fonction) pour le type → cause executionNotFound, l'événement passe en passé ;
@@ -280,12 +280,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_sim/engine/event_ordering.cljc (sorter)
-      value Trieur :: "Fonction qui trie une liste d'événements selon des comparateurs appliqués dans l'ordre, le suivant départageant les égalités du précédent [sorter]" {
+      value Trieur :: "Fonction (e1, e2) → entier négatif, nul ou positif, faite de comparateurs appliqués dans l'ordre, le suivant départageant les égalités du précédent [sorter]" {
         fields {
           comparateurs : list<Comparateur> ordered required :: "[order-fns]"
         }
         operations {
-          trier(evenements: list<Evenement>) : list<Evenement>
+          comparer(e1: Evenement, e2: Evenement) : int
         }
       }
 

@@ -5,8 +5,9 @@
   so ids are the same from one execution to the other and on every platform (#63)."
   (:refer-clojure :exclude [update])
   (:require
-   [auto-core.error :as auto-error]
-   [auto-sim        :as-alias sim]))
+   [auto-core.error             :as auto-error]
+   [auto-sim                    :as-alias sim]
+   [auto-sim.engine.event-queue :as sim-queue]))
 
 ;; ********************************************************************************
 ;; Internals
@@ -271,9 +272,9 @@
                ::sim/state (create state-with-id bucket entity-name entity-id entity-data)
                ::sim/future-events (cond-> future-events
                                      (< nb-entity max-nb-entity)
-                                     (conj (assoc event
-                                                  ::sim/bucket (+ bucket waiting-time)
-                                                  ::sim/nb-entity nb-entity)))))
+                                     (sim-queue/plan (assoc event
+                                                            ::sim/bucket (+ bucket waiting-time)
+                                                            ::sim/nb-entity nb-entity)))))
       event-return)))
 
 (defn- schedule*
@@ -299,7 +300,7 @@
     :else (let [scheduled-event (-> new-event
                                     (assoc ::sim/entity-id entity-id ::sim/bucket new-bucket))]
             (-> event-return
-                (clojure.core/update ::sim/future-events (fnil conj []) scheduled-event)))))
+                (clojure.core/update ::sim/future-events sim-queue/plan scheduled-event)))))
 
 (defn schedule-new-entity
   "In the context of `event-return`, `event` and `bucket`,

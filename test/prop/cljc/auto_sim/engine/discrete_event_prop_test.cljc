@@ -5,6 +5,7 @@
   (:require
    [auto-sim                         :as-alias sim]
    [auto-sim.engine.discrete-event   :as sut]
+   [auto-sim.engine.event-queue      :as sim-queue]
    [auto-sim.engine.model-generators :as sim-gen]
    [clojure.test.check.clojure-test  :refer [defspec]]
    [clojure.test.check.generators    :as gen]
@@ -17,9 +18,9 @@
 (defn- progress
   "What two equivalent runs share"
   [snapshot]
-  (select-keys
-   snapshot
-   [::sim/bucket ::sim/iteration ::sim/state ::sim/past-events ::sim/future-events ::sim/next-seq]))
+  (-> snapshot
+      (select-keys [::sim/bucket ::sim/iteration ::sim/state ::sim/past-events ::sim/future-events])
+      (update ::sim/future-events sim-queue/events)))
 
 (defn- wrap-executions
   "Replaces each event execution `f` of the `model` with `(wrapper f)`"
@@ -47,7 +48,7 @@
 
 (defn- reference-run
   "Reference engine, to check any change of the future events queue (#8): as simple as possible, it looks for the next
-  event among all of them. It is written without the sorter nor the engine, for models of the generators only."
+  event among all of them. It stops on an error, as the engine. It is written without the sorter nor the engine, for models of the generators only."
   [model {:keys [priorities]}]
   (let [type-rank (zipmap priorities (range))
         order (juxt ::sim/bucket #(get type-rank (::sim/type %) 1000) ::sim/seq)
@@ -61,14 +62,14 @@
     (loop [[future-events next-seq] (number (::sim/future-events model) 1)
            state (::sim/state model)
            bucket (::sim/bucket model)
-           past-events []]
-      (if (empty? future-events)
+           past-events []
+           errors nil]
+      (if (or (empty? future-events) errors)
         #::sim{:bucket bucket
                :iteration (inc (count past-events))
                :state state
                :past-events past-events
-               :future-events []
-               :next-seq next-seq}
+               :future-events (vec (sort-by order future-events))}
         (let [event (reduce (fn [e1 e2] (if (pos? (compare (order e1) (order e2))) e2 e1))
                             future-events)
               execution (get-in model [::sim/event-registry (::sim/type event)])
@@ -79,13 +80,54 @@
           (recur (number (::sim/future-events event-return) next-seq)
                  (::sim/state event-return)
                  (::sim/bucket event)
-                 (conj past-events event)))))))
+                 (conj past-events event)
+                 (::sim/errors event-return)))))))
 
 (defspec engine-follows-the-reference-engine-test
          500
          (prop/for-all [model-data (sim-gen/gen-model-data)]
                        (let [model (sim-gen/->model model-data)]
                          (= (reference-run model model-data) (progress (sut/continue model))))))
+
+(defn- by-seq
+  "The events of `future-events` in the order they were planned: the reference engine does not sort them"
+  [future-events]
+  (sort-by ::sim/seq (sim-queue/events future-events)))
+
+(def ^:private gen-queue-change
+  "A change of the events already planned by an event execution"
+  (gen/elements
+   [;; Cancels one event out of two
+    (fn [future-events] (reduce sim-queue/cancel future-events (take-nth 2 (by-seq future-events))))
+    ;; Postpones all the events
+    (fn [future-events]
+      (reduce #(sim-queue/postpone %1 %2 (inc (::sim/bucket %2)))
+              future-events
+              (by-seq future-events)))
+    ;; Plans again, at the same date, the event planned first: it is now after the simultaneous ones
+    (fn [future-events]
+      (if-let [event (first (by-seq future-events))]
+        (sim-queue/postpone future-events event (::sim/bucket event))
+        future-events))
+    ;; Plans a copy of each event
+    (fn [future-events] (reduce sim-queue/plan future-events (by-seq future-events)))]))
+
+(defspec changed-queue-follows-the-reference-engine-test
+         500
+         (prop/for-all [model-data (sim-gen/gen-model-data) n gen-nth-event change gen-queue-change]
+                       (let [model (wrap-executions (sim-gen/->model model-data)
+                                                    (fn [f]
+                                                      (fn [event-return event bucket]
+                                                        (f (cond-> event-return
+                                                             (= n (::sim/seq event))
+                                                             (update ::sim/future-events change))
+                                                           event
+                                                           bucket))))
+                             ;; An event cancelled or copied breaks the life of its entity: the exceptions kept in
+                             ;; the state differ from one run to the other
+                             without-state #(dissoc % ::sim/state)]
+                         (= (without-state (reference-run model model-data))
+                            (without-state (progress (sut/continue model)))))))
 
 ;; *********************************************
 ;; Trajectory
@@ -99,25 +141,26 @@
                          (and (= buckets (sort buckets))
                               (= (or (last buckets) 0) (::sim/bucket snapshot))))))
 
-(defspec no-event-is-lost-nor-duplicated-test
-         300
-         (prop/for-all [model-data (sim-gen/gen-model-data)]
-                       (let [count-planned (fn [f]
-                                             (fn [event-return event bucket]
-                                               (let [res (f event-return event bucket)]
-                                                 (update-in res
-                                                            [::sim/state ::nb-planned]
-                                                            (fnil + 0)
-                                                            (- (count (::sim/future-events res))
-                                                               (count (::sim/future-events
-                                                                       event-return)))))))
-                             model (wrap-executions (sim-gen/->model model-data) count-planned)]
-                         (every? (fn [{::sim/keys [past-events future-events state next-seq]}]
-                                   (let [seqs (map ::sim/seq (concat past-events future-events))]
-                                     (and (= (+ (count (:events model-data)) (::nb-planned state 0))
-                                             (count seqs))
-                                          (= (range 1 next-seq) (sort seqs)))))
-                                 (sim-gen/trajectory model)))))
+(defspec
+ no-event-is-lost-nor-duplicated-test
+ 300
+ (prop/for-all
+  [model-data (sim-gen/gen-model-data)]
+  (let [count-planned (fn [f]
+                        (fn [event-return event bucket]
+                          (let [res (f event-return event bucket)]
+                            (update-in res
+                                       [::sim/state ::nb-planned]
+                                       (fnil + 0)
+                                       (- (count (sim-queue/events (::sim/future-events res)))
+                                          (count (sim-queue/events (::sim/future-events
+                                                                    event-return))))))))
+        model (wrap-executions (sim-gen/->model model-data) count-planned)]
+    (every? (fn [{::sim/keys [past-events future-events state]}]
+              (let [seqs (map ::sim/seq (concat past-events (sim-queue/events future-events)))]
+                (and (= (+ (count (:events model-data)) (::nb-planned state 0)) (count seqs))
+                     (= (range 1 (inc (count seqs))) (sort seqs)))))
+            (sim-gen/trajectory model)))))
 
 (defspec an-iteration-executes-one-event-test
          300
@@ -190,7 +233,7 @@
                                                  (::sim/past-events snapshot)))]
                          (and (= [::sim/failed-event-execution] (sim-gen/stopping-ids stopped))
                               (= (conj (without-seq complete) undated) (without-seq stopped))
-                              (empty? (::sim/future-events stopped))
+                              (nil? (sim-queue/next-event (::sim/future-events stopped)))
                               (= (inc (::sim/iteration complete)) (::sim/iteration stopped))
                               (= (select-keys complete [::sim/bucket ::sim/state])
                                  (select-keys stopped [::sim/bucket ::sim/state]))))))
@@ -235,6 +278,7 @@
                                 last)]
                 (and (= [::sim/failed-event-execution] (sim-gen/stopping-ids stopped))
                      (= (::sim/state before) (::sim/state stopped))
-                     (= (rest (::sim/future-events before)) (::sim/future-events stopped))
+                     (= (rest (sim-queue/events (::sim/future-events before)))
+                        (sim-queue/events (::sim/future-events stopped)))
                      (= n (::sim/seq (peek (::sim/past-events stopped))))))
               (= (progress complete) (progress stopped))))))

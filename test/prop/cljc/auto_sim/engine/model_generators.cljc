@@ -22,6 +22,7 @@
    [auto-sim.engine.discrete-event          :as sim-engine]
    [auto-sim.engine.entity                  :as sim-entity]
    [auto-sim.engine.event-ordering          :as sim-ordering]
+   [auto-sim.engine.event-queue             :as sim-queue]
    [auto-sim.engine.rc                      :as sim-rc]
    [auto-sim.engine.rc.preemption-policy    :refer [no-preemption]]
    [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
@@ -144,7 +145,9 @@
    bucket]
   (let [{:keys [children capacity steps]} event
         [resource-name new-capacity] capacity]
-    (cond-> (update event-return ::sim/future-events into (map #(plan bucket %)) children)
+    (cond-> (update event-return
+                    ::sim/future-events
+                    #(reduce sim-queue/plan % (map (partial plan bucket) children)))
       capacity (sim-rc/update-capacity sim-event
                                        bucket
                                        resource-name

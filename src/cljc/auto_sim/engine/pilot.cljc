@@ -12,7 +12,8 @@
   Specification: `specs/auto_sim.sysreq` REQ-CTL-006."
   (:require
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sim-engine]))
+   [auto-sim.engine.discrete-event :as sim-engine]
+   [auto-sim.engine.event-queue    :as sim-queue]))
 
 (defn start
   "A pilot showing `snapshot`, keeping at most `max-history` snapshots (`nil` for no limit)."
@@ -36,7 +37,7 @@
   "True when the simulation of the last snapshot has no event left to execute, or stopped on an error."
   [pilot]
   (let [{::sim/keys [stopping-criteria future-events]} (last-snapshot pilot)]
-    (or (empty? future-events)
+    (or (nil? (sim-queue/next-event future-events))
         (some #(not (#{::sim/iteration-stopping ::sim/bucket-stopping} (::sim/id %)))
               stopping-criteria))))
 
@@ -76,7 +77,7 @@
   [{::sim/keys [history]} pred]
   (some (fn [i] (when (pred (history i)) i)) (range (dec (count history)) -1 -1)))
 
-(defn- next-bucket [snapshot] (::sim/bucket (first (::sim/future-events snapshot))))
+(defn- next-bucket [snapshot] (::sim/bucket (sim-queue/next-event (::sim/future-events snapshot))))
 
 (defn advance-to-iteration
   "Shows the snapshot at `iteration` (before the execution of the event of that number), computed from the closest

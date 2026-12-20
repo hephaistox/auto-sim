@@ -16,6 +16,7 @@
   (:require
    [auto-sim                    :as-alias sim-engine]
    [auto-sim.engine.entity      :as sim-entity]
+   [auto-sim.engine.event-queue :as sim-queue]
    [auto-sim.engine.rc.resource :as sim-rc-resource]))
 
 (defn nb-consumed-resources
@@ -85,9 +86,12 @@
   [model events bucket]
   (update model
           ::sim-engine/future-events
-          (fnil into [])
-          (map #(assoc (::sim-engine/event %) ::sim-engine/bucket bucket))
-          events))
+          #(reduce (fn [future-events queued]
+                     (sim-queue/plan
+                      future-events
+                      (assoc (::sim-engine/event queued) ::sim-engine/bucket bucket)))
+                   %
+                   events)))
 
 (defn dispose
   "Dispose `quantity` items of the resource called `resource-name`, among the ones consumed by the entity of `event`; the

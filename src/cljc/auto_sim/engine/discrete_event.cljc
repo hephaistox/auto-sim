@@ -7,7 +7,7 @@
   An event execution is a function `(f event-return event bucket)`:
 
   - `event-return` is a map with `::sim/state`, the state before the execution, and `::sim/future-events`, the
-    future events without the current one
+    queue of the future events without the current one, to read and change with `auto-sim.engine.event-queue`
   - `event` is the current event to execute
   - `bucket` is the date of that event
 
@@ -27,68 +27,50 @@
      - `::sim/state` with the updated state
      - `::sim/stopping-criteria` if a stopping criteria is met
   
-  Each event entering the queue gets a sequence number `::sim/seq` from the counter `::sim/next-seq` of the snapshot;
-  the sorter uses it last, so simultaneous events run in the order they were queued (#63). An executed event always
-  advances the current bucket to its own, even when it returns errors or a stopping criteria (#63). Each `continue`
+  Each event entering the queue gets a sequence number `::sim/seq`; the sorter uses it last, so simultaneous events run
+  in the order they were queued (#63). The queue is never sorted again (`auto-sim.engine.event-queue`, #8). An executed
+  event always advances the current bucket to its own, even when it returns errors or a stopping criteria (#63). Each
+  `continue`
   starts with no stopping cause; `run-to` and `run-iteration` leave no stopping criterion behind them.
 
   Specification: `specs/auto_sim.sysreq` (REQ-SIM-*)."
   (:require
    [auto-core.error                   :as auto-error]
    [auto-sim                          :as-alias sim]
+   [auto-sim.engine.event-queue       :as sim-queue]
    [auto-sim.engine.stopping-criteria :as sim-sc]))
 
 ;; ********************************************************************************
 ;; Private API
 ;; ********************************************************************************
 
-(defn number-events
-  "Gives a sequence number `::sim/seq` to the `events` entering the queue (#63).
-
-  An event keeps its number if it is identical to the event of that number in `previous-by-seq`, the queue given to
-  the execution; any other event (new, changed or rescheduled) gets the next number, in the order of `events`.
-
-  Returns `[numbered-events next-seq]`."
-  [events previous-by-seq next-seq]
-  (reduce (fn [[acc next-seq] event]
-            (let [n (::sim/seq event)]
-              (if (and (some? n) (= event (get previous-by-seq n)))
-                [(conj acc event) next-seq]
-                [(conj acc (assoc event ::sim/seq next-seq)) (inc next-seq)])))
-          [[] next-seq]
-          events))
-
-(defn- by-seq [events] (into {} (map (juxt ::sim/seq identity)) events))
-
 (defn run-snapshot
   [model sorter stopping-definition event-registry]
-  (let [{::sim/keys [bucket future-events iteration state past-events next-seq]} model]
-    (loop [future-events (sorter future-events)
+  (let [{::sim/keys [bucket future-events iteration state past-events]} model]
+    (loop [queue (sim-queue/queue sorter future-events)
            bucket bucket
            iteration-offset 0
            state state
-           past-events past-events
-           next-seq next-seq]
-      (let [[current-event & rfuture-events] future-events
+           past-events past-events]
+      (let [current-event (sim-queue/next-event queue)
             on-previous-model (fn [stopping-criteria]
                                 (-> model
                                     (assoc ::sim/bucket bucket
                                            ::sim/state state
                                            ::sim/iteration (+ iteration-offset iteration)
                                            ::sim/past-events past-events
-                                           ::sim/future-events future-events
-                                           ::sim/next-seq next-seq)
+                                           ::sim/future-events queue)
                                     (update ::sim/stopping-criteria concat stopping-criteria)))
             on-next-event (fn [stopping-criteria]
                             (assoc (on-previous-model stopping-criteria)
                                    ::sim/past-events (conj past-events current-event)
-                                   ::sim/future-events rfuture-events))
+                                   ::sim/future-events (sim-queue/without-next queue)))
             stopping-criteria (and stopping-definition
                                    (sim-sc/eval stopping-definition (on-previous-model nil)))]
         (cond
-          (empty? future-events) (-> [#::sim{:id ::sim/no-future-events
-                                             :doc ["No more future events to execute"]}]
-                                     on-previous-model)
+          (nil? current-event) (-> [#::sim{:id ::sim/no-future-events
+                                           :doc ["No more future events to execute"]}]
+                                   on-previous-model)
           (seq stopping-criteria) (on-previous-model stopping-criteria)
           :else
           (let [{event-bucket ::sim/bucket
@@ -125,28 +107,27 @@
                        :event-bucket event-bucket}])
               :else
               (let [iteration-offset (inc iteration-offset)
-                    rfuture-events (vec rfuture-events)
-                    event-return (auto-error/try-all
-                                  (event-execution #::sim{:state state
-                                                          :future-events rfuture-events}
-                                                   current-event
-                                                   event-bucket)
-                                  (fn [e]
-                                    #::sim{:state state
-                                           :future-events rfuture-events
-                                           :stopping-criteria
-                                           [#::sim{:id ::sim/failed-event-execution
-                                                   :doc
-                                                   ["Internal error - failed execution of event"]
-                                                   :current-event current-event
-                                                   :exception e}]}))
+                    rfuture-events (sim-queue/without-next queue)
+                    event-return
+                    (auto-error/try-all
+                     (sim-queue/returned (event-execution #::sim{:state state
+                                                                 :future-events rfuture-events}
+                                                          current-event
+                                                          event-bucket)
+                                         rfuture-events)
+                     (fn [e]
+                       #::sim{:state state
+                              :future-events rfuture-events
+                              :stopping-criteria
+                              [#::sim{:id ::sim/failed-event-execution
+                                      :doc ["Internal error - failed execution of event"]
+                                      :current-event current-event
+                                      :exception e}]}))
                     {new-future-events ::sim/future-events
                      new-state ::sim/state
                      new-stopping-criteria ::sim/stopping-criteria
                      new-errors ::sim/errors}
                     event-return
-                    [new-future-events next-seq]
-                    (number-events new-future-events (by-seq rfuture-events) next-seq)
                     stop (fn [stopping-criteria]
                            ;; #63: an executed event always advances the current bucket
                            (-> model
@@ -154,8 +135,7 @@
                                       ::sim/state new-state
                                       ::sim/iteration (+ iteration-offset iteration)
                                       ::sim/past-events (conj past-events current-event)
-                                      ::sim/future-events (sorter new-future-events)
-                                      ::sim/next-seq next-seq)
+                                      ::sim/future-events new-future-events)
                                (update ::sim/stopping-criteria concat stopping-criteria)))
                     errors-doc (when new-errors
                                  [#::sim{:id ::sim/error-happens
@@ -167,26 +147,19 @@
                 (if (or new-stopping-criteria new-errors)
                   ;; #63: errors are kept along with the stopping criteria
                   (stop (concat new-stopping-criteria errors-doc))
-                  (recur (sorter new-future-events)
+                  (recur new-future-events
                          event-bucket
                          iteration-offset
                          new-state
-                         (conj past-events current-event)
-                         next-seq))))))))))
+                         (conj past-events current-event)))))))))))
 
 (defn- continue*
-  "Prepare run-snapshot execution: the stopping causes of a previous run are cleared, events without a sequence
-  number get one."
+  "Prepare run-snapshot execution: the stopping causes of a previous run are cleared."
   [model]
   (let [{::sim/keys [event-registry sorter stopping-definition]} model
-        [future-events next-seq] (number-events (::sim/future-events model)
-                                                (by-seq (::sim/future-events model))
-                                                (or (::sim/next-seq model) 1))
         model (-> model
                   (update ::sim/iteration (fnil identity 0))
-                  (assoc ::sim/stopping-criteria []
-                         ::sim/future-events future-events
-                         ::sim/next-seq next-seq))]
+                  (assoc ::sim/stopping-criteria []))]
     (cond
       (not (fn? sorter)) (-> model
                              (update ::sim/stopping-criteria
@@ -220,7 +193,7 @@
 
   Model should contain:
 
-  - `#::sim/sorter` the result of an execution of function `auto-sim.event-ordering/sorter`
+  - `#::sim/sorter` the comparator of events returned by `auto-sim.engine.event-ordering/sorter`
   - `#::sim/event-registry` a map associating the `::sim/type` to a function: `(f event-return event bucket)`
 
   Note that users can enrich its execution by:
@@ -230,11 +203,11 @@
 
   Note that particular attention has been paid to leverage model's preparation, e.g. stopping-criteria and middlewares aren't translated again, just their `scheduler` version is.
 
-  Returns last snapshot and the `stopping-criteria`."
+  Returns last snapshot and the `stopping-criteria`. Its `::sim/future-events` are a queue, see
+  `auto-sim.engine.event-queue/events` to read them."
   [model]
   (-> model
       continue*
-      (update ::sim/future-events vec)
       (update ::sim/past-events vec)
       (update ::sim/stopping-criteria vec)))
 
