@@ -1,68 +1,28 @@
 (ns auto-sim.charts
-  (:require
-   [reagent.core :as reagent]))
+  "Chart.js charts (the global `js/Chart`), each drawn in its own `canvas` element.
 
-(defn- canva-opts
-  [canva-id label]
-  {:class "w3-border.w3-row"
-   :id canva-id
-   :role "img"
-   :aria-label label})
+  The element is reached by a React ref, not by its id in `js/document`: the chart is drawn wherever its component is
+  mounted, a page of the application or the frame of a portfolio scene (#18).")
 
-(defn init-barchart
-  [canva-id data]
-  (fn [_] (let [canvas (.getElementById js/document canva-id)] (js/Chart. canvas (clj->js data)))))
+(defn- chart
+  [label data]
+  (let [drawn (atom nil)]
+    (fn [_] [:canvas {:class "w3-border w3-row"
+                      :role "img"
+                      :aria-label label
+                      :ref (fn [el]
+                             (if el
+                               (when-not @drawn (reset! drawn (js/Chart. el (clj->js data))))
+                               (do (some-> @drawn
+                                           .destroy)
+                                   (reset! drawn nil))))}])))
 
-(defn bar-chart
-  [data]
-  (let [canva-id (random-uuid)]
-    (reagent/create-class {:display-name "barchart"
-                           :component-did-mount (init-barchart canva-id data)
-                           :reagent-render (fn [_] [:canvas (canva-opts canva-id "Bar chart")])})))
+(defn bar-chart [data] (chart "Bar chart" data))
 
-(defn init-bubblechart
-  [canva-id data]
-  (fn [_] (let [canvas (.getElementById js/document canva-id)] (js/Chart. canvas (clj->js data)))))
+(defn bubble-chart [data] (chart "Bubble chart" data))
 
-(defn bubble-chart
-  [data]
-  (let [canva-id (random-uuid)]
-    (reagent/create-class {:display-name "barchart"
-                           :component-did-mount (init-bubblechart canva-id data)
-                           :reagent-render (fn [_] [:canvas
-                                                    (canva-opts canva-id "Bubble chart")])})))
+(defn doughnut-chart [data] (chart "Doughnut chart" data))
 
-(defn init-doughnut-chart
-  [canva-id data]
-  (fn [_] (let [canvas (.getElementById js/document canva-id)] (js/Chart. canvas (clj->js data)))))
+(defn line-chart [data] (chart "Line chart" data))
 
-(defn doughnut-chart
-  [data]
-  (let [canva-id (random-uuid)]
-    (reagent/create-class {:display-name "doughnut"
-                           :component-did-mount (init-doughnut-chart canva-id data)
-                           :reagent-render (fn [_] [:canvas
-                                                    (canva-opts canva-id "Doughtnut chart")])})))
-
-(defn init-line-chart
-  [canva-id data]
-  (fn [_] (let [canvas (.getElementById js/document canva-id)] (js/Chart. canvas (clj->js data)))))
-
-(defn line-chart
-  [data]
-  (let [canva-id (random-uuid)]
-    (reagent/create-class {:display-name "linechart"
-                           :component-did-mount (init-line-chart canva-id data)
-                           :reagent-render (fn [_] [:canvas (canva-opts canva-id "Line chart")])})))
-
-(defn init-polar-chart
-  [canva-id data]
-  (fn [_] (let [canvas (.getElementById js/document canva-id)] (js/Chart. canvas (clj->js data)))))
-
-(defn polar-chart
-  [data]
-  (let [canva-id (random-uuid)]
-    (reagent/create-class {:display-name "polarchart"
-                           :component-did-mount (init-polar-chart canva-id data)
-                           :reagent-render (fn [_] [:canvas
-                                                    (canva-opts canva-id "Polar chart")])})))
+(defn polar-chart [data] (chart "Polar chart" data))

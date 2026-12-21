@@ -3,14 +3,14 @@
 // specy:architecture-extract-from-code le 2026-12-16. Remplace l'architecture de l'ancien moteur
 // (simulation_engine/**, control/computation, transformation/delta, prédicats, annuaires), absent du code.
 // Périmètre lu : src/cljc/auto_sim/{engine,production,ui}/**, src/cljc/auto_sim/production/routings.cljc, src/cljs/auto_sim/**,
-// env/devcards/** (seul hôte actuel du rendu), test/unit/**, test/demo/**, deps.edn, shadow-cljs.edn, package.json,
+// env/portfolio/** (seul hôte actuel du rendu), test/unit/**, test/demo/**, deps.edn, shadow-cljs.edn, package.json,
 // bb.edn, .github/workflows/commit_validation.yml.
 // auto-sim n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn, :git/sha), dans
 // leur processus — JVM, Node.js ou navigateur. Ses composants s'appellent par fonction Clojure ; il n'y a ni réseau, ni
 // base, ni broker. Un « conteneur » est ici une unité de code livrée ou compilée à part (chemin source + alias/build).
 // Trois conteneurs livrables : le noyau portable (cljc : engine + production + gammes), les composants d'interface
 // cljc (ui/, livrés dans le jar ; sans dépendance à auto-web depuis 0a31163) et le rendu web (cljs, re-frame + reagent, alias
-// :cljs-deps). Deux conteneurs de développement : les démos et tests (hors jar), les devcards (build cassé, #18).
+// :cljs-deps). Deux conteneurs de développement : les démos et tests (hors jar), le portfolio (#18).
 // Un seul annuaire : ::sim/event-registry du modèle (map ::type → fonction d'exécution). Critères d'arrêt, ordres,
 // politiques de ressources et middlewares sont des FONCTIONS passées par le client (REQ-NFR-002).
 // Le modèle EST le snapshot (REQ-NFR-007) : une seule map de fonctions et de données, rendue à jour par chaque appel.
@@ -85,7 +85,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides StockageLocal
   }
 
-  // source: env/devcards/resources/index.html (script https://cdn.jsdelivr.net/npm/chart.js), src/cljs/auto_sim/charts.cljs (js/Chart.)
+  // source: env/portfolio/resources/index.html (script https://cdn.jsdelivr.net/npm/chart.js), src/cljs/auto_sim/charts.cljs (js/Chart.)
   externalSystem ChartJs :: "Chart.js chargé en global (js/Chart) depuis un CDN par la page hôte ; version non déclarée (#18)" {
     provides GraphiquesChartJs
   }
@@ -433,11 +433,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
 
     // source: src/cljs/auto_sim/charts.cljs
     interface GraphiquesDeSimulation :: "Graphiques reagent posés sur Chart.js" satisfies [REQ-UI-011] {
-      safe barChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/bar-chart]"
-      safe bubbleChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/bubble-chart]"
-      safe doughnutChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/doughnut-chart]"
-      safe lineChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/line-chart]"
-      safe polarChart(1: required MotCle canvaId, 2: required MapLibre data) returns Hiccup :: "[charts/polar-chart]"
+      safe barChart(1: required MapLibre data) returns Hiccup :: "[charts/bar-chart]"
+      safe bubbleChart(1: required MapLibre data) returns Hiccup :: "[charts/bubble-chart]"
+      safe doughnutChart(1: required MapLibre data) returns Hiccup :: "[charts/doughnut-chart]"
+      safe lineChart(1: required MapLibre data) returns Hiccup :: "[charts/line-chart]"
+      safe polarChart(1: required MapLibre data) returns Hiccup :: "[charts/polar-chart]"
     }
 
     // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, #47 — aucun code
@@ -618,9 +618,10 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
     }
 
-    // source: shadow-cljs.edn (build :devcards, dev-http 3002), env/devcards/src/auto_sim/**_cards.cljs
-    // NOTE: le build ne compile plus, la dépendance devcards est absente (#18).
-    container Devcards :: "Vitrine de développement du rendu : une carte par composant ; seul hôte actuel du rendu web" technology "shadow-cljs :browser-test (devcards), page env/devcards/resources/index.html"
+    // source: shadow-cljs.edn (build :portfolio, dev-http 3002), bb.edn (tâche portfolio), env/portfolio/src/auto_sim/**_scenes.cljs
+    // NOTE: chaque scène est montée dans un iframe : canevas et graphiques trouvent leur élément par une ref React, plus par
+    // js/document (#18).
+    container Portfolio :: "Vitrine de développement du rendu : des scènes par composant ; seul hôte actuel du rendu web" technology "shadow-cljs :browser (no.cjohansen/portfolio, reagent 18), page env/portfolio/resources/index.html"
 
     // =========================================================================
     // Connecteurs — appels de fonction dans le processus de l'appelant
@@ -695,7 +696,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect CodeDAssemblage -> Canevas.CanevasDeRendu over "Événements re-frame" async
     connect CodeDAssemblage -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync
 
-    // Démos et devcards.
+    // Démos et portfolio.
     // source: test/demo/cljc/auto_sim/demo_resource.cljc, demo_machine_route.cljc (requires)
     connect Demos.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync
     connect Demos.OrdonnerLesEvenements -> OrdreDesEvenements.OrdonnerLesEvenements over "Appel de fonction" sync
@@ -710,11 +711,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Demos.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: test/unit/cljc/** (require des namespaces testées)
     connect TestsUnitaires -> NoyauPortable over "Appel de fonction" sync
-    // source: env/devcards/src/auto_sim/*_cards.cljs (requires de pilot-player, ui.control-bar, animation, modal, canvas, charts, ui.*)
-    connect Devcards -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async
-    connect Devcards -> Canevas.CanevasDeRendu over "Événements re-frame" async
-    connect Devcards -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync
-    connect Devcards -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
+    // source: env/portfolio/src/auto_sim/**/*_scenes.cljs (requires de pilot-player, ui.control-bar, animation, modal, canvas, charts, ui.*)
+    connect Portfolio -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async
+    connect Portfolio -> Canevas.CanevasDeRendu over "Événements re-frame" async
+    connect Portfolio -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync
+    connect Portfolio -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
 
     // =========================================================================
     // Environnements d'exécution (pas d'IaC : aucun nœud ni ressource)
@@ -730,9 +731,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       deploy NoyauPortable, DemosEtTests
     }
 
-    // source: shadow-cljs.edn (builds :browser-test dev-http 8290, :devcards dev-http 3002)
-    environment navigateur :: "ClojureScript dans le navigateur : tests navigateur, devcards, et demain la landing" {
-      deploy NoyauPortable, ComposantsDInterface, RenduWeb, Devcards, DemosEtTests
+    // source: shadow-cljs.edn (builds :browser-test dev-http 8290, :portfolio dev-http 3002)
+    environment navigateur :: "ClojureScript dans le navigateur : tests navigateur, portfolio, et demain la landing" {
+      deploy NoyauPortable, ComposantsDInterface, RenduWeb, Portfolio, DemosEtTests
     }
 
   } // system AutoSim

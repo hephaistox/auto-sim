@@ -44,21 +44,43 @@
   [state iteration]
   (move! state #(sim-pilot/advance-to-iteration % iteration)))
 
+(defn- iteration-cursor
+  "Where the simulation is, from its first iteration to `max-iteration`; moved, the simulation goes there. Without
+  `max-iteration`, the end is not known: the number only."
+  [state tr]
+  (let [{:keys [pilot max-iteration]} @state
+        iteration (::sim/iteration (sim-pilot/current pilot))
+        label [:span (tr :iteration) " " iteration]]
+    (if max-iteration
+      (sim-bar/cursor {:min (get-in pilot [::sim/history 0 ::sim/iteration] 0)
+                       :max max-iteration
+                       :value iteration
+                       :style {:flex "1 1 12rem"}}
+                      #(go-to-iteration! state %)
+                      label
+                      [:span "/ " max-iteration])
+      label)))
+
 (defn pilot-bar
-  "The control bar of the simulation of `state`, in `lang`; `:speeds`, the speeds to choose from."
+  "The control bar of the simulation of `state`, in `lang`; `:speeds`, the speeds to choose from, in events per second."
   [state {:keys [lang speeds]}]
-  (let [{:keys [pilot playing? max-iteration speed]
+  (let [{:keys [playing? max-iteration speed]
          :as state-value}
         @state
         tr #(get-in sim-bar/dic [% lang])]
-    (sim-bar/bar {}
-                 (sim-bar/buttons (merge (limits state-value)
-                                         {:tr tr
-                                          :playing? playing?
-                                          :actions (merge (sim-bar/pilot-actions (partial move!
-                                                                                          state)
-                                                                                 max-iteration)
-                                                          {:play #(play! state)
-                                                           :pause #(pause! state)})}))
-                 [:span (tr :iteration) " " (::sim/iteration (sim-pilot/current pilot))]
-                 (when (seq speeds) (time-speed speeds speed #(swap! state assoc :speed %) 1)))))
+    (sim-bar/bar
+     {}
+     (sim-bar/buttons (merge (limits state-value)
+                             {:tr tr
+                              :playing? playing?
+                              :actions (merge (sim-bar/pilot-actions (partial move! state)
+                                                                     max-iteration)
+                                              {:play #(play! state)
+                                               :pause #(pause! state)})}))
+     (iteration-cursor state tr)
+     (when (seq speeds)
+       [:label
+        (tr :speed)
+        " ×"
+        (or speed 1)
+        (time-speed {:aria-label (tr :speed)} speeds speed #(swap! state assoc :speed %) 1)]))))

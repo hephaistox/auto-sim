@@ -116,6 +116,17 @@
                     "release" "montecarlo"
                     "--config-merge"
                     "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}"))}
+  portfolio
+  {:doc
+   "Portfolio of the user interface components (#18): compiles it, serves it on http://localhost:3002 and opens it"
+   :requires [[babashka.process :as p] [babashka.wait :as wait] [babashka.fs :as fs]]
+   :task (let [js "target/portfolio/js/portfolio.js"
+               _ (fs/delete-if-exists js)
+               watch (p/process {:inherit true} "npx shadow-cljs watch portfolio")]
+           (wait/wait-for-path js {:timeout 600000})
+           (wait/wait-for-port "localhost" 3002 {:timeout 60000})
+           (p/shell (if (fs/which "open") "open" "xdg-open") "http://localhost:3002/")
+           (deref watch))}
   prop-test
   {:doc
    "Property tests (test/prop), kept out of clj-test, bp and gha not to slow them down: the CI runs it in its own job"

@@ -1,4 +1,4 @@
-(ns auto-sim.control-bars-cards
+(ns auto-sim.control-bar-scenes
   (:require
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.discrete-event :as sim-engine]
@@ -7,7 +7,7 @@
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.pilot-player          :as sim-pilot-player]
    [auto-sim.ui.control-bar        :refer [iteration-input]]
-   [devcards.core                  :refer [defcard-rg]]
+   [portfolio.reagent-18           :refer-macros [defscene]]
    [reagent.core                   :as reagent]))
 
 (def ^:private model
@@ -35,13 +35,11 @@
    {:lang lang
     :speeds [1 4 20]}])
 
-(defcard-rg control-bar-card
-            "### Control bar of a simulation, stopped at its iteration 100"
-            (fn [_ _] (reagent/as-element [card :en])))
+(defscene control-bar-card
+          "### Control bar of a simulation, stopped at its iteration 100"
+          [(fn [] [card :en])])
 
-(defcard-rg control-bar-fr-card
-            "### The same simulation, in French"
-            (fn [_ _] (reagent/as-element [card :fr])))
+(defscene control-bar-fr-card "### The same simulation, in French" [(fn [] [card :fr])])
 
 (defn- linked-input
   []
@@ -49,6 +47,4 @@
    (::sim/iteration (sim-pilot/current (:pilot @state)))
    #(sim-pilot-player/go-to-iteration! state %)])
 
-(defcard-rg linked-iteration-input
-            "### The iteration, typed"
-            (fn [_ _] (reagent/as-element [linked-input])))
+(defscene linked-iteration-input "### The iteration, typed" [(fn [] [linked-input])])

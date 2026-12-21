@@ -101,15 +101,15 @@ libraries:
   autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity), REQ-NFR-008 ; auto-core.log/warn-data (engine.anomalies, engine.discrete-event, engine.rc : option C, #61) ; auto-core.data.priority-map (engine.event-queue, #8)" }
   autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git, épinglé sur main", usage: "par la façade auto-sim.alea : prng, proba-dist, seed (graines par adresse) ; maths (ui.time-picker, replications, demo.montecarlo) ; tb-var (indicators, demo.montecarlo)" }
 
-# Bibliothèques de l'alias :cljs-deps (rendu web, interface, devcards)
+# Bibliothèques de l'alias :cljs-deps (rendu web, interface, portfolio)
 cljs:
   autoWebCljc:    { lib: com.github.hephaistox/auto-web-cljc, version: "git, épinglé sur main", usage: "aucun require depuis 0a31163 ; dépendance gardée, elle resservira" }
   autoWebCljs:    { lib: com.github.hephaistox/auto-web-cljs, version: "git, épinglé sur main", usage: "auto-web.local-storage (canvas2) ; apporte re-frame 1.4.7 et reagent" }
-  graphiques:     { lib: "Chart.js (global js/Chart)", version: "non déclarée : chargée depuis un CDN dans env/devcards/resources/index.html", usage: "auto-sim.charts" }
+  graphiques:     { lib: "Chart.js (global js/Chart)", version: "non déclarée : chargée depuis un CDN dans env/portfolio/resources/index.html", usage: "auto-sim.charts" }
   react:          { lib: "react, react-dom", version: "19.3.1 (package.json)" }
   shadowCljs:     { lib: thheller/shadow-cljs, version: "3.6.0 (alias :cljs-deps et npm, contrôlé par bb deps-check)" }
-  outilsDeDev:    { lib: "binaryage/devtools 1.0.7, re-frisk 1.7.1, no.cjohansen/portfolio 2025.11.2" }
-  devcards:       { lib: "devcards", version: "ABSENTE : le build :devcards ne compile plus (#18)" }
+  outilsDeDev:    { lib: "binaryage/devtools 1.0.7, re-frisk 1.7.1" }
+  portfolio:      { lib: no.cjohansen/portfolio, version: "2025.11.2", usage: "env/portfolio : scènes des composants (portfolio.reagent-18), à la place des devcards (#18)" }
 
 outillage:
   lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner, :test-clj, :test-demo" }
@@ -122,7 +122,7 @@ outillage:
 buildsCljs:
   ltest:       { cible: node-test, nsRegexp: "-test$", sortie: target/ltest.js, autorun: true, tache: "bb cljs-node-test" }
   browserTest: { cible: browser-test, nsRegexp: "-test$", sortie: target/browser-test, devHttp: 8290, tache: "bb cljs-browser-test" }
-  devcards:    { cible: browser-test, nsRegexp: "-cards$", sortie: target/devcards, devHttp: 3002, etat: "ne compile plus" }
+  portfolio:   { cible: browser, module: "auto-sim.portfolio/init", sortie: target/portfolio/js, devHttp: 3002, tache: "bb portfolio" }
   ports:       { nrepl: 7002 }
 
 outils:
