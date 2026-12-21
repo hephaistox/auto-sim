@@ -392,7 +392,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
-    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004] {
+    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage, courbe de convergence ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
+      safe convergenceChart(1: required MapLibre options) returns Hiccup :: "Courbe SVG d'un estimateur, p. ex. la sortie de replications/convergence (#77) [ui.convergence-chart/convergence-chart]"
       safe controlBarButtons(1: required MapLibre options) returns Hiccup :: "Boutons, actions en argument (#70) [ui.control-bar/buttons]"
       safe iterationInput(1: required MapLibre opts, 2: required long iteration, 3: required FonctionClojure onChange) returns Hiccup :: "[ui.control-bar/iteration-input]"
       safe pilotActions(1: required FonctionClojure updatePilot, 2: optional long maxIteration) returns MapLibre :: "Les actions du pilote du noyau, pour les boutons [ui.control-bar/pilot-actions]"
@@ -556,9 +557,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: deps.edn (:paths ["src/cljc"] : ui/ est livré), src/cljc/auto_sim/ui/*.cljc
     // NOTE: depuis 0a31163, ui/speed.cljc prend merge-opts dans auto-sim.ui.opts : plus
     // aucun composant ne requiert auto-web ; ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
-    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004] {
-      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/palette.cljc
-      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
+    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage, courbe de convergence), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
+      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/convergence_chart.cljc, ui/palette.cljc
+      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), convergence-chart (#77), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
         provides ComposantsDeSaisie
         requires FonctionsMathematiques
       }
@@ -594,7 +595,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; un composant React (reagent), SVG ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation
-        requires GraphiquesDeSimulation
+        requires ComposantsDeSaisie
         requires EstimationDePi
       }
     }
@@ -688,7 +689,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Graphiques.GraphiquesChartJs -> ChartJs.GraphiquesChartJs over "Global JavaScript (js/Chart)" sync
     // source: #47, AC-016-14
     connect DemonstrateurMonteCarlo.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "#47 : une fléchette par date, pilotée pas à pas (#54)"
-    connect DemonstrateurMonteCarlo.GraphiquesDeSimulation -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync :: "pas en v1 : le graphique de convergence est en SVG dans le composant ; à extraire vers les composants partagés (#47)"
+    connect DemonstrateurMonteCarlo.ComposantsDeSaisie -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync :: "courbe de convergence (#77)"
     // source: auto_sim.sysreq REQ-UI-014, landing#269 — à construire
     connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "landing#269"
     connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "webjar livré par #47 ; service côté landing#269"

@@ -914,7 +914,7 @@ product "auto-sim" {
           AC-044-04 "La boucle chaude reste l'avance du pilotage du noyau : le lecteur n'ajoute aucun coût mesurable"
         }
       }
-      US-045 "À construire, prévu le 2026-12-22 (#77) — En tant qu'assembleur, je veux une courbe qui trace une estimation, sa
+      US-045 "Réalisé (#77) — En tant qu'assembleur, je veux une courbe qui trace une estimation, sa
               bande de confiance et la valeur cible, afin de montrer la convergence de n'importe quel indicateur." {
         acceptance-criteria {
           AC-045-01 "La courbe prend la fonction d'estimation par date, le nombre de points, les bornes en y, la valeur cible facultative et ses libellés"

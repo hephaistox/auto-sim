@@ -38,6 +38,7 @@
    [auto-sim.demo.montecarlo-scene :as mcs]
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.story                 :as sim-story]
+   [auto-sim.ui.convergence-chart  :refer [convergence-chart]]
    [auto-sim.voice                 :as voice]
    [cljs.reader                    :as reader]
    [clojure.string                 :as str]
@@ -1097,126 +1098,6 @@
         (estimate-at greens hover)
         (inc hover)])]))
 
-(defn- convergence-chart
-  "The estimation after each replication, its confidence interval and the true value of π."
-  [lang tr greens band?]
-  (let [w 520
-        h 300
-        left 60
-        bottom 36
-        top 10
-        right 12
-        y-min 2.4
-        y-max 4.2
-        total (:n greens)
-        n (max 10 total)
-        sx #(+ left (* (- w left right) (/ % n)))
-        sy #(let [v (max y-min (min y-max %))]
-              (- h bottom (* (- h bottom top) (/ (- v y-min) (- y-max y-min)))))
-        sampled (map (fn [i] [(sx (inc i)) (estimate-at greens i)])
-                     (if (<= total 600)
-                       (range total)
-                       (distinct (map #(js/Math.round (* % (/ (dec total) 599))) (range 600)))))
-        pts (map (fn [[x e]] [x (:mean e)]) sampled)
-        band (filter (comp :ci second) sampled)
-        poly (fn [ps] (str/join " " (map (fn [[x y]] (str x "," y)) ps)))
-        x-ticks (let [raw (/ n (if (>= n 100000) 3 5))
-                      magnitude (js/Math.pow 10 (js/Math.floor (js/Math.log10 raw)))
-                      r (/ raw magnitude)
-                      step (* magnitude
-                              (cond
-                                (<= r 1) 1
-                                (<= r 2) 2
-                                (<= r 5) 5
-                                :else 10))]
-                  (range 0 (inc n) step))]
-    [:div
-     [:svg {:view-box (str "0 0 " w " " h)
-            :role "img"
-            :aria-label (tr :chart-label)
-            :style {:width "100%"
-                    :display "block"}}
-      (when (and band? (seq band))
-        [:polygon {:points (poly (concat (map (fn [[x e]] [x (sy (second (:ci e)))]) band)
-                                         (reverse (map (fn [[x e]] [x (sy (first (:ci e)))])
-                                                       band))))
-                   :fill (color :band)}])
-      (for [v [2.5 3 3.5 4]]
-        ^{:key v}
-        [:g
-         [:line {:x1 left
-                 :x2 (- w right)
-                 :y1 (sy v)
-                 :y2 (sy v)
-                 :stroke (color :line)}]
-         [:text {:x (- left 6)
-                 :y (+ 4 (sy v))
-                 :text-anchor "end"
-                 :font-size 16
-                 :fill (color :muted)}
-          (fmt lang v 1)]])
-      (for [t x-ticks]
-        ^{:key t}
-        [:text {:x (sx t)
-                :y (- h bottom -16)
-                :text-anchor (if (> (sx t) (- w right 40)) "end" "middle")
-                :font-size 16
-                :fill (color :muted)}
-         (fmt lang t 0)])
-      [:line {:x1 left
-              :x2 (- w right)
-              :y1 (sy js/Math.PI)
-              :y2 (sy js/Math.PI)
-              :stroke (color :accent)
-              :stroke-width 1.5
-              :stroke-dasharray "6 4"}]
-      [:polyline {:points (poly (map (fn [[x v]] [x (sy v)]) pts))
-                  :fill "none"
-                  :stroke (color :curve)
-                  :stroke-width 2}]
-      [:line {:x1 left
-              :x2 left
-              :y1 top
-              :y2 (- h bottom)
-              :stroke (color :text)}]
-      [:line {:x1 left
-              :x2 (- w right)
-              :y1 (- h bottom)
-              :y2 (- h bottom)
-              :stroke (color :text)}]
-      [:text {:x (- w right)
-              :y (- h 2)
-              :text-anchor "end"
-              :font-size 16
-              :fill (color :muted)}
-       (tr :draws)]
-      [:text {:x 14
-              :y (/ (- h bottom) 2)
-              :text-anchor "middle"
-              :font-size 16
-              :fill (color :muted)
-              :transform (str "rotate(-90 14 " (/ (- h bottom) 2) ")")}
-       (tr :estimate)]]
-     [:div {:style {:display "flex"
-                    :gap "1.2rem"
-                    :flex-wrap "wrap"
-                    :font-size "0.9rem"
-                    :color (color :muted)
-                    :margin-top "0.3rem"}}
-      [:span
-       [:span {:style {:color (color :curve)}}
-        "━━ "]
-       (tr :estimate)]
-      [:span
-       [:span {:style {:color (color :accent)}}
-        "╍╍ "]
-       (tr :true-value)]
-      (when band?
-        [:span
-         [:span {:style {:color (color :band)}}
-          "███ "]
-         (tr :ci)])]]))
-
 (def icons
   "Small inline SVG paths, in a 16x16 box."
   {:rewind "M3 3h2v10H3zM13 3v10L6 8z"
@@ -2069,7 +1950,18 @@
              (seen (:chart shown) :chart (tr :chart))
              :chart
              (tr :chart)
-             [convergence-chart lang tr greens (:band shown)]]]
+             [convergence-chart {:n (:n greens)
+                                 :estimator (partial estimate-at greens)
+                                 :target js/Math.PI
+                                 :band? (:band shown)
+                                 :y-range [2.4 4.2]
+                                 :y-ticks [2.5 3 3.5 4]
+                                 :fmt (partial fmt lang)
+                                 :labels {:chart (tr :chart-label)
+                                          :n (tr :draws)
+                                          :estimate (tr :estimate)
+                                          :target (tr :true-value)
+                                          :ci (tr :ci)}}]]]
            [:footer {:style {:font-size "0.75rem"
                              :color (color :muted)
                              :border-top (str "1px solid " (color :line))
