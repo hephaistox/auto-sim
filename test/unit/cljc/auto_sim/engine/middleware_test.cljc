@@ -1,75 +1,69 @@
 (ns auto-sim.engine.middleware-test
   (:require
-   [auto-sim.engine.middleware :as sut]
+   [auto-sim                       :as-alias sim]
+   [auto-sim.engine.discrete-event :as sim-engine]
+   [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.middleware     :as sut]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
+(defn- handler
+  [event-return event bucket]
+  (update event-return ::sim/state assoc (::sim/type event) bucket))
+
+(def ^:private event-return
+  #::sim{:state {:foo :bar}
+         :future-events [{:foo :bar}]})
+
+(def ^:private response
+  #::sim{:state {:foo :bar
+                 :a 3}
+         :future-events [{:foo :bar}]})
+
 (deftest wrap-tap-request-test
-  (is (= {:state #:state{:foo :bar}
-          :current-event {:current :event}
-          :response true
-          :future-events [{:foo :bar}]}
-         ((sut/wrap-tap-request (fn [current-event state future-events]
-                                  {:state state
-                                   :current-event current-event
-                                   :response true
-                                   :future-events future-events}))
-          {:current :event}
-          #:state{:foo :bar}
-          [{:foo :bar}]))
-      "Wrap-tap-request is returning the handler executed, returned value shows handler execution"))
+  (is (= response ((sut/wrap-tap-request handler) event-return {::sim/type :a} 3))
+      "The handler is executed and its returned value is returned"))
 
 (deftest wrap-tap-response-test
-  (is (= {:state #:state{:foo :bar}
-          :current-event {:current :event}
-          :response true
-          :future-events [{:foo :bar}]}
-         ((sut/wrap-tap-response (fn [current-event state future-events]
-                                   {:state state
-                                    :current-event current-event
-                                    :response true
-                                    :future-events future-events}))
-          {:current :event}
-          #:state{:foo :bar}
-          [{:foo :bar}])))
-  "Wrap-tap-response is returning the handler executed, returned value shows handler execution")
+  (is (= response ((sut/wrap-tap-response handler) event-return {::sim/type :a} 3))
+      "The handler is executed and its returned value is returned"))
 
 (deftest wrap-rendering-test
-  (is (= "{:foo :bar}\n"
-         (with-out-str ((sut/wrap-rendering (fn [state] (println state))
-                                            (fn [current-event state future-events]
-                                              {:state state
-                                               :current-event current-event
-                                               :response true
-                                               :future-events future-events}))
-                        {:current :event}
-                        {:foo :bar}
-                        [{:foo :bar}])))
-      "Wrap-rendering is using the `rendering-fn` to print the state."))
+  (let [rendered (atom [])]
+    (is (= response
+           ((sut/wrap-rendering #(swap! rendered conj %) handler) event-return {::sim/type :a} 3)))
+    (is (= [{:foo :bar
+             :a 3}]
+           @rendered)
+        "The state returned by the handler is rendered")))
 
 (deftest wrap-test
-  (is (= "state is: {:to-be :printed}\n"
-         (with-out-str ((sut/wrap [(partial sut/wrap-rendering
-                                            (fn [state] (println "state is:" state)))]
-                                  (fn [current-event state future-events]
-                                    {:state state
-                                     :current-event current-event
-                                     :response true
-                                     :future-events future-events}))
-                        {:current :event}
-                        {:to-be :printed}
-                        [{:foo :bar}])))
-      "wrap is applying the wrap-rendering")
-  (is (= "state1 is: {:to-be :printed}\nstate2 is: {:to-be :printed}\n"
-         (with-out-str ((sut/wrap
-                         [(partial sut/wrap-rendering (fn [state] (println "state1 is:" state)))
-                          (partial sut/wrap-rendering (fn [state] (println "state2 is:" state)))]
-                         (fn [current-event state future-events]
-                           {:state state
-                            :current-event current-event
-                            :response true
-                            :future-events future-events}))
-                        {:current :event}
-                        {:to-be :printed}
-                        [{:foo :bar}])))
-      "Two middlewares are executed"))
+  (let [calls (atom [])
+        log (fn [id]
+              (fn [handler]
+                (fn [event-return event bucket]
+                  (swap! calls conj id)
+                  (handler event-return event bucket))))]
+    (is (= response
+           ((sut/wrap [(log :inner) (log :outer)] handler) event-return {::sim/type :a} 3)))
+    (is (= [:outer :inner] @calls) "The last middleware is the outermost")
+    (is (= response ((sut/wrap [] handler) event-return {::sim/type :a} 3)) "No middleware")))
+
+(deftest wrap-event-registry-test
+  (let [rendered (atom [])]
+    (-> #::sim{:sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket))
+               :event-registry {:a handler
+                                :b handler}}
+        (sut/wrap-event-registry [(partial sut/wrap-rendering #(swap! rendered conj %))])
+        (sim-engine/initial-snapshot 0
+                                     {}
+                                     [#::sim{:type :b
+                                             :bucket 2}
+                                      #::sim{:type :a
+                                             :bucket 1}])
+        sim-engine/continue)
+    (is (= [{:a 1}
+            {:a 1
+             :b 2}]
+           @rendered)
+        "The engine executes the middlewares around each event")))
