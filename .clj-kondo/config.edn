@@ -1,1 +1,3 @@
-{:linters {:unused-alias {:level :warning}}}
+{:linters {:unused-alias {:level :warning}}
+ ;; env/portfolio (#18): defscene declares a scene, as def a var
+ :lint-as {portfolio.reagent-18/defscene clojure.core/def}}

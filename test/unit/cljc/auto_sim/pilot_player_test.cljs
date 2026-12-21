@@ -49,7 +49,25 @@
            (js/setTimeout (fn [] (is (= 10 (shown state)) "Nothing moves once paused") (done))
                           100))))
 
+(defn- range-inputs
+  "The sliders of `hiccup`, as their attributes."
+  [hiccup]
+  (->> (tree-seq coll? seq hiccup)
+       (filter #(and (map? %) (= "range" (:type %))))))
+
 (deftest bar-test
-  (is (vector? (sut/pilot-bar (state-of {})
-                              {:lang :fr
-                               :speeds [1 2]}))))
+  (let [state (state-of {:max-iteration 12})]
+    (sut/go-to-iteration! state 4)
+    (let [[iteration speed] (range-inputs (sut/pilot-bar state
+                                                         {:lang :fr
+                                                          :speeds [1 2]}))]
+      (is (= [1 12 4] ((juxt :min :max :value) iteration))
+          "From the first iteration, the cursor is where the simulation is")
+      (is (= 1 (:max speed)) "Then the speed, among its two values")
+      ((:on-change iteration) #js {:target #js {:value "9"}})
+      (is (= 9 (shown state)) "Moving the cursor moves the simulation")))
+  (is (= 1
+         (count (range-inputs (sut/pilot-bar (state-of {})
+                                             {:lang :fr
+                                              :speeds [1 2]}))))
+      "Without its end known, no cursor of the iteration"))

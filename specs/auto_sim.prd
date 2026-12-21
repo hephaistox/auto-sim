@@ -1225,7 +1225,7 @@ product "auto-sim" {
                vulnérabilité publiée critique ou haute (REQ-SEC-014 ; non tenu au 2026-12-16 : 9 alertes Dependabot sur
                main, dont 3 critiques). Transposées à une bibliothèque, les règles de livraison minimale valent pour ce
                qu'auto-sim transmet à ses consommateurs : aucune dépendance d'exécution inutile (REQ-LIV-003) et aucune
-               aide de test livrée dans les sources (REQ-LIV-001 ; démos et devcards hors du jar). Les autres
+               aide de test livrée dans les sources (REQ-LIV-001 ; démos et portfolio hors du jar). Les autres
                exigences du socle visent les applications : auto-sim ne l'adopte pas"
     source organizational
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013"

@@ -1,13 +1,12 @@
-(ns auto-sim.canvas-cards
+(ns auto-sim.canvas-scenes
   (:require
-   [auto-sim                   :as-alias sim]
-   [auto-sim.canvas            :as sut]
-   [auto-sim.ui.links          :refer [links]]
-   [devcards.core              :refer [defcard-rg]]
-   [devcards.util.edn-renderer :refer [html-edn]]
-   [re-frame.core              :refer [dispatch]]
-   [re-frame.db                :refer [app-db]]
-   [reagent.core               :as reagent]))
+   [auto-sim             :as-alias sim]
+   [auto-sim.canvas      :as sut]
+   [auto-sim.scene-utils :refer [show-edn]]
+   [auto-sim.ui.links    :refer [links]]
+   [portfolio.reagent-18 :refer-macros [defscene]]
+   [re-frame.core        :refer [dispatch]]
+   [re-frame.db          :refer [app-db]]))
 
 (defn- focus-on
   [m path]
@@ -61,33 +60,31 @@
 
 (dispatch [::sut/set-render-items :canvas-1 rendering-data])
 
-(defcard-rg
+(defscene
  simulation-control-panel-multi-select
  "### Simulation control panel with multi select mode"
- (fn [_ _]
-   (-> [:div
-        [:div.w3-center
-         [:div.w3-bar.w3-padding-16 [sut/bn-autofit :canvas-1] [sut/bn-drag-move :canvas-1]]]
-        [sut/layout* {:style {:width "100%"
-                              :height "500px"}}
-         :canvas-1
-         {:multi-select-mode? true}]
-        (html-edn (focus-on @app-db [::sut/canvas :canvas-1]))]
-       reagent/as-element)))
+ [(fn [] [:div
+          [:div.w3-center
+           [:div.w3-bar.w3-padding-16 [sut/bn-autofit :canvas-1] [sut/bn-drag-move :canvas-1]]]
+          [sut/layout* {:style {:width "100%"
+                                :height "500px"}}
+           :canvas-1
+           {:multi-select-mode? true}]
+          (show-edn (focus-on @app-db [::sut/canvas :canvas-1]))])])
 
-#_(defcard-rg
-   simulation-control-panel-mono-select
-   "### Simulation control panel with mono select mode"
-   (fn [_ _]
-     (-> [:div
-          [:button {:on-click (fn [_]
-                                (dispatch-sync [::sut/set-render-items :canvas-2 rendering-data]))}
-           "Set data"]
-          [:div.w3-center [:div.bar [sut/bn-autofit :canvas-1] [sut/bn-arrows :canvas-1]]]
-          [sut/layout {:style {:width "1000px"
-                               :height "500px"}}
-           :canvas-2
-           {:multi-select-mode? false}
-           rendering-data]
-          (html-edn (focus-on @app-db [::sut/canvas :canvas-2]))]
-         reagent/as-element)))
+#_(defscene simulation-control-panel-mono-select
+            "### Simulation control panel with mono select mode"
+            (fn [_ _]
+              (-> [:div
+                   [:button {:on-click (fn [_]
+                                         (dispatch-sync
+                                          [::sut/set-render-items :canvas-2 rendering-data]))}
+                    "Set data"]
+                   [:div.w3-center [:div.bar [sut/bn-autofit :canvas-1] [sut/bn-arrows :canvas-1]]]
+                   [sut/layout {:style {:width "1000px"
+                                        :height "500px"}}
+                    :canvas-2
+                    {:multi-select-mode? false}
+                    rendering-data]
+                   (show-edn (focus-on @app-db [::sut/canvas :canvas-2]))]
+                  reagent/as-element)))

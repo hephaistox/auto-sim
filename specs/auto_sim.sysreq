@@ -704,7 +704,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-001 "Barre de pilotage par itération" : event-driven
     depends-on REQ-CTL-006
-    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/cljs/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; devcards: env/devcards/src/auto_sim/control_bars_cards.cljs"
+    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/cljs/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs"
     :: "Une seule barre, branchée sur le pilote du noyau"
     "Quand l'utilisateur actionne la barre de pilotage (retour au début, pas en arrière, lecture, pause, pas en avant,
      aller à la fin), auto-sim doit appeler la couche de pilotage du noyau, désactiver les boutons sans effet au début et
@@ -712,18 +712,18 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-002 "Saisie directe de l'itération" : event-driven
-    source "ui/control_bar.cljc:iteration-input ; src/cljs/auto_sim/pilot_player.cljs:go-to-iteration! ; src/cljs/auto_sim/modal.cljs:simulation-control-panel ; test: control_bar_test.cljc:inputs-test ; devcards: env/devcards/src/auto_sim/control_bars_cards.cljs, modal_cards.cljs ; #18, #70"
+    source "ui/control_bar.cljc:iteration-input ; src/cljs/auto_sim/pilot_player.cljs:go-to-iteration! ; src/cljs/auto_sim/modal.cljs:simulation-control-panel ; test: control_bar_test.cljc:inputs-test ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs, modal_scenes.cljs ; #18, #70"
     "Quand l'utilisateur saisit un numéro d'itération, auto-sim doit en faire l'itération affichée."
     priority should
 
   REQ-UI-003 "Réglage de vitesse" : event-driven
-    source "ui/speed.cljc:time-speed ; test: speed_test.cljc ; devcards: env/devcards/src/auto_sim/component/speed_cards.cljs ; #17"
+    source "ui/speed.cljc:time-speed ; test: speed_test.cljc ; portfolio: env/portfolio/src/auto_sim/ui/speed_scenes.cljs ; #17"
     "Quand l'utilisateur déplace le curseur de vitesse, auto-sim doit choisir la valeur correspondante dans la liste
      fournie, bornée à la liste, en partant de la valeur courante, sinon de la valeur par défaut, sinon de la première."
     priority could
 
   REQ-UI-004 "Sélecteur de date borné" : event-driven
-    source "AC-017-02 ; ui/time_picker.cljc:time-picker, get-time ; test: time_picker_test.cljc ; devcards: env/devcards/src/auto_sim/component/time_picker_cards.cljs ; #17"
+    source "AC-017-02 ; ui/time_picker.cljc:time-picker, get-time ; test: time_picker_test.cljc ; portfolio: env/portfolio/src/auto_sim/ui/time_picker_scenes.cljs ; #17"
     "Quand l'utilisateur change la date du sélecteur (pas, pas rapide, curseur), auto-sim doit borner la date entre le
      minimum et le maximum, ce maximum étant fixe ou découvert par une fonction, et désactiver le sélecteur tant
      qu'il n'a ni maximum ni fonction pour le découvrir ; l'affichage seul ne doit pas changer la date."
@@ -731,7 +731,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   // NOTE : le temps est écrit sous [::time-picker :animation :time] quel que soit l'identifiant d'animation k (ambigu).
   REQ-UI-005 "Animation dans le temps" : event-driven
-    source "src/cljs/auto_sim/animation.cljs:start, stop, iterate ; devcards: env/devcards/src/auto_sim/animation_cards.cljs ; #18"
+    source "src/cljs/auto_sim/animation.cljs:start, stop, iterate ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
     "Quand l'utilisateur démarre une animation, auto-sim doit faire avancer le temps affiché selon le temps écoulé et la
      vitesse, à intervalle régulier, et arrêter toute animation précédente du même identifiant ou arrêtée."
     priority should
@@ -740,44 +740,44 @@ requirements "Rendu web" scoped-to RenduWeb {
   // associe sur le nombre t-src et n'ajoute pas la position de départ ; animation.cljs:trajectory est correcte mais
   // divise par zéro si les deux dates sont égales (déduit). Issue : #18.
   REQ-UI-006 "Trajectoire interpolée" : ubiquitous
-    source "src/cljs/auto_sim/animation.cljs:trajectory ; src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory ; devcards: env/devcards/src/auto_sim/animation_cards.cljs ; #18"
+    source "src/cljs/auto_sim/animation.cljs:trajectory ; src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
     "auto-sim doit placer un élément animé, entre une position de départ et une position d'arrivée datées, par
      interpolation linéaire selon la date, à sa position de départ avant et à sa position d'arrivée après."
     priority should
 
   REQ-UI-007 "Disposition des éléments à l'échelle du canevas" : event-driven
-    source "AC-017-01 ; src/cljs/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; src/cljs/auto_sim/canvas2.cljs:set-render-items, size-target-basis ; devcards: env/devcards/src/auto_sim/canvas_cards.cljs ; #18"
+    source "AC-017-01 ; src/cljs/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; src/cljs/auto_sim/canvas2.cljs:set-render-items, size-target-basis ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Quand des éléments à afficher sont fournis ou que le canevas change de taille, auto-sim doit les placer dans le
      canevas par une transformation affine de leur repère vers celui du canevas, l'ajustement automatique recentrant
      l'ensemble."
     priority should
 
   REQ-UI-008 "Sélection d'éléments" : event-driven
-    source "src/cljs/auto_sim/canvas.cljs:select-render-element, clear-selection ; src/cljs/auto_sim/canvas2.cljs:select-render-element ; devcards: env/devcards/src/auto_sim/canvas_cards.cljs ; #18"
+    source "src/cljs/auto_sim/canvas.cljs:select-render-element, clear-selection ; src/cljs/auto_sim/canvas2.cljs:select-render-element ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Quand l'utilisateur clique un élément, auto-sim doit le sélectionner seul, ou l'ajouter à la sélection en mode
      multi-sélection, et vider la sélection sur un clic hors élément."
     priority could
 
   REQ-UI-009 "Déplacement d'éléments et du repère" : state-driven
-    source "src/cljs/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; src/cljs/auto_sim/canvas2.cljs ; devcards: env/devcards/src/auto_sim/canvas_cards.cljs ; #18"
+    source "src/cljs/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; src/cljs/auto_sim/canvas2.cljs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Tant que le mode déplacement est actif, auto-sim doit déplacer à la souris l'élément saisi, ou tout le repère quand
      on saisit le fond, et cesser au relâchement ou à la sortie du canevas."
     priority could
 
   REQ-UI-010 "Disposition sauvegardée localement" : event-driven
-    source "src/cljs/auto_sim/canvas2.cljs:save-to-ls, load-from-ls, set-canvas ; aucune carte devcards ; #18"
+    source "src/cljs/auto_sim/canvas2.cljs:save-to-ls, load-from-ls, set-canvas ; aucune scène de portfolio ; #18"
     "Quand l'utilisateur sauvegarde ou recharge la disposition du canevas, auto-sim doit l'écrire dans le stockage local
      du navigateur ou l'en relire."
     priority could
 
   REQ-UI-011 "Graphiques accessibles" : ubiquitous
-    source "src/cljs/auto_sim/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; devcards: env/devcards/src/auto_sim/chartjs_cards.cljs ; #18"
+    source "src/cljs/auto_sim/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; #18"
     "auto-sim doit dessiner des graphiques en barres, bulles, anneau, courbe et polaire à partir d'une map de données,
      chacun dans un canevas porteur d'un rôle image et d'un libellé accessible."
     priority could
 
   REQ-UI-012 "Panneau de détail repliable" : event-driven
-    source "src/cljs/auto_sim/modal.cljs:simulation-control-panel, toggle-close-modal, select, unselect ; devcards: env/devcards/src/auto_sim/modal_cards.cljs ; #18"
+    source "src/cljs/auto_sim/modal.cljs:simulation-control-panel, toggle-close-modal, select, unselect ; portfolio: env/portfolio/src/auto_sim/modal_scenes.cljs ; #18"
     "Quand l'utilisateur ouvre le panneau de détail, auto-sim doit montrer la saisie d'itération et, si un élément est
      sélectionné, son identifiant, ses entrées et ses sorties, et le replier au clic suivant."
     priority could

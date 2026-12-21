@@ -1,34 +1,22 @@
-{:builds
- {:browser-test {:ns-regexp "-test$"
-                 :runner-ns shadow.test.browser
-                 :target :browser-test
-                 :test-dir "target/browser-test"}
-  :devcards {:target :browser-test
-             :ns-regexp "-cards$"
-             :test-dir "target/devcards"
-             :runner-ns auto-sim.devcards ; must have init fn to run
-             :devtools {:http-root "env/devcards/resources"
-                        :index-page "cards.html"
-                        :preloads [re-frisk.preload]}
-             :compiler-options {:devcards true
-                                :infer-externs true
-                                :output-feature-set :es8}
-             :js-options {:resolve {"devcards-marked" {:require "marked"
-                                                       :target :npm}
-                                    "devcards-syntax-highlighter" {:require "highlight.js"
-                                                                   :target :npm}}}}
-  :ltest {:autorun true
-          :ns-regexp "-test$"
-          :output-to "target/ltest.js"
-          :target :node-test}
-  :montecarlo {:asset-path "/demos/montecarlo/js"
-               :modules {:montecarlo {:init-fn auto-sim.demo.montecarlo-ui/init}}
-               :output-dir "target/webjar/public/demos/montecarlo/js"
-               :target :browser}}
+{:builds {:browser-test {:ns-regexp "-test$"
+                         :runner-ns shadow.test.browser
+                         :target :browser-test
+                         :test-dir "target/browser-test"}
+          :ltest {:autorun true
+                  :ns-regexp "-test$"
+                  :output-to "target/ltest.js"
+                  :target :node-test}
+          :montecarlo {:asset-path "/demos/montecarlo/js"
+                       :modules {:montecarlo {:init-fn auto-sim.demo.montecarlo-ui/init}}
+                       :output-dir "target/webjar/public/demos/montecarlo/js"
+                       :target :browser}
+          :portfolio {:asset-path "/js"
+                      :modules {:portfolio {:init-fn auto-sim.portfolio/init}}
+                      :output-dir "target/portfolio/js"
+                      :target :browser}}
  :deps {:aliases [:cljs-deps]}
- :dev-http
- {3002
-  ["env/devcards/resources" "target/devcards" "resources/public" "../auto_web/resources/public"]
-  3010 ["env/montecarlo/resources" "target/webjar/public"]
-  8290 ["target/browser-test"]}
+ :dev-http {3002
+            ["env/portfolio/resources" "target/portfolio" "resources/public" "classpath:public"]
+            3010 ["env/montecarlo/resources" "target/webjar/public"]
+            8290 ["target/browser-test"]}
  :nrepl {:port 7002}}

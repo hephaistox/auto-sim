@@ -14,6 +14,17 @@
    [reagent.core  :as r]))
 
 ;; ********************************************************************************
+;; The element of a canvas
+
+(defonce ^:private elements (atom {}))
+
+(defn- canvas-element
+  "The DOM element of `canvas-id`, kept by a React ref: the canvas works wherever it is mounted, a page of the application
+  or the frame of a portfolio scene (#18), where `js/document` is not its document."
+  [canvas-id]
+  (get @elements canvas-id))
+
+;; ********************************************************************************
 ;; Render-element selection
 
 (reg-event-db
@@ -121,7 +132,7 @@
        (let [{:keys [render-id pos-in-x pos-in-y]} drag-data
              basis-translation (get-in db [::canvas canvas-id :basis-translation])
              {:keys [sd-x sd-y origin-x origin-y]} basis-translation
-             canvas-element (.getElementById js/document (name canvas-id))
+             canvas-element (canvas-element canvas-id)
              canvas-rect (.getBoundingClientRect canvas-element)
              ;; Calculate mouse position relative to canvas
              canvas-mouse-x (- client-x (.-left canvas-rect))
@@ -190,7 +201,7 @@
  (fn [db [_ canvas-id client-x client-y]]
    (let [drag-data (get-in db [::canvas canvas-id :drag-basis-data])]
      (if drag-data
-       (let [canvas-element (.getElementById js/document (name canvas-id))
+       (let [canvas-element (canvas-element canvas-id)
              canvas-rect (.getBoundingClientRect canvas-element)
              ;; Calculate mouse position relative to canvas
              canvas-mouse-x (- client-x (.-left canvas-rect))
@@ -241,7 +252,7 @@
 (defn- on-drag-basis-mouse-down
   [canvas-id]
   (fn [e]
-    (let [p (.getElementById js/document (name canvas-id))
+    (let [p (canvas-element canvas-id)
           target (.-target e)
           rect (.getBoundingClientRect target)
           client-x (.-clientX e)
@@ -317,7 +328,7 @@
 (defn- on-drag-render-element-mouse-down
   [canvas-id drag-mode? render-id e]
   (when drag-mode?
-    (let [p (.getElementById js/document (name canvas-id))
+    (let [p (canvas-element canvas-id)
           target (.-target e)
           rect (.getBoundingClientRect target)
           client-x (.-clientX e)
@@ -357,6 +368,7 @@
            (-> opts
                (assoc
                 :id canvas-id
+                :ref #(if % (swap! elements assoc canvas-id %) (swap! elements dissoc canvas-id))
                 :on-click (fn [_] (dispatch [::clear-selection canvas-id]))
                 :on-mouse-down (when @drag-mode? (on-drag-basis-mouse-down canvas-id))
                 :on-mouse-move #(on-mouse-move canvas-id %)
@@ -401,7 +413,7 @@
                                @render-item]]))))]]))
       :component-did-mount (fn [_]
                              ;;NOTE We must wait the component is mounted to catch its dimensions
-                             (let [el (.getElementById js/document (name canvas-id))
+                             (let [el (canvas-element canvas-id)
                                    rect (.getBoundingClientRect el)
                                    width (.-width rect)
                                    height (.-height rect)]

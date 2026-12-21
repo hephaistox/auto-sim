@@ -25,7 +25,9 @@
    :fast-forward {:fr "Aller à la fin"
                   :en "Go to the end"}
    :iteration {:fr "Itération"
-               :en "Iteration"}})
+               :en "Iteration"}
+   :speed {:fr "Vitesse (événements par seconde)"
+           :en "Speed (events per second)"}})
 
 (def icons
   "Small inline SVG paths, in a 16x16 box."
