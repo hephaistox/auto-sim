@@ -363,6 +363,17 @@ requirements "Entités" scoped-to Entites {
     "Quand l'événement puits s'exécute, auto-sim doit détruire l'entité de l'événement en retirant ses données, sans planifier
      d'autre événement ; l'événement puits avec historique (evt-sink-with-history) doit les conserver."
     priority should
+
+  // NOTE : le générateur avance à chaque tirage ; rejouer depuis un instantané antérieur tire d'autres durées.
+  REQ-ENT-015 "Délai aléatoire" : event-driven
+    depends-on REQ-ALE-002
+    source "AC-025-02 ; #69 ; random_delay.cljc:replay, schedule, evt-replay ; test: random_delay_test.cljc"
+    :: "Pannes, réparations, inter-arrivées, sans tirer d'aléa dans le moteur"
+    "Quand un événement demande à être rejoué, ou à en planifier un autre pour son entité, après une durée constante ou
+     tirée d'une loi d'auto-opti, auto-sim doit le dater de la tranche courante plus cette durée, aux mêmes dates en clj
+     et en cljs à graine fixée ; une durée absente, négative ou non entière doit être une erreur rendue par l'événement,
+     sans rien planifier."
+    priority should
 }
 
 // -----------------------------------------------------------------------------

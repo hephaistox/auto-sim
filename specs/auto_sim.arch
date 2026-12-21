@@ -541,6 +541,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires VariablesTemporelles
         requires EnroberLesExecutions
       }
+
+      // source: src/cljc/auto_sim/random_delay.cljc (#69)
+      component DelaisAleatoires :: "Rejouer un événement, ou en planifier un autre, après une durée tirée d'une loi ; hors du moteur, qui ne tire aucun aléa" satisfies [REQ-ENT-015] realizes module AleaEtLoisDAutoOpti {
+        requires FaireVivreLesEntites
+        requires LoisDeProbabilite
+      }
     }
 
     // =========================================================================
@@ -666,6 +672,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: src/cljc/auto_sim/indicators.cljc (#14)
     connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync
     connect StatistiquesEnLigne.EnroberLesExecutions -> Middlewares.EnroberLesExecutions over "Appel de fonction" sync
+    // source: src/cljc/auto_sim/random_delay.cljc (#69)
+    connect DelaisAleatoires.FaireVivreLesEntites -> Entites.FaireVivreLesEntites over "Appel de fonction" sync
+    connect DelaisAleatoires.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
 
     // Composants d'interface et rendu web.
     // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths)
