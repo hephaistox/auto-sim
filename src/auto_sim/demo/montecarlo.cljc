@@ -18,7 +18,7 @@
   `auto-sim.demo.montecarlo-scene/story`, read by `auto-sim.story` (#74).
 
   This is the delivered version, drawing with auto-opti. A version written from scratch, with no auto-sim nor
-  auto-opti, is its reference, test and documentation: `test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc`."
+  auto-opti, is its reference, test and documentation: `test/demo/auto_sim/demo/montecarlo_scratch_test.cljc`."
   (:require
    [auto-opti.problems.montecarlo  :as opt-mc]
    [auto-opti.sample               :as opt-sample]

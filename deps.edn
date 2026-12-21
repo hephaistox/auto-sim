@@ -1,53 +1,53 @@
-{:aliases
- {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
-                org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}
-         :main-opts ["-m" "antq.core"]}
-  :clj-test-runner {:exec-fn cognitect.test-runner.api/test
-                    :extra-deps {com.cognitect/test-runner
-                                 {:git/url "https://github.com/cognitect-labs/test-runner"
-                                  :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
-  :cljs-deps
-  {:extra-deps
-   {binaryage/devtools {:mvn/version "1.0.7"}
-    com.github.hephaistox/auto-web-cljc {:deps/root "auto_web_cljc"
-                                         :git/sha "c22fed59168f75805b0b425b1f54d54509339449"
-                                         :git/url "https://github.com/hephaistox/auto-web"
-                                         :hephaistox/dir "../auto_web"
-                                         :hephaistox/root "auto_web_cljc"
-                                         :hephaistox/url "https://github.com/hephaistox/auto-web"}
-    com.github.hephaistox/auto-web-cljs {:deps/root "auto_web_cljs"
-                                         :git/sha "c22fed59168f75805b0b425b1f54d54509339449"
-                                         :git/url "https://github.com/hephaistox/auto-web"
-                                         :hephaistox/dir "../auto_web"
-                                         :hephaistox/root "auto_web_cljs"
-                                         :hephaistox/url "https://github.com/hephaistox/auto-web"}
-    no.cjohansen/portfolio {:mvn/version "2025.11.2"}
-    re-frame/re-frame {:mvn/version "1.4.7"}
-    re-frisk/re-frisk {:mvn/version "1.7.1"}
-    thheller/shadow-cljs {:mvn/version "3.6.0"}}
-   :extra-paths ["src/cljc" "src/cljs" "test/unit/cljc" "test/demo/cljc" "env/portfolio/src"]}
-  :codox {:exec-args
-          {:description "`auto-sim` provide simulation features (activity and event based)"
-           :doc-paths ["docs/codox"]
-           :metadata {:doc/format :markdown}
-           :name "auto-sim"
-           :source-uri "https://github.com/hephaistox/auto-sim/blob/{version}/{filepath}#L{line}"}
-          :exec-fn codox.main/generate-docs
-          :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
-  :repl {:exec-args {:port 7007}
-         :exec-fn auto-build.repl.entry-point/start
-         :extra-paths ["test/unit/cljc" "test/demo/cljc"]
-         :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]}
-  :test-clj {:extra-paths ["test/unit/cljc"]
-             :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/unit/cljc"]}
-  :test-demo {:extra-paths ["test/demo/cljc"]
-              :main-opts ["-m" "cognitect.test-runner" "-r" ".*" "-d" "test/demo/cljc"]}
-  :webjar {:deps {io.github.clojure/tools.build {:git/sha
-                                                 "aef6defb060f73940d283e521b1379c05f414265"}}
-           :ns-default webjar
-           :paths ["env/montecarlo/build"]}}
+{:aliases {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
+                         org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}
+                  :main-opts ["-m" "antq.core"]}
+           :clj-test-runner {:exec-fn cognitect.test-runner.api/test
+                             :extra-deps {com.cognitect/test-runner
+                                          {:git/url "https://github.com/cognitect-labs/test-runner"
+                                           :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
+           :cljs-deps {:extra-deps {binaryage/devtools {:mvn/version "1.0.7"}
+                                    com.github.hephaistox/auto-web-cljc
+                                    {:deps/root "auto_web_cljc"
+                                     :git/sha "c22fed59168f75805b0b425b1f54d54509339449"
+                                     :git/url "https://github.com/hephaistox/auto-web"
+                                     :hephaistox/dir "../auto_web"
+                                     :hephaistox/root "auto_web_cljc"
+                                     :hephaistox/url "https://github.com/hephaistox/auto-web"}
+                                    com.github.hephaistox/auto-web-cljs
+                                    {:deps/root "auto_web_cljs"
+                                     :git/sha "c22fed59168f75805b0b425b1f54d54509339449"
+                                     :git/url "https://github.com/hephaistox/auto-web"
+                                     :hephaistox/dir "../auto_web"
+                                     :hephaistox/root "auto_web_cljs"
+                                     :hephaistox/url "https://github.com/hephaistox/auto-web"}
+                                    no.cjohansen/portfolio {:mvn/version "2025.11.2"}
+                                    re-frame/re-frame {:mvn/version "1.4.7"}
+                                    re-frisk/re-frisk {:mvn/version "1.7.1"}
+                                    thheller/shadow-cljs {:mvn/version "3.6.0"}}
+                       :extra-paths ["test/unit" "test/demo" "env/portfolio/src"]}
+           :codox {:exec-args
+                   {:description "`auto-sim` provide simulation features (activity and event based)"
+                    :doc-paths ["docs/codox"]
+                    :metadata {:doc/format :markdown}
+                    :name "auto-sim"
+                    :source-uri
+                    "https://github.com/hephaistox/auto-sim/blob/{version}/{filepath}#L{line}"}
+                   :exec-fn codox.main/generate-docs
+                   :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
+           :repl {:exec-args {:port 7007}
+                  :exec-fn auto-build.repl.entry-point/start
+                  :extra-paths ["test/unit" "test/demo"]
+                  :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]}
+           :test-clj {:extra-paths ["test/unit"]
+                      :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/unit"]}
+           :test-demo {:extra-paths ["test/demo"]
+                       :main-opts ["-m" "cognitect.test-runner" "-r" ".*" "-d" "test/demo"]}
+           :webjar {:deps {io.github.clojure/tools.build
+                           {:git/sha "aef6defb060f73940d283e521b1379c05f414265"}}
+                    :ns-default webjar
+                    :paths ["env/montecarlo/build"]}}
  :deps {com.github.hephaistox/auto-core {:git/sha "dcd4ad5465089b0fa3aa9a4bc9a5cfc89a3cffa2"
                                          :hephaistox/dir "../auto_core"}
         com.github.hephaistox/auto-opti {:git/sha "b3dbd08e7a8bee3adaf4a1d47f8f45900dc22ae5"
                                          :hephaistox/dir "../auto_opti"}}
- :paths ["src/cljc" "resources"]}
+ :paths ["src" "resources"]}

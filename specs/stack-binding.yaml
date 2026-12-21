@@ -9,13 +9,15 @@ conventions:
   rootNamespace: auto-sim
   build: deps-edn
   clesQualifiees: "clés :auto-sim/* (alias ::sim / ::sim-engine) dans le modèle, le snapshot, les événements, l'état, les entités et les ressources"
-  sources:
-    portable: src/cljc            # NoyauPortable (engine, production) + composants d'interface cljc (ui)
-    js: src/cljs                  # RenduWeb — seulement dans l'alias :cljs-deps
-  paths: ["src/cljc", "resources"]  # deps.edn :paths : ce que reçoit un projet consommateur
+  # Un seul répertoire par famille, sans niveau par langage (2026-12-21) : l'extension dit le langage (.clj, .cljs, .cljc),
+  # src/ et test/<famille>/ ont la même structure (auto_sim/...).
+  sources: src                    # NoyauPortable et composants d'interface (.cljc) ; RenduWeb (.cljs), compilé seulement avec l'alias :cljs-deps
+  paths: ["src", "resources"]     # deps.edn :paths : ce que reçoit un projet consommateur, .cljs compris (chargés par un projet ClojureScript seulement)
   tests:
-    unitaires: test/unit/cljc     # alias :test-clj (regex .*-test.*), build shadow :ltest (-test$)
-    demos: test/demo/cljc         # alias :test-demo (toutes les namespaces) ; hors du jar
+    unitaires: test/unit          # alias :test-clj (regex .*-test.*), build shadow :ltest (-test$)
+    demos: test/demo              # alias :test-demo (toutes les namespaces) ; hors du jar
+    proprietes: test/prop         # bb prop-test ; hors du jar
+    navigateur: test/browser      # bb montecarlo-check
   namespaces:                     # composant de l'architecture → espaces de noms
     MoteurAEvenementsDiscrets: "auto-sim.engine.discrete-event (initial-snapshot, continue, run, run-to, run-iteration) ; auto-sim.engine.pilot (pilotage pur, #54)"
     OrdreDesEvenements: auto-sim.engine.event-ordering
@@ -24,7 +26,7 @@ conventions:
     Entites: auto-sim.engine.entity
     RessourcesEtConsommateurs: "auto-sim.engine.rc, auto-sim.engine.rc.{resource, preemption-policy, unqueueing-policy}, auto-sim.engine.rc.resource.{queue, consumption}"
     Production: "auto-sim.production.{operations, route, machine, routings} — hors du noyau, dépend de lui ; port « opérations possibles » dans operations (#16)"
-    Gammes: "auto-sim.production.routings (src/cljc/auto_sim/production/routings.cljc ; #37)"
+    Gammes: "auto-sim.production.routings (src/auto_sim/production/routings.cljc ; #37)"
     ComposantsHiccup: "auto-sim.ui.{speed, time-picker, links, event, control-bar, convergence-chart, palette} (cljc, hiccup ; conteneur ComposantsDInterface)"
     PilotageEtAnimation: "auto-sim.{pilot-player, animation, modal} (cljs, reagent et re-frame ; conteneur RenduWeb)"
     Canevas: "auto-sim.{canvas, canvas2} (cljs, reagent ; conteneur RenduWeb)"
@@ -33,7 +35,7 @@ conventions:
     DelaisAleatoires: "auto-sim.random-delay (#69)"
     FacadeAlea: "auto-sim.alea (#38)"
     Replications: "auto-sim.replications (boucle locale R1, #39)"
-    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; voix : auto-sim.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
+    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; voix : auto-sim.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
     DemosEtTests: "aucun démonstrateur livré ; démos de test : auto-sim.{demo-entity-test, demo-machine-route, demo-resource, demo-stock-dimensionning, three-machines-infinite-stock}"
   # Interface typée de l'architecture → forme Clojure
   interfaces:

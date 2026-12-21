@@ -1,12 +1,12 @@
 // auto-sim — Exigences système (nouveau moteur)
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
-// Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/cljc/auto_sim/engine/** (discrete-event, entity,
-// event-ordering, middleware, stopping-criteria, rc/**), src/cljc/auto_sim/production/** (route, machine),
-// src/cljc/auto_sim/production/routings.cljc (gammes), src/cljc/auto_sim/ui/** et src/cljs/auto_sim/** (rendu web), tests
+// Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/auto_sim/engine/** (discrete-event, entity,
+// event-ordering, middleware, stopping-criteria, rc/**), src/auto_sim/production/** (route, machine),
+// src/auto_sim/production/routings.cljc (gammes), src/auto_sim/ui/** et src/auto_sim/** (rendu web), tests
 // test/unit/** et démos test/demo/**. L'ancien moteur (simulation_engine/**, annuaires, transformation/delta editscript,
 // control/play!, prédicats, computation direct/chunk) n'existe plus : aucune exigence ne le décrit comme existant.
 // Règles de lecture :
-//   - une exigence qui décrit l'existant cite sa source « fichier:fonction » (chemins relatifs à src/cljc/auto_sim/
+//   - une exigence qui décrit l'existant cite sa source « fichier:fonction » (chemins relatifs à src/auto_sim/
 //     sauf mention), précédée quand il existe du critère d'acceptation (AC-…) du PRD qu'elle réalise ;
 //   - ce qui est déduit du code (non testé, non écrit) est marqué « déduit » ;
 //   - une exigence d'intention encore absente du code commence par « À construire (#n) » et cite l'issue
@@ -504,7 +504,7 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
 
   REQ-RC-018 "Saisie de l'une ou de toutes les ressources" : event-driven
     depends-on REQ-RC-001
-    source "#12 ; US-036 ; énoncé validé avec le PRD (2026-12-16) ; démo test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc (machines alternatives, données seules)"
+    source "#12 ; US-036 ; énoncé validé avec le PRD (2026-12-16) ; démo test/demo/auto_sim/demo_stock_dimensionning.cljc (machines alternatives, données seules)"
     "À construire (#12) — Quand un consommateur saisit un ensemble de ressources, auto-sim doit lui attribuer la première
      disponible (any-of) ou toutes à la fois (all-of) selon le mode demandé, et le mettre en attente sinon."
     priority could
@@ -519,7 +519,7 @@ requirements "Production" scoped-to Production {
 
   REQ-PROD-001 "Entité qui suit une route" : event-driven
     depends-on REQ-ENT-001
-    source "production/route.cljc:entity-data ; test: route_test.cljc:entity-data-test ; démo: test/demo/cljc/auto_sim/demo_machine_route.cljc:assembly-test"
+    source "production/route.cljc:entity-data ; test: route_test.cljc:entity-data-test ; démo: test/demo/auto_sim/demo_machine_route.cljc:assembly-test"
     "Quand un modèle crée une entité pour une route, auto-sim doit lui donner l'identifiant de la route et la suite de
      ses opérations."
     priority must
@@ -580,7 +580,7 @@ requirements "Gammes" scoped-to Gammes {
 
   // NOTE : dépend d'auto-opti.proba-dist pour les lois ; passera par la façade auto-sim.alea (#38).
   REQ-GAM-001 "Gammes décrites et démarrées" : event-driven
-    source "AC-014-01, AC-014-02 ; #37 ; src/cljc/auto_sim/production/routings.cljc:start, machines ; test: routings_test.cljc:start-test, machines-test, draw-test, draw-portable-test"
+    source "AC-014-01, AC-014-02 ; #37 ; src/auto_sim/production/routings.cljc:start, machines ; test: routings_test.cljc:start-test, machines-test, draw-test, draw-portable-test"
     :: "Une gamme est une suite ordonnée d'opérations (machine, durée constante ou loi) tirée avec une probabilité"
     "Quand un modèle de gammes est démarré avec un générateur, auto-sim doit transformer la durée de chaque opération en
      loi (une constante restant une constante), poser la loi catégorielle des gammes selon leurs probabilités (1 par
@@ -589,7 +589,7 @@ requirements "Gammes" scoped-to Gammes {
 
   REQ-GAM-002 "Gamme tirée selon sa probabilité" : event-driven
     depends-on REQ-GAM-001
-    source "AC-028-01 ; src/cljc/auto_sim/production/routings.cljc:pick-route-id, draw ; test: routings_test.cljc:draw-test"
+    source "AC-028-01 ; src/auto_sim/production/routings.cljc:pick-route-id, draw ; test: routings_test.cljc:draw-test"
     "Quand un modèle demande la gamme d'un nouveau produit, auto-sim doit tirer un identifiant de gamme selon la loi
      catégorielle des gammes."
     priority must
@@ -704,7 +704,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-001 "Barre de pilotage par itération" : event-driven
     depends-on REQ-CTL-006
-    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/cljs/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs"
+    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs"
     :: "Une seule barre, branchée sur le pilote du noyau"
     "Quand l'utilisateur actionne la barre de pilotage (retour au début, pas en arrière, lecture, pause, pas en avant,
      aller à la fin), auto-sim doit appeler la couche de pilotage du noyau, désactiver les boutons sans effet au début et
@@ -712,7 +712,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-002 "Saisie directe de l'itération" : event-driven
-    source "ui/control_bar.cljc:iteration-input ; src/cljs/auto_sim/pilot_player.cljs:go-to-iteration! ; src/cljs/auto_sim/modal.cljs:simulation-control-panel ; test: control_bar_test.cljc:inputs-test ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs, modal_scenes.cljs ; #18, #70"
+    source "ui/control_bar.cljc:iteration-input ; src/auto_sim/pilot_player.cljs:go-to-iteration! ; src/auto_sim/modal.cljs:simulation-control-panel ; test: control_bar_test.cljc:inputs-test ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs, modal_scenes.cljs ; #18, #70"
     "Quand l'utilisateur saisit un numéro d'itération, auto-sim doit en faire l'itération affichée."
     priority should
 
@@ -731,53 +731,53 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   // NOTE : le temps est écrit sous [::time-picker :animation :time] quel que soit l'identifiant d'animation k (ambigu).
   REQ-UI-005 "Animation dans le temps" : event-driven
-    source "src/cljs/auto_sim/animation.cljs:start, stop, iterate ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
+    source "src/auto_sim/animation.cljs:start, stop, iterate ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
     "Quand l'utilisateur démarre une animation, auto-sim doit faire avancer le temps affiché selon le temps écoulé et la
      vitesse, à intervalle régulier, et arrêter toute animation précédente du même identifiant ou arrêtée."
     priority should
 
-  // ÉCART : src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory inverse le rapport ((t-dst - t-src)/(t - t-src)),
+  // ÉCART : src/auto_sim/canvas2.cljs:render-elt-trajectory inverse le rapport ((t-dst - t-src)/(t - t-src)),
   // associe sur le nombre t-src et n'ajoute pas la position de départ ; animation.cljs:trajectory est correcte mais
   // divise par zéro si les deux dates sont égales (déduit). Issue : #18.
   REQ-UI-006 "Trajectoire interpolée" : ubiquitous
-    source "src/cljs/auto_sim/animation.cljs:trajectory ; src/cljs/auto_sim/canvas2.cljs:render-elt-trajectory ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
+    source "src/auto_sim/animation.cljs:trajectory ; src/auto_sim/canvas2.cljs:render-elt-trajectory ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
     "auto-sim doit placer un élément animé, entre une position de départ et une position d'arrivée datées, par
      interpolation linéaire selon la date, à sa position de départ avant et à sa position d'arrivée après."
     priority should
 
   REQ-UI-007 "Disposition des éléments à l'échelle du canevas" : event-driven
-    source "AC-017-01 ; src/cljs/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; src/cljs/auto_sim/canvas2.cljs:set-render-items, size-target-basis ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
+    source "AC-017-01 ; src/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; src/auto_sim/canvas2.cljs:set-render-items, size-target-basis ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Quand des éléments à afficher sont fournis ou que le canevas change de taille, auto-sim doit les placer dans le
      canevas par une transformation affine de leur repère vers celui du canevas, l'ajustement automatique recentrant
      l'ensemble."
     priority should
 
   REQ-UI-008 "Sélection d'éléments" : event-driven
-    source "src/cljs/auto_sim/canvas.cljs:select-render-element, clear-selection ; src/cljs/auto_sim/canvas2.cljs:select-render-element ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
+    source "src/auto_sim/canvas.cljs:select-render-element, clear-selection ; src/auto_sim/canvas2.cljs:select-render-element ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Quand l'utilisateur clique un élément, auto-sim doit le sélectionner seul, ou l'ajouter à la sélection en mode
      multi-sélection, et vider la sélection sur un clic hors élément."
     priority could
 
   REQ-UI-009 "Déplacement d'éléments et du repère" : state-driven
-    source "src/cljs/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; src/cljs/auto_sim/canvas2.cljs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
+    source "src/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; src/auto_sim/canvas2.cljs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Tant que le mode déplacement est actif, auto-sim doit déplacer à la souris l'élément saisi, ou tout le repère quand
      on saisit le fond, et cesser au relâchement ou à la sortie du canevas."
     priority could
 
   REQ-UI-010 "Disposition sauvegardée localement" : event-driven
-    source "src/cljs/auto_sim/canvas2.cljs:save-to-ls, load-from-ls, set-canvas ; aucune scène de portfolio ; #18"
+    source "src/auto_sim/canvas2.cljs:save-to-ls, load-from-ls, set-canvas ; aucune scène de portfolio ; #18"
     "Quand l'utilisateur sauvegarde ou recharge la disposition du canevas, auto-sim doit l'écrire dans le stockage local
      du navigateur ou l'en relire."
     priority could
 
   REQ-UI-011 "Graphiques accessibles" : ubiquitous
-    source "src/cljs/auto_sim/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; #18"
+    source "src/auto_sim/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; #18"
     "auto-sim doit dessiner des graphiques en barres, bulles, anneau, courbe et polaire à partir d'une map de données,
      chacun dans un canevas porteur d'un rôle image et d'un libellé accessible."
     priority could
 
   REQ-UI-012 "Panneau de détail repliable" : event-driven
-    source "src/cljs/auto_sim/modal.cljs:simulation-control-panel, toggle-close-modal, select, unselect ; portfolio: env/portfolio/src/auto_sim/modal_scenes.cljs ; #18"
+    source "src/auto_sim/modal.cljs:simulation-control-panel, toggle-close-modal, select, unselect ; portfolio: env/portfolio/src/auto_sim/modal_scenes.cljs ; #18"
     "Quand l'utilisateur ouvre le panneau de détail, auto-sim doit montrer la saisie d'itération et, si un élément est
      sélectionné, son identifiant, ses entrées et ses sorties, et le replier au clic suivant."
     priority could
@@ -812,7 +812,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority must
 
   REQ-UI-016 "Récit d'une simulation" : event-driven
-    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/cljc/auto_sim/story.cljc ; demo/montecarlo_scene.cljc ; test: story_test.cljc (récit fictif), montecarlo_scene_test.cljc, story_voice_test.clj (chaque récit de env/voice/stories.edn, #76)"
+    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/auto_sim/story.cljc ; demo/montecarlo_scene.cljc ; test: story_test.cljc (récit fictif), montecarlo_scene_test.cljc, story_voice_test.clj (chaque récit de env/voice/stories.edn, #76)"
     :: "Raconter n'importe quelle simulation sans réécrire la logique du récit ; auto-sim n'embarque aucune scène"
     "Quand un démonstrateur passe son récit (scènes, langues, niveaux de lecture, prononciations), auto-sim doit en
      rendre, pour une scène, les parties révélées jusque-là, la scène d'un nombre de tirages, le texte à un niveau de
@@ -824,7 +824,7 @@ requirements "Rendu web" scoped-to RenduWeb {
   // Décision du 2026-12-19 (#79).
   REQ-UI-018 "Niveau de lecture demandé au démarrage" : event-driven
     depends-on REQ-UI-016
-    source "#79 ; src/cljs/auto_sim/demo/montecarlo_ui.cljs:level-question, restore! ; story.cljc:duration ; test: story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    source "#79 ; src/auto_sim/demo/montecarlo_ui.cljs:level-question, restore! ; story.cljc:duration ; test: story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
     :: "Le visiteur choisit son niveau, puis écoute"
     "Quand un visiteur ouvre le démonstrateur et que ni l'adresse ni le navigateur ne donnent son niveau de lecture,
      auto-sim doit le lui demander avant de commencer le récit, en disant la durée approchée du récit et en proposant le
@@ -833,7 +833,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-019 "Courbe de convergence" : ubiquitous
     depends-on REQ-CTL-005
-    source "US-045 ; #77 ; ui/convergence_chart.cljc ; src/cljs/auto_sim/demo/montecarlo_ui.cljs ; test: convergence_chart_test.cljc (dont la sortie de replications/convergence)"
+    source "US-045 ; #77 ; ui/convergence_chart.cljc ; src/auto_sim/demo/montecarlo_ui.cljs ; test: convergence_chart_test.cljc (dont la sortie de replications/convergence)"
     "auto-sim doit tracer en SVG, styles en ligne, les estimations successives d'un indicateur, à 600 points au plus,
      avec leur intervalle de confiance et la valeur cible quand on les demande, sous un rôle image et un libellé accessible."
     priority should
@@ -865,7 +865,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   // Aléa centralisé par auto-sim.alea (#38) ; graines de réplication identiques JVM/JS testées.
   // Départage par séquence et identifiants par compteur réalisés par #63.
   REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
-    source "AC-015-01, AC-015-02, AC-015-04 ; #27 ; src/cljc/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
+    source "AC-015-01, AC-015-02, AC-015-04 ; #27 ; src/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
     "auto-sim doit écrire son noyau en cljc et, à graine fixée et avec un générateur portable, rendre les mêmes résultats
      sur la JVM et en JavaScript."
     priority must
@@ -878,12 +878,12 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
      doit s'exprimer en données (interface, scénario sauvegardé, génération)."
     priority should
 
-  // NOTE : ui/speed.cljc et ui/time_picker.cljc sont du rendu (hiccup, auto-web) rangé dans src/cljc ; le moteur
+  // NOTE : ui/speed.cljc et ui/time_picker.cljc sont du rendu (hiccup) en .cljc, à côté du moteur dans src ; le moteur
   // (engine/**, production/**) ne requiert qu'auto-core, pour le code portable (REQ-NFR-008).
   REQ-NFR-003 "Noyau indépendant du rendu" : ubiquitous
     source "#27 ; requires de engine/** et production/** ; vérifié par revue le 2026-12-16 (#28) : aucun require de rendu (auto-web, reagent, ui, js)"
     "auto-sim ne doit faire dépendre son noyau (moteur, entités, ressources, production, gammes) d'aucune technologie de
-     rendu ; le dessin vit dans la couche de rendu (auto-sim.ui, src/cljs)."
+     rendu ; le dessin vit dans la couche de rendu (auto-sim.ui, et les .cljs de src)."
     priority must
 
   REQ-NFR-004 "Conformité spec-code à auditer" : ubiquitous

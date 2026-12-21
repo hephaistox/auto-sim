@@ -2,8 +2,8 @@
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // specy:domain-extract-from-code le 2026-12-16. Remplace le modèle de l'ancien moteur (simulation_engine/**,
 // annuaires, transformation/delta, control/play!, prédicats, computation), qui n'existe plus dans le code.
-// Périmètre lu : src/cljc/auto_sim/engine/**, src/cljc/auto_sim/production/**, src/cljc/auto_sim/ui/**,
-// src/cljc/auto_sim/production/routings.cljc, src/cljs/auto_sim/**, test/unit/**, test/demo/**.
+// Périmètre lu : src/auto_sim/engine/**, src/auto_sim/production/**, src/auto_sim/ui/**,
+// src/auto_sim/production/routings.cljc, src/auto_sim/**, test/unit/**, test/demo/**.
 // auto-sim est une bibliothèque, pas un service : ses briques sont des fonctions Clojure pures (cljc) qui prennent
 // et rendent des maps à clés qualifiées :auto-sim/* (::sim/...). Pas de commande, de dépôt ni d'événement Specy :
 // les « événements » de simulation sont des DONNÉES (value Evenement), pas des événements de domaine Specy.
@@ -21,19 +21,19 @@
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/{discrete_event,event_ordering,stopping_criteria,middleware}.cljc
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/engine/{discrete_event,event_ordering,stopping_criteria,middleware}.cljc
   subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements instantanés, datés par tranche entière : ordonner, exécuter, documenter les cas limites, s'arrêter sur des critères"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/rc/**
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/engine/rc/**
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de déblocage et de préemption"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/engine/entity.cljc
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/engine/entity.cljc
   subdomain EntitesDuModele supporting :: "Faire vivre des entités dans l'état de la simulation, avec un cycle de vie daté (créée, vivante, détruite) et des erreurs par entité"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/production/**, src/cljc/auto_sim/production/routings.cljc
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/production/**, src/auto_sim/production/routings.cljc
   subdomain Gammes supporting :: "Décrire des suites ordonnées d'opérations sur des machines (durées constantes ou aléatoires), les faire suivre par les entités et les exécuter sur des machines"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/**
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/**, src/auto_sim/ui/**
   subdomain RenduEtAnimation supporting :: "Montrer une simulation dans le navigateur : barre de contrôle d'itération, sélecteur de temps, vitesse, animation des trajectoires, canevas d'éléments de rendu, graphiques"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/replications.cljc (#39, boucle locale en R1)
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/replications.cljc (#39, boucle locale en R1)
   subdomain Replications supporting :: "Définir les réplications d'une simulation (graines paresseuses, arrêt libre) pour l'étude statistique ; exécution locale en R1, confiée au moteur d'auto-opti ensuite"
-  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/indicators.cljc (#14)
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/indicators.cljc (#14)
   subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation (passages, longueur de file pondérée, occupation) sur les tb-var d'auto-opti"
   // Classification confirmée le 2026-12-16 ; préoccupation TRANSVERSE, sans module : déterminisme à graine fixée, causes d'arrêt documentées, erreurs par entité, démos-tests
   subdomain VerificationEtValidation supporting :: "Éprouver un modèle : sorties connues pour entrées connues, propriétés et bornes ; le client assemble la démarche à partir des briques existantes"
@@ -50,7 +50,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Le trieur arrive par ::sim/sorter, fourni par le client : pas de require d'event-ordering (discrete_event.cljc:ns).
       depends on { CriteresDArret }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (fonctions publiques)
+      // source: src/auto_sim/engine/discrete_event.cljc (fonctions publiques)
       api interface FaireTournerLaSimulation :: "Ce que le client appelle pour préparer un modèle et le faire tourner" {
         exposes Ordonnanceur.instantaneInitial
         exposes Ordonnanceur.continuer
@@ -61,7 +61,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes Ordonnanceur.effacerCausesDArret
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot, continue*)
+      // source: src/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot, continue*)
       enum CauseDArretDuMoteur :: "Cas limites documentés par l'ordonnanceur comme causes d'arrêt, jamais comme exceptions [::sim/id d'une cause]" {
         noFutureEvents :: "Plus d'événement futur à exécuter ; le snapshot n'est pas modifié [::sim/no-future-events]"
         causalityBroken :: "L'événement suivant est daté avant la tranche courante ; il passe dans les événements passés sans être exécuté [::sim/causality-broken]"
@@ -71,7 +71,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         missingSorter :: "Le modèle n'a pas de trieur (fonction) ; rien n'est exécuté [::sim/missing-sorter]"
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc, entity.cljc (::sim/type, ::sim/bucket, ::sim/entity-id)
+      // source: src/auto_sim/engine/discrete_event.cljc, entity.cljc (::sim/type, ::sim/bucket, ::sim/entity-id)
       value Evenement :: "Un fait instantané à une tranche de temps, dont l'exécution dépend de son type. C'est une DONNÉE : map ouverte, le modèle y ajoute ses propres clés (opération courante, gamme…) [event]" {
         fields {
           type : string required :: "Type de l'événement, clé de l'annuaire des exécutions [::sim/type]"
@@ -80,7 +80,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns « Events are functions »)
+      // source: src/auto_sim/engine/discrete_event.cljc (docstring du ns « Events are functions »)
       value RetourDEvenement :: "Ce que rend l'exécution d'un événement, et ce qu'elle reçoit en entrée : l'état et les événements futurs (sans l'événement courant). On planifie, annule ou reporte un événement par auto-sim.engine.event-queue [event-return]" {
         fields {
           etat : EtatDeSimulation required :: "L'état mis à jour [::sim/state]"
@@ -91,7 +91,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (initial-snapshot), entity.cljc, rc.cljc
+      // source: src/auto_sim/engine/discrete_event.cljc (initial-snapshot), entity.cljc, rc.cljc
       value EtatDeSimulation :: "L'état de la simulation : map libre du modèle, où le moteur range les entités et les ressources sous des clés réservées [::sim/state]" {
         fields {
           entites : map<uuid, Entite> optional :: "Les entités par identifiant [::sim/entity]"
@@ -100,7 +100,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (on-previous-model, initial-snapshot, continue)
+      // source: src/auto_sim/engine/discrete_event.cljc (on-previous-model, initial-snapshot, continue)
       // Le code ne distingue pas modèle et snapshot : la même map porte la définition (trieur, annuaire,
       // définition d'arrêt, données du modèle) et l'avancement (tranche, itération, état, événements).
       value ModeleDeSimulation :: "Le modèle ET son snapshot courant : une seule map, immuable, rendue à jour par chaque exécution [model / snapshot]" {
@@ -118,7 +118,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (maps #::sim{:id :doc …})
+      // source: src/auto_sim/engine/discrete_event.cljc (maps #::sim{:id :doc …})
       value CauseDArret :: "Pourquoi la simulation s'est arrêtée : un identifiant et une documentation format + arguments [stopping-criteria]" {
         fields {
           id : string required :: "Une CauseDArretDuMoteur, un CritereDArretFourni ou un id du client [::sim/id]"
@@ -127,7 +127,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/{entity,rc,rc/resource/*,production/machine}.cljc (maps #::sim{:why …})
+      // source: src/auto_sim/engine/{entity,rc,rc/resource/*,production/machine}.cljc (maps #::sim{:why …})
       value ErreurDeSimulation :: "Une anomalie documentée comme donnée, sans exception : pourquoi, et le contexte [::sim/errors]" {
         fields {
           pourquoi : string required :: "Un CodeDErreur [::sim/why]"
@@ -135,7 +135,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/{entity,rc,rc/resource/*}.cljc, production/machine.cljc
+      // source: src/auto_sim/engine/{entity,rc,rc/resource/*}.cljc, production/machine.cljc
       enum CodeDErreur :: "Les valeurs de ::sim/why produites par le code [::sim/why]" {
         alreadyCreated :: "Entité créée deux fois [::sim/already-created]"
         updatingADisposedEntity :: "Mise à jour d'une entité détruite [::sim/updating-a-disposed-entity]"
@@ -157,7 +157,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         bucketsCantBeCalculated :: "Durée opératoire non numérique ou non positive [:buckets-cant-be-calculated]"
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot)
+      // source: src/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot)
       value ExecutionDEvenement :: "Contrat d'exécution d'un type d'événement, fourni par le client dans l'annuaire : (f retour-d-evenement evenement tranche) → RetourDEvenement [event execution]" {
         fields {
         }
@@ -178,7 +178,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/discrete_event.cljc
+      // source: src/auto_sim/engine/discrete_event.cljc
       domain service Ordonnanceur :: "Fait avancer un ModeleDeSimulation événement par événement [auto-sim.engine.discrete-event]" {
         operations {
           instantaneInitial(modele: ModeleDeSimulation, tranche: long, etat: EtatDeSimulation, evenementsFuturs: list<Evenement>) : ModeleDeSimulation :: "Pose le point de départ : tranche donnée, itération 1, état (vide → {}), événements futurs en vecteur, aucun événement passé [initial-snapshot]" {
@@ -196,7 +196,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           executerJusquALaTranche(modele: ModeleDeSimulation, tranche: long) : ModeleDeSimulation :: "Ajoute le critère d'arrêt à la tranche puis continue [run-to]" {
             safe
-            // source: test/unit/cljc/auto_sim/engine/discrete_event_test.cljc run-to-test — le critère est évalué sur
+            // source: test/unit/auto_sim/engine/discrete_event_test.cljc run-to-test — le critère est évalué sur
             // la tranche du DERNIER événement exécuté : l'arrêt a lieu APRÈS le premier événement dont la tranche
             // atteint ou dépasse la tranche demandée (run-to 25 s'arrête à la tranche 30).
           }
@@ -231,7 +231,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (#38)" {
 
-      // source: src/cljc/auto_sim/alea.cljc (#38), seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist)
+      // source: src/auto_sim/alea.cljc (#38), seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist)
       spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible, par la façade auto-sim.alea [prng, distribution, draw, resolve, replication-seeds]" {
         describes ProbaDistAutoOpti
         distribution(parametres: MapLibre) : LoiDeProbabilite :: "Construit une loi (:dstb-name, :prng ou :seed, paramètres) [auto-opti.proba-dist/distribution]"
@@ -239,7 +239,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         resoudre(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/resolve]"
       }
 
-      // source: src/cljc/auto_sim/alea.cljc (require auto-opti.prng, auto-opti.proba-dist)
+      // source: src/auto_sim/alea.cljc (require auto-opti.prng, auto-opti.proba-dist)
       infrastructure service ProbaDistAutoOpti :: "Les lois et générateurs d'auto-opti, consommés tels quels" {
         described-by AleaEtLois
         operations {
@@ -262,7 +262,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module OrdreDesEvenements :: "Ordre total et répétable des événements futurs, départageant les simultanés : des comparateurs composés en un trieur [auto-sim.engine.event-ordering]" {
       exposes { OrdonnerLesEvenements }
 
-      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      // source: src/auto_sim/engine/event_ordering.cljc
       api interface OrdonnerLesEvenements :: "Construire le trieur du modèle" {
         exposes FabriqueDOrdres.parChamp
         exposes FabriqueDOrdres.parTypes
@@ -270,7 +270,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDOrdres.trieur
       }
 
-      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      // source: src/auto_sim/engine/event_ordering.cljc
       value Comparateur :: "Fonction (e1, e2) → entier négatif, nul ou positif [order-fn]" {
         fields {
         }
@@ -279,7 +279,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/event_ordering.cljc (sorter)
+      // source: src/auto_sim/engine/event_ordering.cljc (sorter)
       value Trieur :: "Fonction (e1, e2) → entier négatif, nul ou positif, faite de comparateurs appliqués dans l'ordre, le suivant départageant les égalités du précédent [sorter]" {
         fields {
           comparateurs : list<Comparateur> ordered required :: "[order-fns]"
@@ -289,14 +289,14 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      // source: src/auto_sim/engine/event_ordering.cljc
       enum OrdreFourni :: "Comparateurs fournis par la bibliothèque" {
         fields :: "Par valeur d'un champ (typiquement ::sim/bucket) ; une valeur absente passe après tout [fields]"
         types :: "Par position du type dans une liste de priorités ; type absent de la liste : après les types connus ; type manquant : en dernier [types]"
         hashes :: "Par hash de l'événement — dépend de la plateforme (clj/cljs) [hashes]"
       }
 
-      // source: src/cljc/auto_sim/engine/event_ordering.cljc
+      // source: src/auto_sim/engine/event_ordering.cljc
       domain service FabriqueDOrdres :: "Fabrique les comparateurs et le trieur" {
         operations {
           parChamp(champ: string) : Comparateur :: "[fields]" {
@@ -321,7 +321,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module CriteresDArret :: "Quand la simulation doit s'arrêter : des fonctions ajoutées à la définition d'arrêt du modèle, évaluées avant chaque événement [auto-sim.engine.stopping-criteria]" {
       exposes { DefinirLArret }
 
-      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc (Public API)
+      // source: src/auto_sim/engine/stopping_criteria.cljc (Public API)
       api interface DefinirLArret :: "Ajouter des critères d'arrêt à un modèle, et les évaluer" {
         exposes FabriqueDeCriteresDArret.arreterMaintenant
         exposes FabriqueDeCriteresDArret.arreterALaTranche
@@ -331,7 +331,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDeCriteresDArret.evaluer
       }
 
-      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc (stop-*-sd)
+      // source: src/auto_sim/engine/stopping_criteria.cljc (stop-*-sd)
       value DefinitionDArret :: "Fonction snapshot → CauseDArret, ou nil pour continuer [stopping definition]" {
         fields {
         }
@@ -340,7 +340,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
+      // source: src/auto_sim/engine/stopping_criteria.cljc
       enum CritereDArretFourni :: "Critères fournis par la bibliothèque, avec l'id de la cause qu'ils rendent" {
         bucketStopping :: "Tranche du snapshot ≥ tranche demandée, ou l'une des deux absente [::sim/bucket-stopping]"
         iterationStopping :: "Itération du snapshot ≥ itération demandée, ou l'une des deux absente [::sim/iteration-stopping]"
@@ -349,7 +349,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         entityError :: "Une entité porte une erreur ; la cause cite les entités et leurs erreurs (#80) [::sim/entity-error]"
       }
 
-      // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
+      // source: src/auto_sim/engine/stopping_criteria.cljc
       domain service FabriqueDeCriteresDArret :: "Ajoute une fonction à ::sim/stopping-definition, ou évalue la définition" {
         operations {
           arreterMaintenant(modele: ModeleDeSimulation) : ModeleDeSimulation :: "[stop-now]" {
@@ -380,7 +380,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module Middlewares :: "Enrober une exécution d'événement d'un comportement transverse (observation, rendu) [auto-sim.engine.middleware]" {
       exposes { EnroberLesExecutions }
 
-      // source: src/cljc/auto_sim/engine/middleware.cljc
+      // source: src/auto_sim/engine/middleware.cljc
       api interface EnroberLesExecutions :: "Composer des middlewares autour d'un handler" {
         exposes FabriqueDeMiddlewares.observerLaRequete
         exposes FabriqueDeMiddlewares.observerLaReponse
@@ -389,13 +389,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDeMiddlewares.enroberLAnnuaire
       }
 
-      // source: src/cljc/auto_sim/engine/middleware.cljc
+      // source: src/auto_sim/engine/middleware.cljc
       value Middleware :: "Fonction handler → handler [middleware]" {
         fields {
         }
       }
 
-      // source: src/cljc/auto_sim/engine/middleware.cljc
+      // source: src/auto_sim/engine/middleware.cljc
       domain service FabriqueDeMiddlewares :: "Middlewares fournis et leur composition" {
         operations {
           observerLaRequete(handler: ExecutionDEvenement) : ExecutionDEvenement :: "tap> de l'événement, de l'état et des futurs avant l'appel [wrap-tap-request]" {
@@ -424,7 +424,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       exposes { FaireVivreLesEntites }
       depends on { MoteurAEvenementsDiscrets }
 
-      // source: src/cljc/auto_sim/engine/entity.cljc
+      // source: src/auto_sim/engine/entity.cljc
       api interface FaireVivreLesEntites :: "Créer, faire évoluer, détruire des entités et leur planifier des événements" {
         exposes Entite.creer
         exposes Entite.mettreAJour
@@ -447,7 +447,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes PlanificateurDEntites.entitesEnErreur
       }
 
-      // source: src/cljc/auto_sim/engine/entity.cljc
+      // source: src/auto_sim/engine/entity.cljc
       // Une anomalie de cycle de vie n'arrête jamais la simulation : elle est enregistrée dans ::sim/errors de
       // l'entité (et ne remonte pas en ::sim/errors du retour, donc pas de cause error-happens).
       entity Entite :: "Une partie du modèle qui vit dans l'état, identifiée par un uuid, dont le cycle de vie est daté [entity]" {
@@ -522,7 +522,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/entity.cljc (Public API — Schedule events, Events)
+      // source: src/auto_sim/engine/entity.cljc (Public API — Schedule events, Events)
       domain service PlanificateurDEntites :: "Planifie des événements pour une entité, dans un RetourDEvenement ; une planification impossible est une erreur du retour, donc une cause error-happens" {
         operations {
           creerUneEntiteToutesLes(retour: RetourDEvenement, evenement: Evenement, tranche: long, nomDEntite: string, donnees: MapLibre) : RetourDEvenement :: "Crée une entité (uuid basé sur le temps), pose son id dans le retour et replanifie l'événement à tranche + waiting-time tant que nb-entity < max-nb-entity [schedule-entity-every]" {
@@ -569,7 +569,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       exposes { PartagerLesRessources }
       depends on { MoteurAEvenementsDiscrets Entites }
 
-      // source: src/cljc/auto_sim/engine/rc.cljc
+      // source: src/auto_sim/engine/rc.cljc
       api interface PartagerLesRessources :: "Ce qu'une exécution d'événement appelle, dans le RetourDEvenement (fonctions (model event bucket …))" {
         exposes Ressource.definir
         exposes Ressource.saisir
@@ -583,7 +583,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDePolitiques.comparateurParOrdre
       }
 
-      // source: src/cljc/auto_sim/engine/rc/resource/queue.cljc
+      // source: src/auto_sim/engine/rc/resource/queue.cljc
       value EntreeDeFile :: "Un événement en attente d'items [élément de ::sim/queue]" {
         fields {
           evenement : Evenement required :: "L'événement différé, avec l'entité de l'événement qui a saisi [::sim/event]"
@@ -592,25 +592,25 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/rc/unqueueing_policy.cljc
+      // source: src/auto_sim/engine/rc/unqueueing_policy.cljc
       value PolitiqueDeDeblocage :: "Fonction file → [entrée sortie, reste de la file] [unqueueing-policy-fn]" {
         fields {
         }
       }
 
-      // source: src/cljc/auto_sim/engine/rc/preemption_policy.cljc
+      // source: src/auto_sim/engine/rc/preemption_policy.cljc
       value PolitiqueDePreemption :: "Fonction ressource → {:preempts, :resource}, appelée sur baisse de capacité [preemption-policy-fn]" {
         fields {
         }
       }
 
-      // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc (compare-by-order)
+      // source: src/auto_sim/engine/rc/resource/consumption.cljc (compare-by-order)
       value ComparateurDePriorite :: "Comparateur de priorités : rang dans une liste ordonnée, priorité absente en dernier [priority-comp]" {
         fields {
         }
       }
 
-      // source: src/cljc/auto_sim/engine/rc/unqueueing_policy.cljc, preemption_policy.cljc
+      // source: src/auto_sim/engine/rc/unqueueing_policy.cljc, preemption_policy.cljc
       enum PolitiqueFournie :: "Politiques fournies par la bibliothèque, ou attendues" {
         fifo :: "Premier arrivé, premier servi [fifo]"
         lifo :: "Dernier arrivé, premier servi [lifo]"
@@ -618,7 +618,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         preemptiveRepeat :: "À construire (#13) : interrompre le job en cours et le relancer de zéro"
       }
 
-      // source: src/cljc/auto_sim/engine/rc/resource/consumption.cljc
+      // source: src/auto_sim/engine/rc/resource/consumption.cljc
       entity Consommation :: "La saisie de quantité items d'une ressource par une entité, de start à ended [consumption]" {
         identity consommationId : uuid
         fields {
@@ -628,7 +628,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/rc.cljc, rc/resource.cljc
+      // source: src/auto_sim/engine/rc.cljc, rc/resource.cljc
       aggregate Ressource :: "Quantité limitée d'items homogènes et indistincts, saisis puis libérés par des entités, rangée dans l'état sous son nom [resource]" {
         identity nom : string
         fields {
@@ -699,7 +699,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/engine/rc/{unqueueing_policy,preemption_policy}.cljc, rc/resource/consumption.cljc
+      // source: src/auto_sim/engine/rc/{unqueueing_policy,preemption_policy}.cljc, rc/resource/consumption.cljc
       domain service FabriqueDePolitiques :: "Politiques et comparateur fournis" {
         operations {
           premierArrive() : PolitiqueDeDeblocage :: "[fifo]" {
@@ -733,7 +733,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       exposes { FaireSuivreUneGamme }
       depends on { Entites }
 
-      // source: src/cljc/auto_sim/production/{route,machine}.cljc
+      // source: src/auto_sim/production/{route,machine}.cljc
       api interface FaireSuivreUneGamme :: "Ce qu'une exécution d'événement appelle pour faire avancer une entité dans sa gamme" {
         exposes Route.donneesDEntite
         exposes Route.gammeRestante
@@ -745,7 +745,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes Machine.capaciteInfinie
       }
 
-      // source: src/cljc/auto_sim/production/route.cljc, test/demo/cljc/auto_sim/demo_machine_route.cljc
+      // source: src/auto_sim/production/route.cljc, test/demo/auto_sim/demo_machine_route.cljc
       value OperationDeRoute :: "Une étape : une machine et une durée opératoire en tranches (map ouverte) [{:m :pt}]" {
         fields {
           machine : string required :: "[:m]"
@@ -753,7 +753,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/route.cljc (entity-data)
+      // source: src/auto_sim/production/route.cljc (entity-data)
       value DonneesDeRoute :: "Ce que l'entité porte dans ::sim/entity-state pour suivre sa gamme [route entity data]" {
         fields {
           routeId : string required :: "[::sim/route-id]"
@@ -762,7 +762,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/route.cljc
+      // source: src/auto_sim/production/route.cljc
       domain service Route :: "Lire et faire avancer la gamme de l'entité de l'événement [auto-sim.production.route]" {
         operations {
           donneesDEntite(routes: map<string, list<OperationDeRoute>>, routeId: string) : DonneesDeRoute :: "[entity-data]" {
@@ -791,7 +791,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/machine.cljc
+      // source: src/auto_sim/production/machine.cljc
       domain service Machine :: "Machine à capacité infinie : toute entité y passe aussitôt, pendant la durée de son opération courante [auto-sim.production.machine]" {
         operations {
           capaciteInfinie(retour: RetourDEvenement, evenement: Evenement, tranche: long, evenementDiffere: Evenement, cleDeDuree: string) : RetourDEvenement :: "Planifie l'événement différé à tranche + durée ; sans opération courante → current-operation-is-nil ; durée non numérique ou non positive → buckets-cant-be-calculated [infinite-capacity]" {
@@ -801,7 +801,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/operations.cljc (protocole PossibleOperations, #16)
+      // source: src/auto_sim/production/operations.cljc (protocole PossibleOperations, #16)
       spi interface OperationsPossibles :: "Port « opérations possibles » : le modèle demande quelles opérations l'entité peut commencer maintenant, signale le début et la fin d'une opération ; le port ne choisit pas entre plusieurs [auto-sim.production.operations]" {
         describes SequenceFixeDOperations
         operationsPossibles(entite: Entite) : list<OperationDeRoute>
@@ -809,7 +809,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         terminee(entite: Entite, operation: OperationDeRoute) : Entite
       }
 
-      // source: src/cljc/auto_sim/production/route.cljc (fixed-sequence)
+      // source: src/auto_sim/production/route.cljc (fixed-sequence)
       infrastructure service SequenceFixeDOperations :: "Implémentation séquence fixe du port : une seule opération possible, la première de la route restante [auto-sim.production.route/fixed-sequence]" {
         described-by OperationsPossibles
         operations {
@@ -819,7 +819,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: test/demo/cljc/auto_sim/demo_stock_dimensionning.cljc (données seules : :is/:os, machines alternatives), issues #10/#11
+      // source: test/demo/auto_sim/demo_stock_dimensionning.cljc (données seules : :is/:os, machines alternatives), issues #10/#11
       value Stock :: "Stock d'entrée (is) ou de sortie (os) d'une opération, en nombre d'emplacements, et choix entre machines alternatives — à construire" meta { aConstruire = true issue = "#10 #11" } {
         fields {
           emplacementsEnEntree : int optional :: "[:is]"
@@ -836,7 +836,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       exposes { TirerLesGammes }
       // Aucun namespace du moteur requis (routings.cljc:ns) ; dépend d'auto-opti.proba-dist et de production.route.
 
-      // source: src/cljc/auto_sim/production/routings.cljc
+      // source: src/auto_sim/production/routings.cljc
       api interface TirerLesGammes :: "Lister les machines, démarrer un modèle de gammes, tirer une gamme" {
         exposes FabriqueDeGammes.machines
         exposes FabriqueDeGammes.demarrer
@@ -844,7 +844,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDeGammes.tirer
       }
 
-      // source: src/cljc/auto_sim/production/routings.cljc, test/unit/cljc/auto_sim/production/routings_test.cljc
+      // source: src/auto_sim/production/routings.cljc, test/unit/auto_sim/production/routings_test.cljc
       value OperationDeGamme :: "Une machine et une durée, entier ou loi après démarrage [{:m :pt}]" {
         fields {
           machine : string required :: "[:m]"
@@ -852,7 +852,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/routings.cljc
+      // source: src/auto_sim/production/routings.cljc
       value Gamme :: "Suite ordonnée d'opérations, pondérée [route]" {
         fields {
           routeId : string optional :: "Posé au démarrage [:route-id]"
@@ -861,7 +861,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/routings.cljc
+      // source: src/auto_sim/production/routings.cljc
       value ModeleDeGammes :: "Les gammes par identifiant et la loi de choix [::sim/routes, ::sim/route-dstb]" {
         fields {
           gammes : map<string, Gamme> required :: "[:auto-sim/routes]"
@@ -869,7 +869,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/production/routings.cljc
+      // source: src/auto_sim/production/routings.cljc
       domain service FabriqueDeGammes :: "[auto-sim.production.routings]" {
         calls { ProbaDistAutoOpti }
         operations {
@@ -901,10 +901,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Rendu web [auto-sim.ui (cljc), auto-sim (cljs)]
     // #########################################################################
-    module RenduWeb :: "Composants de navigateur (reagent / re-frame) pour montrer une simulation, posés sur le socle auto-web ; n'appellent du moteur que son pilote [auto-sim.ui.*, src/cljs/auto_sim/*]" {
+    module RenduWeb :: "Composants de navigateur (reagent / re-frame) pour montrer une simulation, posés sur le socle auto-web ; n'appellent du moteur que son pilote [auto-sim.ui.*, src/auto_sim/*]" {
       exposes { MontrerLaSimulation }
 
-      // source: src/cljs/auto_sim/pilot_player.cljs, animation.cljs, src/cljc/auto_sim/ui/*.cljc
+      // source: src/auto_sim/pilot_player.cljs, animation.cljs, src/auto_sim/ui/*.cljc
       api interface MontrerLaSimulation :: "Événements re-frame et composants proposés à l'application" {
         exposes BarreDePilotage.lire
         exposes BarreDePilotage.mettreEnPause
@@ -914,7 +914,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes Animation.iterer
       }
 
-      // source: src/cljc/auto_sim/ui/time_picker.cljc
+      // source: src/auto_sim/ui/time_picker.cljc
       value SelecteurDeTemps :: "Choisir un temps entre min et max ; sans max, la plage s'étend de 20 % au-delà du temps courant [time-picker]" {
         fields {
           minimum : long default(0) :: "[:min]"
@@ -929,7 +929,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljs/auto_sim/animation.cljs (trajectory)
+      // source: src/auto_sim/animation.cljs (trajectory)
       value PointDeTrajectoire :: "Position datée d'un élément de rendu [{:x :y :t}]" {
         fields {
           abscisse : decimal required :: "[:x]"
@@ -941,7 +941,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljs/auto_sim/canvas.cljs, canvas2.cljs
+      // source: src/auto_sim/canvas.cljs, canvas2.cljs
       value ElementDeRendu :: "Ce qu'un canevas dessine : une image placée dans un repère, sélectionnable et déplaçable [render-item]" {
         fields {
           renderId : string required :: "[render-id]"
@@ -950,7 +950,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_sim/ui/links.cljc
+      // source: src/auto_sim/ui/links.cljc
       enum IconeDeSimulation :: "Icônes SVG fournies [links]" {
         machine :: "[simulation/machine.svg]"
         product :: "[simulation/product.svg]"
@@ -958,7 +958,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         sink :: "[simulation/sink.svg]"
       }
 
-      // source: src/cljc/auto_sim/ui/control_bar.cljc, src/cljs/auto_sim/pilot_player.cljs (#70)
+      // source: src/auto_sim/ui/control_bar.cljc, src/auto_sim/pilot_player.cljs (#70)
       application service BarreDePilotage :: "La barre unique, branchée sur le pilote du noyau ; la minuterie et la vitesse sont ici [auto-sim.ui.control-bar, auto-sim.pilot-player]" {
         exposed-by MontrerLaSimulation
         operations {
@@ -974,7 +974,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljs/auto_sim/animation.cljs
+      // source: src/auto_sim/animation.cljs
       application service Animation :: "Fait avancer un temps d'animation [::sim/time-picker :animation :time] ; un uuid par démarrage garantit une seule boucle [::sim/animation]" {
         exposed-by MontrerLaSimulation
         operations {
@@ -989,7 +989,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
       }
-      // source: src/cljc/auto_sim/story.cljc (#74, US-043) ; les scènes de π sont dans demo/montecarlo_scene.cljc
+      // source: src/auto_sim/story.cljc (#74, US-043) ; les scènes de π sont dans demo/montecarlo_scene.cljc
       value Recit :: "Un récit raconté sur une simulation, passé par le démonstrateur : auto-sim n'embarque aucune scène [auto-sim.story]" {
         fields {
           scenes : list<MapLibre> required :: "Jouées l'une après l'autre : id, titre et texte par langue, :say, :levels, :reveal, :focus, :draws [de à], :tutorial? [:scenes]"
@@ -1019,7 +1019,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module Replications :: "Définir l'étude répliquée d'une simulation [auto-sim.replications] ; boucle locale en R1, exécution confiée à auto-opti ensuite (#39)" {
       depends on { MoteurAEvenementsDiscrets }
 
-      // source: src/cljc/auto_sim/replications.cljc (run, results, model ; #39)
+      // source: src/auto_sim/replications.cljc (run, results, model ; #39)
       value Replication :: "Même modèle rejoué, une graine par réplication, tant que la règle d'arrêt du client le demande" {
         fields {
           modele : ModeleDeSimulation required
@@ -1035,7 +1035,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements, égaux à leur recalcul depuis la trace [auto-sim.indicators]" {
       depends on { MoteurAEvenementsDiscrets Middlewares RessourcesEtConsommateurs }
 
-      // source: src/cljc/auto_sim/indicators.cljc (#14)
+      // source: src/auto_sim/indicators.cljc (#14)
       enum IndicateurDeSimulation :: "Indicateurs fournis, comme tb-var préconfigurées ; un modèle définit aussi les siens (counter, level, stay)" {
         nbPassages :: "Nombre de passages, et le débit [passages]"
         nbSaisies :: "Saisies d'une ressource [seizures]"
