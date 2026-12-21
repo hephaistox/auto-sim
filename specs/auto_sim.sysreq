@@ -42,14 +42,15 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
     priority must
 
   // ÉCART : le nouveau moteur ne valide pas la map de modèle (plus de build-model ni de Malli) ; seul un trieur
-  // manquant est détecté (REQ-SIM-013). Vérification optionnelle décidée (#59) ; les erreurs de configuration
+  // manquant est détecté (REQ-SIM-013). Vérification optionnelle réalisée (#59, auto-sim.engine.anomalies/model) ; les erreurs de configuration
   // suivent l'option C d'auto-opti : nil + avertissement journalisé, refus détaillé par cette vérification (#61).
   REQ-SIM-002 "Modèle vérifié avant exécution" : unwanted
     depends-on REQ-SIM-001
-    source "AC-001-02 ; #59"
+    source "AC-001-02 ; #59 ; engine/anomalies.cljc:model ; test: anomalies_test.cljc:model-test, anomalies_prop_test.cljc"
     :: "Une donnée mal formée doit être signalée près de sa cause, pas échouer loin d'elle"
-    "À construire (#59) — Si le développeur fait vérifier une map de modèle mal formée, alors auto-sim doit rendre la
-     liste de ses anomalies sous forme de données, sans lever d'exception ni exécuter d'événement."
+    "Si le développeur fait vérifier une map de modèle mal formée (annuaire, trieur, tranche, définition d'arrêt,
+     événements futurs, ressources), alors auto-sim doit rendre la liste de ses anomalies sous forme de données, avec leur
+     identifiant et un message, sans lever d'exception ni exécuter d'événement ; un modèle valide n'en a aucune."
     priority should
 
   REQ-SIM-009 "Instantané initial" : event-driven

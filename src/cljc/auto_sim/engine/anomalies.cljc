@@ -1,0 +1,178 @@
+(ns auto-sim.engine.anomalies
+  "Checks of what the developer gives to auto-sim, on demand: each function returns the anomalies as data, a vector,
+  empty when there is none (#59, REQ-SIM-002). No exception is raised, no event is executed, no schema library is needed.
+
+  An anomaly is a map of the same shape as a stopping cause: `::sim/id` its kind, `::sim/doc` what is wrong and what is
+  expected, and the faulty values.
+
+  [[model]] checks a whole model before running it; the engine never calls it by itself."
+  (:require
+   [auto-sim                    :as-alias sim]
+   [auto-sim.engine.event-queue :as sim-queue]))
+
+;; ********************************************************************************
+;; Helpers
+;; ********************************************************************************
+
+(defn- anomaly
+  "An anomaly `id`, documented by `doc`, a format and its arguments, as in a stopping cause; `context` is a map of the
+  faulty values."
+  [id doc context]
+  (merge #::sim{:id id
+                :doc doc}
+         context))
+
+(defn- natural? [x] (and (integer? x) (not (neg? x))))
+
+;; ********************************************************************************
+;; Parts of a model
+;; ********************************************************************************
+
+(defn- bucket
+  "The anomalies of the date `x`."
+  [x]
+  (cond-> []
+    (not (integer? x)) (conj (anomaly ::sim/bucket-wrong
+                                      ["The date should be an integer, not `%s`" x]
+                                      {::sim/bucket x}))))
+
+(defn- resource
+  "The anomalies of the definition `definition` of the resource `resource-name`. Every field is optional."
+  [resource-name definition]
+  (if-not (or (nil? definition) (map? definition))
+    [(anomaly ::sim/resource-wrong
+              ["The resource `%s` should be a map, not `%s`" resource-name definition]
+              {::sim/resource-name resource-name})]
+    (into
+     []
+     (keep
+      (fn [[field valid? expected]]
+        (when-let [[_ v] (find definition field)]
+          (when-not (valid? v)
+            (anomaly
+             ::sim/resource-wrong
+             ["The `%s` of the resource `%s` should be %s, not `%s`" field resource-name expected v]
+             {::sim/resource-name resource-name
+              ::sim/field field})))))
+     [[::sim/capacity natural? "a natural integer"]
+      [::sim/consumption map? "a map"]
+      [::sim/queue sequential? "a vector"]
+      [::sim/renewable? boolean? "a boolean"]])))
+
+;; ********************************************************************************
+;; Model
+;; ********************************************************************************
+
+(defn- event-registry
+  [registry]
+  (if-not (map? registry)
+    [(anomaly ::sim/event-registry-wrong
+              ["The event registry should be a map from an event type to its execution, not `%s`"
+               registry]
+              nil)]
+    (for [[event-type execution] registry
+          :when (not (fn? execution))]
+      (anomaly
+       ::sim/execution-wrong
+       ["The execution of the event type `%s` should be a function, not `%s`" event-type execution]
+       {::sim/type event-type}))))
+
+(defn- future-event
+  [{::sim/keys [event-registry state]
+    model-bucket ::sim/bucket}
+   {::sim/keys [type bucket entity-id]
+    :as event}]
+  (let [context {::sim/event event}]
+    (cond-> []
+      (and (map? event-registry) (not (contains? event-registry type)))
+      (conj
+       (anomaly
+        ::sim/execution-not-found
+        ["The type `%s` of the event `%s` is not in the event registry, the known ones are `%s`"
+         type
+         event
+         (vec (keys event-registry))]
+        context))
+      (not (integer? bucket))
+      (conj (anomaly ::sim/bucket-wrong
+                     ["The date of the event `%s` should be an integer, not `%s`" event bucket]
+                     context))
+      (and (integer? bucket) (integer? model-bucket) (< bucket model-bucket))
+      (conj
+       (anomaly
+        ::sim/causality-broken
+        ["The event `%s` is dated %d, before the date %d of the model" event bucket model-bucket]
+        context))
+      (and (some? entity-id) (nil? (get-in state [::sim/entity entity-id ::sim/created])))
+      (conj (anomaly
+             ::sim/entity-not-found
+             ["The entity `%s` of the event `%s` is not created in the state" entity-id event]
+             context)))))
+
+(defn- future-events
+  [{::sim/keys [future-events]
+    :as model}]
+  (if-not (or (nil? future-events) (sequential? future-events) (sim-queue/queue? future-events))
+    [(anomaly ::sim/future-events-wrong
+              ["The future events should be a vector, or the queue of a snapshot, not `%s`"
+               future-events]
+              nil)]
+    (mapcat #(if (map? %)
+               (future-event model %)
+               [(anomaly ::sim/event-wrong
+                         ["An event should be a map, not `%s`" %]
+                         {::sim/event %})])
+     (sim-queue/events future-events))))
+
+(defn- stopping-definition-anomalies
+  [stopping-definition]
+  (if-not (or (nil? stopping-definition) (sequential? stopping-definition))
+    [(anomaly ::sim/stopping-definition-wrong
+              ["The stopping definition should be a vector of functions, not `%s`"
+               stopping-definition]
+              nil)]
+    (for [criterion stopping-definition
+          :when (not (fn? criterion))]
+      (anomaly ::sim/stopping-definition-wrong
+               ["A stopping criterion should be a function, not `%s`" criterion]
+               nil))))
+
+(defn- state-anomalies
+  "The state is free, but a map; the resources are the only part checked."
+  [state]
+  (let [resources (when (map? state) (::sim/resource state))]
+    (cond
+      (not (or (nil? state) (map? state)))
+      [(anomaly ::sim/state-wrong ["The state should be a map, not `%s`" state] nil)]
+      (not (or (nil? resources) (map? resources)))
+      [(anomaly ::sim/resource-wrong
+                ["The resources should be a map from a name to its definition, not `%s`" resources]
+                nil)]
+      :else (mapcat (fn [[resource-name definition]] (resource resource-name definition))
+             resources))))
+
+(defn model
+  "The anomalies of `model`, the map given to `auto-sim.engine.discrete-event/continue`: its event registry, its sorter,
+  its date, its stopping definition, its future events and its resources."
+  [model]
+  (if-not (map? model)
+    [(anomaly ::sim/model-wrong ["The model should be a map, not `%s`" model] nil)]
+    ;; Destructured once known to be a map: destructuring a list throws
+    (let [{model-bucket ::sim/bucket
+           registry ::sim/event-registry
+           ::sim/keys [sorter stopping-definition state]}
+          model]
+      (vec
+       (concat
+        (event-registry registry)
+        (when-not (fn? sorter)
+          [(anomaly
+            ::sim/missing-sorter
+            ["The event sorter should be a function, see `auto-sim.engine.event-ordering/sorter`, not `%s`"
+             sorter]
+            nil)])
+        ;; `auto-sim.engine.discrete-event/run` defaults a missing date
+        (when (some? model-bucket) (bucket model-bucket))
+        (stopping-definition-anomalies stopping-definition)
+        (future-events model)
+        (state-anomalies state))))))
