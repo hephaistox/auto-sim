@@ -717,16 +717,16 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-003 "Réglage de vitesse" : event-driven
-    source "ui/speed.cljc:time-speed ; devcards: env/devcards/src/auto_sim/component/speed_cards.cljs ; #17"
+    source "ui/speed.cljc:time-speed ; test: speed_test.cljc ; devcards: env/devcards/src/auto_sim/component/speed_cards.cljs ; #17"
     "Quand l'utilisateur déplace le curseur de vitesse, auto-sim doit choisir la valeur correspondante dans la liste
      fournie, bornée à la liste, en partant de la valeur courante, sinon de la valeur par défaut, sinon de la première."
     priority could
 
   REQ-UI-004 "Sélecteur de date borné" : event-driven
-    source "AC-017-02 ; ui/time_picker.cljc:time-picker, get-time ; devcards: env/devcards/src/auto_sim/component/time_picker_cards.cljs ; #17"
+    source "AC-017-02 ; ui/time_picker.cljc:time-picker, get-time ; test: time_picker_test.cljc ; devcards: env/devcards/src/auto_sim/component/time_picker_cards.cljs ; #17"
     "Quand l'utilisateur change la date du sélecteur (pas, pas rapide, curseur), auto-sim doit borner la date entre le
      minimum et le maximum, ce maximum étant fixe ou découvert par une fonction, et désactiver le sélecteur tant
-     qu'aucun maximum n'est connu."
+     qu'il n'a ni maximum ni fonction pour le découvrir ; l'affichage seul ne doit pas changer la date."
     priority should
 
   // NOTE : le temps est écrit sous [::time-picker :animation :time] quel que soit l'identifiant d'animation k (ambigu).
