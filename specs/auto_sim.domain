@@ -327,6 +327,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDeCriteresDArret.arreterALaTranche
         exposes FabriqueDeCriteresDArret.arreterALIteration
         exposes FabriqueDeCriteresDArret.arreterSiLEtatContient
+        exposes FabriqueDeCriteresDArret.arreterSurErreurDEntite
         exposes FabriqueDeCriteresDArret.evaluer
       }
 
@@ -345,6 +346,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         iterationStopping :: "Itération du snapshot ≥ itération demandée, ou l'une des deux absente [::sim/iteration-stopping]"
         stopNow :: "Toujours [::sim/stop-now]"
         stateContains :: "L'état a une valeur sous le chemin donné — id qualifié par le namespace stopping-criteria, pas par :auto-sim [::state-contains]"
+        entityError :: "Une entité porte une erreur ; la cause cite les entités et leurs erreurs (#80) [::sim/entity-error]"
       }
 
       // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
@@ -360,6 +362,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             safe
           }
           arreterSiLEtatContient(modele: ModeleDeSimulation, chemin: list<string>) : ModeleDeSimulation :: "[stop-state-contains]" {
+            safe
+          }
+          arreterSurErreurDEntite(modele: ModeleDeSimulation) : ModeleDeSimulation :: "Au premier événement qui laisse une entité en erreur (#80) [stop-entity-error]" {
             safe
           }
           evaluer(definition: list<DefinitionDArret>, snapshot: ModeleDeSimulation) : list<CauseDArret> :: "Applique chaque fonction et garde les causes non nil [eval]" {

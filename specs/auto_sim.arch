@@ -486,7 +486,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: src/cljc/auto_sim/engine/stopping_criteria.cljc
-      component CriteresDArret :: "Critères d'arrêt fournis (maintenant, tranche, itération, état contient) ajoutés comme fonctions à ::sim/stopping-definition, et leur évaluation" satisfies [REQ-SIM-007, REQ-SIM-018, REQ-SIM-019, REQ-SIM-020, REQ-SIM-021] realizes module CriteresDArret {
+      component CriteresDArret :: "Critères d'arrêt fournis (maintenant, tranche, itération, état contient, entité en erreur) ajoutés comme fonctions à ::sim/stopping-definition, et leur évaluation" satisfies [REQ-ENT-006, REQ-SIM-007, REQ-SIM-018, REQ-SIM-019, REQ-SIM-020, REQ-SIM-021] realizes module CriteresDArret {
         provides DefinirLArret
       }
 

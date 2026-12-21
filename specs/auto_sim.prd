@@ -505,7 +505,7 @@ product "auto-sim" {
               et d'arrêter la simulation si je le demande." {
         acceptance-criteria {
           AC-020-01 "Le cycle de vie a deux états métier, vivant et détruit, interrogeables avec leur date ; ÉCART assumé : le code garde en plus un marqueur « créé »"
-          AC-020-02 "À construire (#80) — À la demande du modèle, une entité porteuse d'une erreur de cycle de vie (mise à jour d'une entité détruite ou inconnue, double destruction) arrête la simulation par une cause qui cite l'entité et ses erreurs (#80)"
+          AC-020-02 "Réalisé (#80) — À la demande du modèle, une entité porteuse d'une erreur de cycle de vie (mise à jour d'une entité détruite ou inconnue, double destruction) arrête la simulation par une cause qui cite l'entité et ses erreurs (#80)"
         }
       }
       US-033 "En tant que développeur, je veux planifier des événements pour l'entité qui agit ou pour celle qu'elle vient

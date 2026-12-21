@@ -1,6 +1,7 @@
 (ns auto-sim.engine.stopping-criteria-test
   (:require
    [auto-sim                          :as-alias sim]
+   [auto-sim.engine.entity            :as sim-entity]
    [auto-sim.engine.stopping-criteria :as sut]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
@@ -82,3 +83,15 @@
          (sut/eval [(sut/stop-state-contains-sd #::sim{:state-path [:foo]}) (sut/stop-now-sd)] {}))
       "The second criteria does match"))
 
+(deftest stop-entity-error-sd-test
+  (let [stop (sut/stop-entity-error-sd)
+        state (-> {}
+                  (sim-entity/create 1 :product :foo {})
+                  (sim-entity/create 1 :product :bar {}))]
+    (is (nil? (stop {::sim/state state})) "Without error, no stop")
+    (is (nil? (stop {})))
+    (is (= [::sim/entity-error {:foo [::sim/already-created]}]
+           (-> (stop {::sim/state (sim-entity/create state 2 :product :foo {})})
+               (update ::sim/errors update-vals (partial mapv ::sim/why))
+               ((juxt ::sim/id ::sim/errors))))
+        "The faulty entity and its errors are given")))

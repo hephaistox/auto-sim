@@ -19,7 +19,8 @@
                                                     :entity-name :foo-entity
                                                     :entity-id :uuid-1
                                                     :bucket 5
-                                                    :entity-state {:foo :bar}}]}}}
+                                                    :entity-state {:foo :bar}}]}}
+       ::sim/entities-in-error [:uuid-1]}
       (sut/create #::sim{:entity {:uuid-1 #::sim{:created 4
                                                  :entity-state {:a :b
                                                                 :foo :c}}}}
@@ -27,6 +28,27 @@
                   :uuid-1 {:foo :bar}))
    "Adding an already existing entity is merging the data map, but created lifecycle is not updated and an error is documented.
 Note that `created` `bucket` is not modified on purpose as the real creation has happened before."))
+
+(deftest entities-in-error-test
+  (let [foo {::sim/entity-id :foo}
+        bar {::sim/entity-id :bar}
+        state (sut/create {} 1 :product :foo {})]
+    (is (nil? (::sim/entities-in-error (sut/dispose (sut/update state foo 2 assoc :a 1) foo 3)))
+        "Nothing is listed without error")
+    (is (= [:foo :bar]
+           (-> state
+               (sut/create 2 :product :foo {})
+               (sut/dispose bar 3)
+               (sut/dispose foo 4)
+               (sut/dispose foo 5)
+               ::sim/entities-in-error))
+        "Each faulty entity is listed once, in the order of their first error")))
+
+(deftest create-entities-evt-test
+  (is (some? (sut/create-entities-evt 0 3 0 :a)))
+  (is (nil? (sut/create-entities-evt 0 -1 0 :a)) "A wrong configuration builds nothing (#61)")
+  (is (nil? (sut/create-entities-evt nil 1 0 :a)))
+  (is (nil? (sut/create-entities-evt 0 1 1.5 :a))))
 
 (deftest errors-test
   (is (= {} (sut/errors {})) "No errors returns an empty map.")
@@ -70,7 +92,8 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                                                                {:data :of
                                                                                 :an :entity}}
                                                             :bucket 5
-                                                            :args nil}]}}}
+                                                            :args nil}]}}
+           :entities-in-error [:foo-entity]}
     (->
       #::sim{:entity {:foo-entity #::sim{:created 3
                                          :living 4
@@ -96,7 +119,8 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                                                                            :entity}
                                                                             :disposed 5}
                                                          :function assoc
-                                                         :args [:bar :foo]}]}}}
+                                                         :args [:bar :foo]}]}}
+             :entities-in-error [:foo-entity]}
       (-> #::sim{:entity {:foo-entity #::sim{:created 3
                                              :living 4
                                              :entity-state {:data :of
@@ -141,7 +165,8 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                                            :old-entity nil
                                                            :why
                                                            ::sim/disposing-a-not-created-entity}]
-                                           :living 10}}}
+                                           :living 10}}
+          ::sim/entities-in-error [:foo-entity]}
          (-> #::sim{}
              (sut/dispose {::sim/entity-id :foo-entity} 10)))
       "Disposing a non existing entity creates it and its lifecycle data, and reports an error.")
@@ -153,7 +178,8 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                                                                :created 3
                                                                                :living 5}
                                                             :why ::sim/already-disposed}]
-                                            :living 5}}}
+                                            :living 5}}
+                :entities-in-error [:foo-entity]}
          (-> #::sim{:entity {:foo-entity #::sim{:disposed 7
                                                 :created 3
                                                 :living 5}}}
@@ -415,8 +441,8 @@ Note that `created` `bucket` is not modified on purpose as the real creation has
                                               [#::sim{:bucket 2
                                                       :entity-id :uuid-1
                                                       :old-entity nil
-                                                      :why
-                                                      ::sim/disposing-a-not-created-entity}]}}}}
+                                                      :why ::sim/disposing-a-not-created-entity}]}}
+                              :entities-in-error [:uuid-1]}}
          (sut/evt-sink {} {::sim/entity-id :uuid-1} 2)))
   (let [event {::sim/entity-id :uuid-1}
         event-return {::sim/state (sut/create {} 1 :product :uuid-1 {:a :b})}]

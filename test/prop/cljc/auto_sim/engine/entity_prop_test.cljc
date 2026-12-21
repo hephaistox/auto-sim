@@ -1,14 +1,16 @@
 (ns auto-sim.engine.entity-prop-test
-  "Property tests of the lifecycle of the entities (REQ-ENT-001 to 005, 008 to 010, 013, 014; #23): any sequence of
+  "Property tests of the lifecycle of the entities (REQ-ENT-001 to 006, 008 to 010, 013, 014; #23, #80): any sequence of
   operations, valid or not, on a few entities."
   (:require
-   [auto-sim                         :as-alias sim]
-   [auto-sim.engine.discrete-event   :as sim-engine]
-   [auto-sim.engine.entity           :as sut]
-   [auto-sim.engine.model-generators :as sim-gen]
-   [clojure.test.check.clojure-test  :refer [defspec]]
-   [clojure.test.check.generators    :as gen]
-   [clojure.test.check.properties    :as prop]))
+   [auto-sim                          :as-alias sim]
+   [auto-sim.engine.discrete-event    :as sim-engine]
+   [auto-sim.engine.entity            :as sut]
+   [auto-sim.engine.event-ordering    :as sim-ordering]
+   [auto-sim.engine.model-generators  :as sim-gen]
+   [auto-sim.engine.stopping-criteria :as sim-sc]
+   [clojure.test.check.clojure-test   :refer [defspec]]
+   [clojure.test.check.generators     :as gen]
+   [clojure.test.check.properties     :as prop]))
 
 ;; *********************************************
 ;; Generators
@@ -244,3 +246,39 @@
         {::sim/keys [state]} (sim-engine/continue model)]
     (= (into {} (map (fn [idx] [(inc idx) (+ bucket (* idx waiting-time))])) (range nb-entities))
        (update-vals (::sim/entity state) ::sim/created)))))
+
+(defspec
+ stop-entity-error-stops-after-the-first-error-test
+ 500
+ (prop/for-all
+  [operations gen-operations]
+  (let [events (map-indexed (fn [i operation]
+                              #::sim{:type :operate
+                                     :bucket i
+                                     :operation operation})
+                            operations)
+        model (sim-engine/initial-snapshot
+               #::sim{:sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket))
+                      :event-registry
+                      {:operate
+                       (fn [event-return event bucket]
+                         (update event-return ::sim/state operate bucket (::sim/operation event)))}}
+               0
+               {}
+               events)
+        free (sim-engine/continue model)
+        nb-before-error (->> (sim-gen/trajectory model)
+                             (take-while #(empty? (sut/errors (::sim/state %))))
+                             count)
+        stopped (sim-engine/continue (sim-sc/stop-entity-error model))
+        last-event? (>= nb-before-error (count operations))]
+    (and (= [::sim/no-future-events] (sim-gen/stopping-ids free))
+         (= (set (keys (sut/errors (::sim/state free))))
+            (set (::sim/entities-in-error (::sim/state free))))
+         (if last-event?
+           ;; No error, or an error in the last event: nothing is left to stop
+           (= [::sim/no-future-events] (sim-gen/stopping-ids stopped))
+           (and (= [::sim/entity-error] (sim-gen/stopping-ids stopped))
+                (= nb-before-error (count (::sim/past-events stopped)))
+                (= (sut/errors (::sim/state stopped))
+                   (::sim/errors (first (::sim/stopping-criteria stopped))))))))))
