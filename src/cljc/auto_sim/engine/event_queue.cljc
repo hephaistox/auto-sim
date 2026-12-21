@@ -17,7 +17,10 @@
    [auto-core.data.priority-map :as priority-map]
    [auto-sim                    :as-alias sim]))
 
-(defn- queue? [future-events] (and (map? future-events) (contains? future-events :by-seq)))
+(defn queue?
+  "True when `future-events` is a queue, not a collection of events."
+  [future-events]
+  (and (map? future-events) (contains? future-events :by-seq)))
 
 ;; ********************************************************************************
 ;; Used by the event executions

@@ -434,7 +434,7 @@ product "auto-sim" {
               changer de modèle sans toucher au moteur." {
         acceptance-criteria {
           AC-001-01 "Le modèle est une map unique fournie par le client : l'ordre des événements, la fonction de chaque type d'événement, les critères d'arrêt et l'instantané courant (date, itération, état, événements passés et futurs)"
-          AC-001-02 "À construire (#59) — Une vérification optionnelle, appelée par le développeur avant exécution, rend la liste des anomalies d'un modèle mal formé, sous forme de données ; ÉCART : aucune vérification aujourd'hui, seul l'ordre manquant est signalé"
+          AC-001-02 "Réalisé (#59) — Une vérification optionnelle, appelée par le développeur avant exécution, rend la liste des anomalies d'un modèle mal formé, sous forme de données"
         }
       }
       US-002 "En tant que développeur, je veux que mes événements s'exécutent dans l'ordre du temps, afin d'obtenir un
@@ -1030,7 +1030,7 @@ product "auto-sim" {
               voulais faire." {
         acceptance-criteria {
           AC-031-01 "À entrées données et graine fixée, le modèle rend les sorties attendues ; les scénarios se rejouent en non-régression (les démos sont des tests lancés en CI)"
-          AC-031-02 "À construire (#59) — Des contrôles de cohérence signalent un modèle mal formé près de sa cause, sous forme de données (anomalies), sans Malli"
+          AC-031-02 "Réalisé (#59) — Des contrôles de cohérence signalent un modèle mal formé près de sa cause, sous forme de données (anomalies), sans Malli"
         }
       }
       US-032 "À construire — En tant que développeur, je veux valider que mon modèle sert l'intention, afin de lui faire
