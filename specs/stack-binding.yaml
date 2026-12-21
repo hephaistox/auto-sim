@@ -33,7 +33,7 @@ conventions:
     DelaisAleatoires: "auto-sim.random-delay (#69)"
     FacadeAlea: "auto-sim.alea (#38)"
     Replications: "auto-sim.replications (boucle locale R1, #39)"
-    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
+    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; voix : auto-sim.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
     DemosEtTests: "aucun démonstrateur livré ; démos de test : auto-sim.{demo-entity-test, demo-machine-route, demo-resource, demo-stock-dimensionning, three-machines-infinite-stock}"
   # Interface typée de l'architecture → forme Clojure
   interfaces:

@@ -1,0 +1,2 @@
+{:montecarlo {:dir "env/montecarlo/resources/demos/montecarlo/voice"
+              :story auto-sim.demo.montecarlo-scene/story}}
