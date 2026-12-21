@@ -627,7 +627,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           capacite : int default(1) :: "Total des items disponibles ; peut évoluer [::sim/capacity]"
           file : list<EntreeDeFile> ordered :: "Événements bloqués, défaut [] [::sim/queue]"
-          renouvelable : boolean default(true) :: "Stocké, jamais lu : la distinction renouvelable / non renouvelable n'est pas appliquée ; docstring inversée (#43) [::sim/renewable?]"
+          renouvelable : boolean default(true) :: "Sinon, ses items libérés sont consommés : la capacité baisse d'autant (#43) [::sim/renewable?]"
         }
         entities { Consommation }
         references {

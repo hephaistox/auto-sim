@@ -150,8 +150,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       1: optional long capacity = 1 :: "Nombre d'items [::sim/capacity]"
       2: optional MapLibre consumption :: "Consommations en cours par uuid [::sim/consumption], défaut {}"
       3: optional list<MapLibre> queue :: "File des événements en attente [::sim/queue], défaut []"
-      // NOTE: stocké, jamais lu ; docstring de rc.cljc inversée (#43)
-      4: optional boolean renewable = true :: "Renouvelable : rend ses items à la libération [::sim/renewable?]"
+      4: optional boolean renewable = true :: "Renouvelable : rend ses items à la libération ; sinon ils sont consommés, la capacité baisse (#43) [::sim/renewable?]"
     }
 
     // =========================================================================
