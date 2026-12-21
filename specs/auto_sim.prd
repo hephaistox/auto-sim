@@ -735,7 +735,7 @@ product "auto-sim" {
               d'auto-opti sur l'ordonnanceur sans le recoder." {
         acceptance-criteria {
           AC-025-01 "Source temporisée : un événement crée périodiquement une entité et se replanifie jusqu'à un nombre maximal (livré) ; des inter-arrivées tirées d'une loi passent par la façade auto-sim.alea (#38)"
-          AC-025-02 "À construire (#69) — Délai aléatoire : un événement rejoué après une durée tirée d'une loi d'auto-opti"
+          AC-025-02 "Réalisé (#69) — Délai aléatoire : un événement rejoué après une durée tirée d'une loi d'auto-opti"
         }
       }
       US-026 "Ultérieur — En tant que développeur, je veux grouper puis dégrouper des entités, afin de traiter ou

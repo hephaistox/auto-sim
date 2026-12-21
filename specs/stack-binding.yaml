@@ -30,6 +30,7 @@ conventions:
     Canevas: "auto-sim.{canvas, canvas2} (cljs, reagent ; conteneur RenduWeb)"
     Graphiques: "auto-sim.charts (cljs, Chart.js ; conteneur RenduWeb)"
     StatistiquesEnLigne: "auto-sim.indicators (sur auto-opti.tb-var, #14)"
+    DelaisAleatoires: "auto-sim.random-delay (#69)"
     FacadeAlea: "auto-sim.alea (#38)"
     Replications: "auto-sim.replications (boucle locale R1, #39)"
     DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/cljc/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
