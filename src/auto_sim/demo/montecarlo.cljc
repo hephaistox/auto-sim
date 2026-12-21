@@ -21,9 +21,9 @@
    [auto-opti.tb-var               :as opt-tb-var]
    [auto-sim                       :as-alias sim]
    [auto-sim.alea                  :as sim-alea]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
-   [auto-sim.engine.event-queue    :as sim-queue]))
+   [auto-sim.engine.event-queue    :as sim-queue]
+   [auto-sim.engine.scheduler      :as sim-engine]))
 
 (def master-seed
   "The master seed of the demonstrator, chosen so that the story can tell what it shows: a green point first, then a

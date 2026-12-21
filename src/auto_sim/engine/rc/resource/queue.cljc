@@ -6,10 +6,10 @@
 (defn queue-event
   "Adds `event` in the queue of `resource` to wait for further available resources.
 
-  Elements in the `queue` are stored under the `:auto-sim.engine.discrete-event/queue` key and are defined with:
-  * `:auto-sim.engine.discrete-event/event` the `event` waiting for an available resource.
-  * `:auto-sim.engine.discrete-event/priority` priority used to define which element should be taken into account first.
-  * `:auto-sim.engine.discrete-event/consumption-quantity` = `consumption-quantity` (should be a strictly positive integer, otherwise queueuing is skipped).
+  Elements in the `queue` are stored under the `:auto-sim.engine.scheduler/queue` key and are defined with:
+  * `:auto-sim.engine.scheduler/event` the `event` waiting for an available resource.
+  * `:auto-sim.engine.scheduler/priority` priority used to define which element should be taken into account first.
+  * `:auto-sim.engine.scheduler/consumption-quantity` = `consumption-quantity` (should be a strictly positive integer, otherwise queueuing is skipped).
 
   Queueing is skipped if `consumption-quantity` is not a valid positive integer.
 

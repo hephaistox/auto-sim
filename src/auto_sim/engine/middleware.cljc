@@ -1,6 +1,6 @@
 (ns auto-sim.engine.middleware
   "Middlewares around the event executions, the functions `(f event-return event bucket)` of the event registry (see
-  `auto-sim.engine.discrete-event`).
+  `auto-sim.engine.scheduler`).
 
   A middleware takes such a function, called here `handler`, and returns another one. The engine applies none by itself:
   [[wrap-event-registry]] applies them to every event of a model."

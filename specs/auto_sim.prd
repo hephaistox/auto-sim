@@ -413,7 +413,7 @@ product "auto-sim" {
   // Fonctionnalités
   // ---------------------------------------------------------------------------
 
-  // source: src/auto_sim/engine/discrete_event.cljc, event_ordering.cljc, stopping_criteria.cljc, middleware.cljc
+  // source: src/auto_sim/engine/scheduler.cljc, event_ordering.cljc, stopping_criteria.cljc, middleware.cljc
   feature FEAT-001 "Moteur de simulation à événements discrets" {
     summary "Fait dérouler dans le temps un modèle fourni par le client : ordonne ses événements, les exécute un à un,
              tient un instantané cohérent et s'arrête sur des critères choisis, en signalant chaque cas limite."

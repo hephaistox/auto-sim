@@ -1,6 +1,6 @@
 # Introduction
 
-This entity demo uses the `auto-sim.engine.discrete-event` with the low level API. 
+This entity demo uses the `auto-sim.engine.scheduler` with the low level API. 
 
 # Problem presentation
 

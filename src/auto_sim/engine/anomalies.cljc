@@ -219,7 +219,7 @@
              resources))))
 
 (defn model
-  "The anomalies of `model`, the map given to `auto-sim.engine.discrete-event/continue`: its event registry, its sorter,
+  "The anomalies of `model`, the map given to `auto-sim.engine.scheduler/continue`: its event registry, its sorter,
   its date, its stopping definition, its future events and its resources."
   [model]
   (if-not (map? model)
@@ -238,7 +238,7 @@
             ["The event sorter should be a function, see `auto-sim.engine.event-ordering/sorter`, not `%s`"
              sorter]
             nil)])
-        ;; `auto-sim.engine.discrete-event/run` defaults a missing date
+        ;; `auto-sim.engine.scheduler/run` defaults a missing date
         (when (some? model-bucket) (bucket model-bucket))
         (stopping-definition-anomalies stopping-definition)
         (future-events model)

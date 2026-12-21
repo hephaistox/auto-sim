@@ -4,9 +4,9 @@
       :cljs [cljs.test :refer [deftest is] :include-macros true])
    [auto-sim                       :as-alias sim]
    [auto-sim.alea                  :as sim-alea]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
-   [auto-sim.engine.event-queue    :as sim-queue]))
+   [auto-sim.engine.event-queue    :as sim-queue]
+   [auto-sim.engine.scheduler      :as sim-engine]))
 
 (def model-data
   #::{:routes {:blue [{:m :m1

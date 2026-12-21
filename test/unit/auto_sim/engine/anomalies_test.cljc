@@ -2,10 +2,10 @@
   (:require
    [auto-sim                                :as-alias sim]
    [auto-sim.engine.anomalies               :as sut]
-   [auto-sim.engine.discrete-event          :as sim-engine]
    [auto-sim.engine.event-ordering          :as sim-ordering]
    [auto-sim.engine.rc                      :as sim-rc]
    [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
+   [auto-sim.engine.scheduler               :as sim-engine]
    [auto-sim.engine.stopping-criteria       :as sim-sc]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))

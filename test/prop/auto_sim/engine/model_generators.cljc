@@ -19,7 +19,6 @@
     `:duration`, then dispose them. The entity is disposed after the last step."
   (:require
    [auto-sim                                :as-alias sim]
-   [auto-sim.engine.discrete-event          :as sim-engine]
    [auto-sim.engine.entity                  :as sim-entity]
    [auto-sim.engine.event-ordering          :as sim-ordering]
    [auto-sim.engine.event-queue             :as sim-queue]
@@ -27,6 +26,7 @@
    [auto-sim.engine.rc.preemption-policy    :refer [no-preemption]]
    [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
    [auto-sim.engine.rc.unqueueing-policy    :refer [fifo lifo]]
+   [auto-sim.engine.scheduler               :as sim-engine]
    [auto-sim.engine.stopping-criteria       :as sim-sc]
    [clojure.test.check.generators           :as gen]))
 

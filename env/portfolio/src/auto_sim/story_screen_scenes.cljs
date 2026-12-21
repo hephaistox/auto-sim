@@ -1,10 +1,10 @@
 (ns auto-sim.story-screen-scenes
   (:require
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
    [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sim-pilot]
+   [auto-sim.engine.scheduler      :as sim-engine]
    [auto-sim.story-screen          :as sim-screen]
    [auto-sim.story-screen.browser  :as sim-browser]
    [auto-sim.ui.palette            :refer [color]]

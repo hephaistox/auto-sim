@@ -3,10 +3,10 @@
   operations, valid or not, on a few entities."
   (:require
    [auto-sim                          :as-alias sim]
-   [auto-sim.engine.discrete-event    :as sim-engine]
    [auto-sim.engine.entity            :as sut]
    [auto-sim.engine.event-ordering    :as sim-ordering]
    [auto-sim.engine.model-generators  :as sim-gen]
+   [auto-sim.engine.scheduler         :as sim-engine]
    [auto-sim.engine.stopping-criteria :as sim-sc]
    [clojure.test.check.clojure-test   :refer [defspec]]
    [clojure.test.check.generators     :as gen]

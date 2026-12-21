@@ -1,12 +1,12 @@
-(ns auto-sim.engine.discrete-event-prop-test
+(ns auto-sim.engine.scheduler-prop-test
   "Property tests of the engine (REQ-SIM-003, 004, 006, 011 to 017, 022, 025; #20).
 
   Stopping criteria are tested in `auto-sim.engine.stopping-criteria-prop-test`."
   (:require
    [auto-sim                         :as-alias sim]
-   [auto-sim.engine.discrete-event   :as sut]
    [auto-sim.engine.event-queue      :as sim-queue]
    [auto-sim.engine.model-generators :as sim-gen]
+   [auto-sim.engine.scheduler        :as sut]
    [clojure.test.check.clojure-test  :refer [defspec]]
    [clojure.test.check.generators    :as gen]
    [clojure.test.check.properties    :as prop]))

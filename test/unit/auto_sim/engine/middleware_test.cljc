@@ -1,9 +1,9 @@
 (ns auto-sim.engine.middleware-test
   (:require
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
    [auto-sim.engine.middleware     :as sut]
+   [auto-sim.engine.scheduler      :as sim-engine]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 

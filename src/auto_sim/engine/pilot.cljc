@@ -11,9 +11,9 @@
 
   Specification: `specs/auto_sim.sysreq` REQ-CTL-006."
   (:require
-   [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sim-engine]
-   [auto-sim.engine.event-queue    :as sim-queue]))
+   [auto-sim                    :as-alias sim]
+   [auto-sim.engine.event-queue :as sim-queue]
+   [auto-sim.engine.scheduler   :as sim-engine]))
 
 (defn start
   "A pilot showing `snapshot`, keeping at most `max-history` snapshots (`nil` for no limit)."

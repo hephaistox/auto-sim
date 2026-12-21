@@ -15,9 +15,9 @@
      values is `16 p (1 - p) n / (n - 1)`, and the half width of the 95% confidence interval is
      `1.96 × sqrt(variance / n)`."
   (:require
-   [auto-opti.problems.montecarlo  :as opt-mc]
-   [auto-sim.demo.montecarlo       :as mc]
-   [auto-sim.engine.discrete-event :as sim-engine]
+   [auto-opti.problems.montecarlo :as opt-mc]
+   [auto-sim.demo.montecarlo      :as mc]
+   [auto-sim.engine.scheduler     :as sim-engine]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])))
 

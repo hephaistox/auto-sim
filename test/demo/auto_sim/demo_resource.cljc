@@ -4,12 +4,12 @@
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
    [auto-sim.alea                           :as sim-alea]
-   [auto-sim.engine.discrete-event          :as sim-engine]
    [auto-sim.engine.entity                  :as sim-entity]
    [auto-sim.engine.event-ordering          :as sim-ordering]
    [auto-sim.engine.rc                      :as sim-rc]
    [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
    [auto-sim.engine.rc.unqueueing-policy    :refer [fifo]]
+   [auto-sim.engine.scheduler               :as sim-engine]
    [auto-sim.production.machine             :as sim-machine]
    [auto-sim.production.route               :as sim-route]
    [auto-sim.production.routings            :as sim-routings]))

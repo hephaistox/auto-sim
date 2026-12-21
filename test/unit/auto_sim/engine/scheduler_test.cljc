@@ -1,11 +1,11 @@
-(ns auto-sim.engine.discrete-event-test
+(ns auto-sim.engine.scheduler-test
   (:require
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sut]
+   [auto-sim.engine.event-ordering :as sim-ordering]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
-   [auto-sim.engine.event-ordering :as sim-ordering]
-   [auto-sim.engine.event-queue    :as sim-queue]))
+   [auto-sim.engine.event-queue    :as sim-queue]
+   [auto-sim.engine.scheduler      :as sut]))
 
 ;; ********************************************************************************
 ;;  Helpers
