@@ -901,15 +901,14 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Rendu web [auto-sim.ui (cljc), auto-sim (cljs)]
     // #########################################################################
-    module RenduWeb :: "Composants de navigateur (reagent / re-frame) pour montrer une simulation, posés sur le socle auto-web ; ne lisent pas le moteur directement [auto-sim.ui.*, src/cljs/auto_sim/*]" {
+    module RenduWeb :: "Composants de navigateur (reagent / re-frame) pour montrer une simulation, posés sur le socle auto-web ; n'appellent du moteur que son pilote [auto-sim.ui.*, src/cljs/auto_sim/*]" {
       exposes { MontrerLaSimulation }
 
-      // source: src/cljs/auto_sim/control_bar.cljs, animation.cljs, src/cljc/auto_sim/ui/time_picker.cljc
+      // source: src/cljs/auto_sim/pilot_player.cljs, animation.cljs, src/cljc/auto_sim/ui/*.cljc
       api interface MontrerLaSimulation :: "Événements re-frame et composants proposés à l'application" {
-        exposes BarreDeControle.arreter
-        exposes BarreDeControle.iterationSuivante
-        exposes BarreDeControle.iterationPrecedente
-        exposes BarreDeControle.allerALIteration
+        exposes BarreDePilotage.lire
+        exposes BarreDePilotage.mettreEnPause
+        exposes BarreDePilotage.allerALIteration
         exposes Animation.demarrer
         exposes Animation.stopper
         exposes Animation.iterer
@@ -959,23 +958,19 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         sink :: "[simulation/sink.svg]"
       }
 
-      // source: src/cljs/auto_sim/control_bar.cljs
-      application service BarreDeControle :: "Un pointeur d'itération dans la base re-frame [::sim/control-bar :iteration] ; boutons retour rapide, retour, lecture, pause, stop, avance, avance rapide" {
+      // source: src/cljc/auto_sim/ui/control_bar.cljc, src/cljs/auto_sim/pilot_player.cljs (#70)
+      application service BarreDePilotage :: "La barre unique, branchée sur le pilote du noyau ; la minuterie et la vitesse sont ici [auto-sim.ui.control-bar, auto-sim.pilot-player]" {
         exposed-by MontrerLaSimulation
         operations {
-          arreter() : int :: "Retour à l'itération 0 [::sim/stop-iteration]" {
+          lire() : void :: "Un événement après l'autre, à la vitesse choisie, jusqu'à la fin [play!]" {
             unsafe
           }
-          iterationSuivante(maximum: int) : int :: "+1 tant que < maximum − 1 ; lecture et avance font la même chose [::sim/next-iteration]" {
+          mettreEnPause() : void :: "[pause!]" {
             unsafe
           }
-          iterationPrecedente() : int :: "−1, borné à 0 par le composant [::sim/previous-iteration]" {
+          allerALIteration(iteration: int) : void :: "La lecture en cours continue de là [go-to-iteration!]" {
             unsafe
           }
-          allerALIteration(iteration: int) : int :: "[::sim/set-iteration]" {
-            unsafe
-          }
-          // NOTE: pause, retour rapide et avance rapide n'ont pas d'action (boutons sans on-click).
         }
       }
 

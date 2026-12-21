@@ -1,10 +1,10 @@
 (ns auto-sim.modal
   "Modal window to show"
   (:require
-   [auto-sim             :as-alias sim]
-   [auto-sim.control-bar :refer [iteration-input]]
-   [clojure.string       :as str]
-   [re-frame.core        :refer [dispatch reg-event-db reg-sub subscribe]]))
+   [auto-sim                :as-alias sim]
+   [auto-sim.ui.control-bar :refer [iteration-input]]
+   [clojure.string          :as str]
+   [re-frame.core           :refer [dispatch reg-event-db reg-sub subscribe]]))
 
 (reg-sub ::sim/modal-close? (fn [db _] (get-in db [::sim/modal :close])))
 
@@ -21,7 +21,9 @@
   [:div.w3-center (assoc opts :on-click #(dispatch [::sim/toggle-close-modal])) [:i.fa.fa-angleup]])
 
 (defn simulation-control-panel
-  [opts]
+  "The iteration shown, and the element selected. `on-iteration` is called with the iteration typed, e.g.
+  `auto-sim.pilot-player/go-to-iteration!`."
+  [opts iteration on-iteration]
   (let [modal-close? @(subscribe [::sim/modal-close?])]
     [:div.w3-display-content.w3-small
      opts
@@ -33,7 +35,9 @@
       [:i.fa.fa-circle.w3-tiny]]
      [:div.w3-row.w3-panel {:style {:display (if modal-close? "none" "block")}}
       [:p.s1.w3-col "Iteration"]
-      [iteration-input]]
+      [iteration-input {}
+       iteration
+       on-iteration]]
      (when-let [{:keys [id input output]} @(subscribe [::sim/selected-id])]
        [:div.w3-row.w3-panel {:style {:display (if modal-close? "none" "block")}}
         [:p.s1.w3-col "Id"]

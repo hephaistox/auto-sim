@@ -19,6 +19,8 @@
                                                                     :input ["p3" "p4" "p5"]
                                                                     :output ["p1" "p2"]}])}
                                     "Select an entity"]
-                                   [simulation-control-panel]
+                                   [simulation-control-panel {}
+                                    3
+                                    #(js/console.log "Iteration" %)]
                                    (html-edn (-> @app-db
                                                  (select-keys [::sim/modal])))])))
