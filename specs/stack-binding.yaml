@@ -25,7 +25,7 @@ conventions:
     RessourcesEtConsommateurs: "auto-sim.engine.rc, auto-sim.engine.rc.{resource, preemption-policy, unqueueing-policy}, auto-sim.engine.rc.resource.{queue, consumption}"
     Production: "auto-sim.production.{operations, route, machine, routings} — hors du noyau, dépend de lui ; port « opérations possibles » dans operations (#16)"
     Gammes: "auto-sim.production.routings (src/cljc/auto_sim/production/routings.cljc ; #37)"
-    ComposantsHiccup: "auto-sim.ui.{speed, time-picker, links, event, control-bar, palette} (cljc, hiccup ; conteneur ComposantsDInterface)"
+    ComposantsHiccup: "auto-sim.ui.{speed, time-picker, links, event, control-bar, convergence-chart, palette} (cljc, hiccup ; conteneur ComposantsDInterface)"
     PilotageEtAnimation: "auto-sim.{pilot-player, animation, modal} (cljs, reagent et re-frame ; conteneur RenduWeb)"
     Canevas: "auto-sim.{canvas, canvas2} (cljs, reagent ; conteneur RenduWeb)"
     Graphiques: "auto-sim.charts (cljs, Chart.js ; conteneur RenduWeb)"

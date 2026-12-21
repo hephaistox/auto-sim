@@ -830,6 +830,13 @@ requirements "Rendu web" scoped-to RenduWeb {
      auto-sim doit le lui demander avant de commencer le récit, en disant la durée approchée du récit et en proposant le
      niveau par défaut, gardé si le visiteur ferme la question, puis lancer la lecture."
     priority should
+
+  REQ-UI-019 "Courbe de convergence" : ubiquitous
+    depends-on REQ-CTL-005
+    source "US-045 ; #77 ; ui/convergence_chart.cljc ; src/cljs/auto_sim/demo/montecarlo_ui.cljs ; test: convergence_chart_test.cljc (dont la sortie de replications/convergence)"
+    "auto-sim doit tracer en SVG, styles en ligne, les estimations successives d'un indicateur, à 600 points au plus,
+     avec leur intervalle de confiance et la valeur cible quand on les demande, sous un rôle image et un libellé accessible."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
