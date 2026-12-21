@@ -589,6 +589,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: #47, auto_sim.sysreq REQ-UI-014 — aucun code
+      // NOTE: sa voix passe par auto-sim.voice (src/cljs/auto_sim/voice.cljs : enregistrement, sinon synthèse du navigateur,
+      // refus d'autoplay signalé) ; bb voice (env/voice/voice.clj) enregistre chaque récit de env/voice/stories.edn (#76).
       component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; un composant React (reagent), SVG ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation

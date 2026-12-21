@@ -1,0 +1,88 @@
+(ns auto-sim.voice
+  "Reads a text aloud in the browser (#76): its recording, made by `bb voice`, else the speech synthesis of the browser
+  when the file is missing. One text at a time: a new one silences the previous one.
+
+  A browser may refuse to play a sound before the visitor has touched the page (autoplay policy): the caller is told."
+  (:require
+   [clojure.string :as str]))
+
+(defonce ^:private audio (atom nil))
+
+(defn available? "Whether the browser plays recordings." [] (exists? js/Audio))
+
+(defn- synthesis? [] (exists? js/window.speechSynthesis))
+
+(defn silence!
+  "Stops the reading; its `on-end` is not called."
+  []
+  (let [a @audio]
+    (reset! audio nil)
+    (some-> a
+            .pause))
+  (when (synthesis?) (.cancel js/window.speechSynthesis)))
+
+(defn set-rate!
+  "Changes the pace of the recording being played."
+  [rate]
+  (some-> @audio
+          (set! -playbackRate rate)))
+
+(defn- rank
+  "The best voices of the systems first: natural (Edge), premium or enhanced (macOS), Google (Chrome)."
+  [voice]
+  (let [n (str/lower-case (.-name voice))]
+    (cond
+      (str/includes? n "natural") 0
+      (str/includes? n "premium") 1
+      (or (str/includes? n "enhanced") (str/includes? n "amélioré")) 2
+      (str/includes? n "google") 3
+      :else 4)))
+
+(defn- best-voice
+  [lang]
+  (->> (.getVoices js/window.speechSynthesis)
+       (filter #(str/starts-with? (.-lang %) (name lang)))
+       (sort-by rank)
+       first))
+
+(def ^:private locales
+  {:en "en-US"
+   :fr "fr-FR"})
+
+(defn- synthesize!
+  "Reads `text` with the best voice of the browser at `rate`, then calls `on-end`; when there is none, calls `on-end` at
+  once."
+  [{:keys [text lang rate on-end]}]
+  (if-not (synthesis?)
+    (on-end)
+    (let [u (js/SpeechSynthesisUtterance. text)]
+      (set! (.-lang u) (get locales lang (name lang)))
+      (set! (.-rate u) rate)
+      (some->> (best-voice lang)
+               (set! (.-voice u)))
+      (set! (.-onend u) on-end)
+      (.speak js/window.speechSynthesis u))))
+
+(defn speak!
+  "Reads the recording at `:url`, else `:text` in `:lang` with the voice of the browser, at the pace `:rate`, then calls
+  `:on-end`. `:on-duration` is called with the seconds of the recording, at its normal pace, when they are known.
+  `:on-refused` is called when the browser refuses to play it before the visitor has touched the page: its own voice
+  would be refused as well, it is not tried."
+  [{:keys [url rate on-duration on-end on-refused]
+    :as reading}]
+  (silence!)
+  (let [a (js/Audio. url)
+        ;; Nothing is called for a reading silenced since
+        fallback #(when (identical? a @audio) (synthesize! reading))]
+    (reset! audio a)
+    (set! (.-playbackRate a) rate)
+    (set! (.-onloadedmetadata a)
+          #(when (and (identical? a @audio) (js/isFinite (.-duration a)))
+             (on-duration (.-duration a))))
+    (set! (.-onended a) #(when (identical? a @audio) (on-end)))
+    (set! (.-onerror a) fallback)
+    (some-> (.play a)
+            (.catch (fn [e]
+                      (if (= "NotAllowedError" (.-name e))
+                        (when (identical? a @audio) (reset! audio nil) (on-refused))
+                        (fallback)))))))

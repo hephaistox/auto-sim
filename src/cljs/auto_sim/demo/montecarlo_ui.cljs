@@ -38,6 +38,7 @@
    [auto-sim.demo.montecarlo-scene :as mcs]
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.story                 :as sim-story]
+   [auto-sim.voice                 :as voice]
    [cljs.reader                    :as reader]
    [clojure.string                 :as str]
    [reagent.core                   :as r]
@@ -311,71 +312,16 @@
 
 (def voice-dir "Where the recorded voice is served." "/demos/montecarlo/voice/")
 
-(defonce ^:private audio (atom nil))
-
-(defn- synthesis? [] (exists? js/window.speechSynthesis))
-
-(defn- silence!
-  []
-  (some-> @audio
-          .pause)
-  (reset! audio nil)
-  (when (synthesis?) (.cancel js/window.speechSynthesis)))
-
-(defn- voice-rank
-  "The best voices of the systems first: natural (Edge), premium or enhanced (macOS), Google (Chrome)."
-  [voice]
-  (let [n (str/lower-case (.-name voice))]
-    (cond
-      (str/includes? n "natural") 0
-      (str/includes? n "premium") 1
-      (or (str/includes? n "enhanced") (str/includes? n "amélioré")) 2
-      (str/includes? n "google") 3
-      :else 4)))
-
-(defn- best-voice
-  [lang]
-  (->> (.getVoices js/window.speechSynthesis)
-       (filter #(str/starts-with? (.-lang %) (name lang)))
-       (sort-by voice-rank)
-       first))
-
-(defn- synthesize!
-  "Reads `text` with the best voice of the browser at `rate`, then calls `on-end`; when there is none, calls `on-end` at
-  once."
-  [text lang rate on-end]
-  (if-not (synthesis?)
-    (on-end)
-    (let [u (js/SpeechSynthesisUtterance. text)]
-      (set! (.-lang u) (if (= lang :en) "en-US" "fr-FR"))
-      (set! (.-rate u) rate)
-      (some->> (best-voice lang)
-               (set! (.-voice u)))
-      (set! (.-onend u) on-end)
-      (.speak js/window.speechSynthesis u))))
-
 (defn- speak!
-  "Reads aloud the scene `i` in `lang` at the pace `rate`, with its recorded voice, else the browser's, then calls
-  `on-end`; `on-duration` is called with the seconds of the recorded voice when they are known, at its normal pace.
-  `on-allowed` is called with true when the recording plays, with false when the browser refuses to play it before
-  the visitor has touched the page: the voice of the browser would be refused as well, it is not tried."
-  [i level lang rate on-duration on-end on-allowed]
-  (silence!)
-  (let [a (js/Audio. (str voice-dir (sim-story/voice-file story level lang i)))
-        fallback (fn []
-                   (when (identical? a @audio)
-                     (synthesize! (sim-story/spoken story i level lang) lang rate on-end)))]
-    (reset! audio a)
-    (set! (.-playbackRate a) rate)
-    (set! (.-onloadedmetadata a) #(when (identical? a @audio) (on-duration (.-duration a))))
-    (set! (.-onended a) #(when (identical? a @audio) (on-end)))
-    (set! (.-onerror a) fallback)
-    (-> (.play a)
-        (.then #(when (identical? a @audio) (on-allowed true)))
-        (.catch (fn [e]
-                  (if (= "NotAllowedError" (.-name e))
-                    (when (identical? a @audio) (reset! audio nil) (on-allowed false))
-                    (fallback)))))))
+  "Reads aloud the scene `i` in `lang` at the pace `rate`, with its recorded voice, else the browser's (`auto-sim.voice`)."
+  [i level lang rate on-duration on-end on-refused]
+  (voice/speak! {:url (str voice-dir (sim-story/voice-file story level lang i))
+                 :text (sim-story/spoken story i level lang)
+                 :lang lang
+                 :rate rate
+                 :on-duration on-duration
+                 :on-end on-end
+                 :on-refused on-refused}))
 
 ;; ********************************************************************************
 ;; Play
@@ -385,7 +331,7 @@
   [state]
   (some-> (:timer @state)
           js/clearTimeout)
-  (silence!)
+  (voice/silence!)
   (swap! state assoc :timer nil :playing? false :utterance nil))
 
 (declare tick!)
@@ -442,11 +388,11 @@
               lang
               (pace @state)
               (fn [seconds]
-                (when (and (identical? token (:utterance @state)) (js/isFinite seconds))
+                (when (identical? token (:utterance @state))
                   (swap! state assoc :read-end (+ now (/ (* 1000 seconds) (pace @state))))))
               #(when (identical? token (:utterance @state)) (swap! state assoc :heard? true))
               #(when (identical? token (:utterance @state))
-                 (swap! state assoc :voice-blocked? (not %)))))
+                 (swap! state assoc :voice-blocked? true))))
     (tick! state)))
 
 (defn- draw! [state] (swap! state assoc :utterance nil) (swap! state update :pilot sim-pilot/step))
@@ -1416,8 +1362,7 @@
                    :on-change #(let [p (js/parseFloat (.. % -target -value))]
                                  (swap! state
                                    (fn [v] (assoc v :pace p :menu? false :menu-closed (:scene v))))
-                                 (some-> @audio
-                                         (set! -playbackRate p)))}
+                                 (voice/set-rate! p))}
           (for [p paces]
             ^{:key p}
             [:option {:value p}
@@ -1445,13 +1390,13 @@
         voice? (and (:voice? state-value) (not voice-blocked?))
         label (tr (if voice? :voice-on :voice-off))
         phone? (phone? state-value)]
-    (when (exists? js/Audio)
+    (when (voice/available?)
       ;; Read when clicked, not when drawn: the state may have changed since
       [:button {:data-mc-voice true
                 :on-click #(let [{:keys [voice? voice-blocked?]} @state]
                              (cond
                                voice-blocked? (unblock-voice! state)
-                               voice? (do (swap! state assoc :voice? false) (silence!))
+                               voice? (do (swap! state assoc :voice? false) (voice/silence!))
                                :else (swap! state assoc :voice? true)))
                 :aria-pressed (boolean voice?)
                 :aria-label label
@@ -1545,7 +1490,7 @@
            :let [on? (= l chosen)
                  c (color (if on? :accent :muted))]]
        ^{:key l}
-       [:button {:on-click #(do (silence!) (swap! state assoc :level l :levels? false))
+       [:button {:on-click #(do (voice/silence!) (swap! state assoc :level l :levels? false))
                  :aria-pressed on?
                  :style {:display "flex"
                          :flex-direction "column"
@@ -2033,7 +1978,7 @@
                (for [l [:fr :en]]
                  ^{:key l}
                  [:button {:disabled (= l lang)
-                           :on-click #(do (silence!) (swap! state assoc :lang l))
+                           :on-click #(do (voice/silence!) (swap! state assoc :lang l))
                            :style {:padding "0.3rem 0.7rem"
                                    :margin-left "0.3rem"
                                    :border-radius "6px"

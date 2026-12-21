@@ -812,7 +812,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority must
 
   REQ-UI-016 "Récit d'une simulation" : event-driven
-    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/cljc/auto_sim/story.cljc ; demo/montecarlo_scene.cljc ; test: story_test.cljc (récit fictif), montecarlo_scene_test.cljc, montecarlo_voice_test.clj"
+    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/cljc/auto_sim/story.cljc ; demo/montecarlo_scene.cljc ; test: story_test.cljc (récit fictif), montecarlo_scene_test.cljc, story_voice_test.clj (chaque récit de env/voice/stories.edn, #76)"
     :: "Raconter n'importe quelle simulation sans réécrire la logique du récit ; auto-sim n'embarque aucune scène"
     "Quand un démonstrateur passe son récit (scènes, langues, niveaux de lecture, prononciations), auto-sim doit en
      rendre, pour une scène, les parties révélées jusque-là, la scène d'un nombre de tirages, le texte à un niveau de

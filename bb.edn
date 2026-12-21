@@ -147,10 +147,10 @@
                   exit)}
   voice
   {:doc
-   "Records the voice of the Monte-Carlo demonstrator with Piper, for the paragraphs whose text changed"
-   :extra-paths ["env/montecarlo/build"]
+   "Records the voice of the demonstrators with Piper, for the paragraphs whose text changed; `bb voice <demonstrator>` for one"
+   :extra-paths ["env/voice"]
    :requires [[voice]]
-   :task (voice/-main)}
+   :task (apply voice/-main *command-line-args*)}
   webjar
   {:depends [montecarlo-release]
    :doc
