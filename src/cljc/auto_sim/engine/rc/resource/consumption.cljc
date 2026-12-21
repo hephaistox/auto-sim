@@ -8,6 +8,7 @@
   - All related informations are stored in the `resource` under the `::sim-engine/consumption` key."
   (:require
    [auto-sim                       :as-alias sim-engine]
+   [auto-sim.engine.anomalies      :as sim-anomalies]
    [auto-sim.engine.event-ordering :as sim-ordering]))
 
 (defn start
@@ -63,15 +64,18 @@
   order come after, then `nil`.
 
   Build it once, outside the execution of the events: the positions of `order` are computed here, for the comparisons to
-  be quick."
+  be quick.
+
+  Returns `nil` and logs a warning when `order` is not a list."
   [order]
-  (let [position (sim-ordering/position-fn order)]
-    (fn [a b]
-      (cond
-        (nil? a) (if (nil? b) 0 666)
-        (nil? b) -666
-        (= a b) 0
-        :else (- (position a) (position b))))))
+  (when (sim-anomalies/none? (sim-anomalies/order order) `compare-by-order)
+    (let [position (sim-ordering/position-fn order)]
+      (fn [a b]
+        (cond
+          (nil? a) (if (nil? b) 0 666)
+          (nil? b) -666
+          (= a b) 0
+          :else (- (position a) (position b)))))))
 
 (defn consumption-by-priority
   "Returns the `consumptions` of the entity `entity-id` in a `resource`, ordered with their priority thanks to

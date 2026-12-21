@@ -41,3 +41,9 @@
   (is (nil? (:ci (sut/aggregate [3]))) "No interval with one value")
   (is (= [1 2 3] (map :n (sut/convergence [5 6 7]))) "One aggregate per value")
   (is (approx= 5.5 (:mean (second (sut/convergence [5 6 7])))) "Cumulated mean"))
+
+(deftest anomalies-test
+  (is (= [] (sut/anomalies run-fn master-seed 3) (sut/anomalies run-fn master-seed empty?)))
+  (is (= [::sim/run-fn-wrong ::sim/master-seed-wrong ::sim/stopping-rule-wrong]
+         (mapv ::sim/id (sut/anomalies nil 12 0))))
+  (is (nil? (sut/run run-fn nil 3)) "No replication is run (#61)"))

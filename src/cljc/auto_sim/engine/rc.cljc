@@ -14,7 +14,9 @@
 
   Specification: `specs/auto_sim.sysreq` (REQ-RC-*)."
   (:require
+   [auto-core.log               :as core-log]
    [auto-sim                    :as-alias sim-engine]
+   [auto-sim.engine.anomalies   :as sim-anomalies]
    [auto-sim.engine.entity      :as sim-entity]
    [auto-sim.engine.event-queue :as sim-queue]
    [auto-sim.engine.rc.resource :as sim-rc-resource]))
@@ -31,16 +33,31 @@
   (let [resource (get-in model [::sim-engine/state ::sim-engine/resource resource-name])]
     (sim-rc-resource/nb-available-resources resource)))
 
+(defn- resource-not-found
+  "Adds to `model` the error of a missing resource, with its `context`, and logs a warning: it is a configuration error
+  discovered during the execution (#61)."
+  [model resource-name context]
+  (let [error (merge #::sim-engine{:why :resource-not-found
+                                   :resource-name resource-name}
+                     context)]
+    (core-log/warn-data error
+                        "resource not found, define it with `auto-sim.engine.rc/define-resource`")
+    (update model ::sim-engine/errors (fnil conj []) error)))
+
 (defn define-resource
   "Update `state` to define `resource-name` with `resource`.
 
-  Note that `resource` is defaulted if necessary."
+  Note that `resource` is defaulted if necessary.
+
+  Returns `nil` and logs a warning when `resource` is malformed, see `auto-sim.engine.anomalies/resource`."
   [model _event _bucket resource-name resource]
-  (update model
-          ::sim-engine/state
-          assoc-in
-          [::sim-engine/resource resource-name]
-          (sim-rc-resource/defaulting-values resource)))
+  (when (and (some? model)
+             (sim-anomalies/none? (sim-anomalies/resource resource-name resource) `define-resource))
+    (update model
+            ::sim-engine/state
+            assoc-in
+            [::sim-engine/resource resource-name]
+            (sim-rc-resource/defaulting-values resource))))
 
 (defn seize
   "The `postponable-event` is executed when the resource called `resource-name` has `quantity` items available.
@@ -68,17 +85,14 @@
         consumption-uuid (sim-entity/schedule event bucket postponable-event bucket)
         (seq errors) (update ::sim-engine/errors #(reduce (fnil conj []) % errors))))
     ;;NOTE if resource is missing, seizing is noop
-    (update model
-            ::sim-engine/errors
-            (fnil conj [])
-            #::sim-engine{:why :resource-not-found
-                          :resource-name resource-name
-                          :quantity quantity
-                          :possible-resources (-> model
-                                                  ::sim-engine/state
-                                                  ::sim-engine/resource
-                                                  keys
-                                                  vec)})))
+    (resource-not-found model
+                        resource-name
+                        #::sim-engine{:quantity quantity
+                                      :possible-resources (-> model
+                                                              ::sim-engine/state
+                                                              ::sim-engine/resource
+                                                              keys
+                                                              vec)})))
 
 (defn schedule-now
   "Schedules at `bucket` the events of the queue elements `events`, after the future events already there, each one for
@@ -113,12 +127,7 @@
         resource (assoc-in [::sim-engine/state ::sim-engine/resource resource-name] resource)
         (seq events) (schedule-now events bucket)
         (seq errors) (update ::sim-engine/errors #(reduce (fnil conj []) % errors))))
-    (update model
-            ::sim-engine/errors
-            (fnil conj [])
-            #::sim-engine{:why :resource-not-found
-                          :resource-name resource-name
-                          :quantity quantity})))
+    (resource-not-found model resource-name #::sim-engine{:quantity quantity})))
 
 (defn update-capacity
   "Update the resource capacity.
@@ -135,9 +144,4 @@
         resource (assoc-in [::sim-engine/state ::sim-engine/resource resource-name] resource)
         (seq events) (schedule-now events bucket)
         (seq errors) (update ::sim-engine/errors #(reduce (fnil conj []) % errors))))
-    (update model
-            ::sim-engine/errors
-            (fnil conj [])
-            #::sim-engine{:why :resource-not-found
-                          :resource-name resource-name
-                          :new-capacity new-capacity})))
+    (resource-not-found model resource-name #::sim-engine{:new-capacity new-capacity})))

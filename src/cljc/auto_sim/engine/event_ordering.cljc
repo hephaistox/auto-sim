@@ -16,7 +16,8 @@
   ## Simultaneous events
   Two or more events are simultaneous if they happen at the same date in the scheduler."
   (:require
-   [auto-sim :as-alias sim]))
+   [auto-sim                  :as-alias sim]
+   [auto-sim.engine.anomalies :as sim-anomalies]))
 
 (defn position-fn
   "Returns a function giving the position of a value in `order`, after the last one when it is absent.
@@ -44,17 +45,20 @@
   Returns the difference of their position in the `evt-type-priorities`, which is `0` in case of equality, negative if `e1` is before `e2`.
 
   The types absent of `evt-type-priorities` come after the ones in it, and are equal to each other; the events without
-  type come last."
+  type come last.
+
+  Returns `nil` and logs a warning when `evt-type-priorities` is not a list."
   [evt-type-priorities]
-  (let [position (position-fn evt-type-priorities)]
-    (fn [e1 e2]
-      (let [te1 (::sim/type e1)
-            te2 (::sim/type e2)]
-        (cond
-          (nil? te1) (if (nil? te2) 0 666)
-          (nil? te2) -666
-          (= te1 te2) 0
-          :else (- (position te1) (position te2)))))))
+  (when (sim-anomalies/none? (sim-anomalies/order evt-type-priorities) `types)
+    (let [position (position-fn evt-type-priorities)]
+      (fn [e1 e2]
+        (let [te1 (::sim/type e1)
+              te2 (::sim/type e2)]
+          (cond
+            (nil? te1) (if (nil? te2) 0 666)
+            (nil? te2) -666
+            (= te1 te2) 0
+            :else (- (position te1) (position te2))))))))
 
 (defn- sequences
   "Compares two events with their sequence number `::sim/seq`, given when they enter the queue (#63): at equal date
@@ -73,6 +77,9 @@
   The sequence number of the events (#63) is always the last comparison, so the order is total and the same on
   every platform.
 
-  The engine keeps its queue of future events in that order (`auto-sim.engine.event-queue`, #8)."
+  The engine keeps its queue of future events in that order (`auto-sim.engine.event-queue`, #8).
+
+  Returns `nil` and logs a warning when one of the `order-fns` is not a function."
   [& order-fns]
-  (reduce then (concat order-fns [(sequences)])))
+  (when (sim-anomalies/none? (sim-anomalies/order-fns order-fns) `sorter)
+    (reduce then (concat order-fns [(sequences)]))))

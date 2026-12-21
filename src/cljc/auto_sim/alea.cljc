@@ -27,6 +27,11 @@
   [params prng]
   (opt-dstb/distribution (assoc params ::opti/prng prng)))
 
+(defn valid-distribution
+  "`nil` when `params` and `prng` build a [[distribution]], else a map describing the problem."
+  [params prng]
+  (opt-dstb/valid-distribution (assoc params ::opti/prng prng)))
+
 (defn draw "A value drawn from `distribution`." [distribution] (opt-dstb/draw distribution))
 
 (defn resolve

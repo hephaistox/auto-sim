@@ -53,6 +53,16 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      identifiant et un message, sans lever d'exception ni exécuter d'événement ; un modèle valide n'en a aucune."
     priority should
 
+  REQ-SIM-027 "Constructeur mal configuré" : unwanted
+    depends-on REQ-SIM-002
+    source "#61 ; engine/anomalies.cljc:none? ; event_ordering.cljc, stopping_criteria.cljc, rc.cljc, rc/resource/consumption.cljc, discrete_event.cljc, entity.cljc, production/routings.cljc, replications.cljc ; test: anomalies_test.cljc:constructors-test, routings_test.cljc, replications_test.cljc"
+    :: "Option C d'auto-opti : une erreur de configuration se voit tout de suite, sans exception"
+    "Si un constructeur (trieur, comparateur, critère d'arrêt, ressource, instantané initial, création périodique, gammes,
+     réplications) reçoit une configuration mal formée, alors auto-sim doit rendre nil et journaliser un avertissement qui
+     porte ses anomalies, et un constructeur qui reçoit un modèle nil doit rendre nil ; une ressource ou un type
+     d'événement inconnus découverts pendant l'exécution restent rendus en données, avec un avertissement journalisé."
+    priority should
+
   REQ-SIM-009 "Instantané initial" : event-driven
     depends-on REQ-SIM-001
     source "AC-002-01 ; engine/discrete_event.cljc:initial-snapshot ; test: discrete_event_test.cljc:initial-snapshot-test"

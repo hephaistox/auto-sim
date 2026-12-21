@@ -1,11 +1,12 @@
 (ns auto-sim.engine.anomalies-test
   (:require
-   [auto-sim                          :as-alias sim]
-   [auto-sim.engine.anomalies         :as sut]
-   [auto-sim.engine.discrete-event    :as sim-engine]
-   [auto-sim.engine.event-ordering    :as sim-ordering]
-   [auto-sim.engine.rc                :as sim-rc]
-   [auto-sim.engine.stopping-criteria :as sim-sc]
+   [auto-sim                                :as-alias sim]
+   [auto-sim.engine.anomalies               :as sut]
+   [auto-sim.engine.discrete-event          :as sim-engine]
+   [auto-sim.engine.event-ordering          :as sim-ordering]
+   [auto-sim.engine.rc                      :as sim-rc]
+   [auto-sim.engine.rc.resource.consumption :as sim-rc-consumption]
+   [auto-sim.engine.stopping-criteria       :as sim-sc]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
@@ -61,3 +62,24 @@
          (first (sut/model
                  (assoc-in valid-model [::sim/state ::sim/resource :m ::sim/capacity] 1.5))))
       "An anomaly tells what is wrong and what is expected"))
+
+(deftest constructors-test
+  (is (nil? (sim-ordering/sorter (sim-ordering/fields ::sim/bucket) nil)))
+  (is (nil? (sim-ordering/types :a)))
+  (is (nil? (sim-ordering/sorter (sim-ordering/types nil)))
+      "What is built with something not built is not built")
+  (is (nil? (sim-rc-consumption/compare-by-order nil)))
+  (is (nil? (sim-engine/initial-snapshot {} nil {} [])))
+  (is (nil? (sim-rc/define-resource valid-model nil nil :r {::sim/capacity -1})))
+  (is (nil? (sim-rc/define-resource valid-model nil nil :r {::sim/renewable? nil})))
+  (is (nil? (sim-sc/stop-bucket valid-model nil)))
+  (is (nil? (sim-sc/stop-iteration valid-model :a)))
+  (is (nil? (sim-sc/stop-state-contains valid-model :a)))
+  (is (nil? (-> valid-model
+                (sim-rc/define-resource nil nil :r {::sim/queue :a})
+                (sim-rc/define-resource nil nil :r2 {})
+                sim-sc/stop-now
+                sim-engine/continue))
+      "A model not built goes through the next steps")
+  (is (nil? (sim-engine/run-to valid-model nil)))
+  (is (nil? (sim-engine/run nil))))

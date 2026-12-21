@@ -5,8 +5,13 @@
   An anomaly is a map of the same shape as a stopping cause: `::sim/id` its kind, `::sim/doc` what is wrong and what is
   expected, and the faulty values.
 
-  [[model]] checks a whole model before running it; the engine never calls it by itself."
+  [[model]] checks a whole model before running it; the engine never calls it by itself. The others check what is given
+  to a constructor. A constructor of auto-sim given wrong parameters builds nothing: it returns `nil` and logs a
+  warning holding these anomalies (option C of auto-opti, #61); given a `nil` model, it returns `nil` too, so that the
+  failure goes through the next steps of a pipeline."
+  (:refer-clojure :exclude [iteration])
   (:require
+   [auto-core.log               :as core-log]
    [auto-sim                    :as-alias sim]
    [auto-sim.engine.event-queue :as sim-queue]))
 
@@ -14,7 +19,7 @@
 ;; Helpers
 ;; ********************************************************************************
 
-(defn- anomaly
+(defn anomaly
   "An anomaly `id`, documented by `doc`, a format and its arguments, as in a stopping cause; `context` is a map of the
   faulty values."
   [id doc context]
@@ -22,13 +27,22 @@
                 :doc doc}
          context))
 
+(defn none?
+  "True when there is no anomaly; otherwise logs the warning that `constructor` builds nothing, with the `anomalies`."
+  [anomalies constructor]
+  (or (empty? anomalies)
+      (do (core-log/warn-data {:constructor constructor
+                               :anomalies anomalies}
+                              "nothing built, wrong configuration, see `auto-sim.engine.anomalies`")
+          false)))
+
 (defn- natural? [x] (and (integer? x) (not (neg? x))))
 
 ;; ********************************************************************************
-;; Parts of a model
+;; What is given to a constructor
 ;; ********************************************************************************
 
-(defn- bucket
+(defn bucket
   "The anomalies of the date `x`."
   [x]
   (cond-> []
@@ -36,7 +50,60 @@
                                       ["The date should be an integer, not `%s`" x]
                                       {::sim/bucket x}))))
 
-(defn- resource
+(defn iteration
+  "The anomalies of the iteration number `x`."
+  [x]
+  (cond-> []
+    (not (integer? x)) (conj (anomaly ::sim/iteration-wrong
+                                      ["The iteration should be an integer, not `%s`" x]
+                                      {::sim/iteration x}))))
+
+(defn state-path
+  "The anomalies of the path `x` in a state."
+  [x]
+  (cond-> []
+    (not (sequential? x)) (conj (anomaly
+                                 ::sim/state-path-wrong
+                                 ["The path in the state should be a vector of keys, not `%s`" x]
+                                 {::sim/state-path x}))))
+
+(defn order
+  "The anomalies of `x`, the list giving the order of event types or priorities."
+  [x]
+  (cond-> []
+    (not (sequential? x))
+    (conj (anomaly ::sim/order-wrong
+                   ["The order should be a list of values, the first one first, not `%s`" x]
+                   {::sim/order x}))))
+
+(defn order-fns
+  "The anomalies of the comparators `fns` of a sorter."
+  [fns]
+  (into []
+        (keep-indexed
+         (fn [i f]
+           (when-not (fn? f)
+             (anomaly ::sim/comparator-wrong
+                      ["The comparator number %d of the sorter should be a function, not `%s`" i f]
+                      {::sim/position i}))))
+        fns))
+
+(defn periodic-creation
+  "The anomalies of the parameters of a periodic creation of entities: its date, the number of entities, the time between
+  two of them."
+  [start-bucket nb-entities waiting-time]
+  (cond-> (bucket start-bucket)
+    (not (natural? nb-entities))
+    (conj (anomaly ::sim/max-nb-entity-wrong
+                   ["The number of entities should be a natural integer, not `%s`" nb-entities]
+                   {::sim/max-nb-entity nb-entities}))
+    (not (natural? waiting-time))
+    (conj (anomaly ::sim/waiting-time-wrong
+                   ["The time between two entities should be a natural integer, not `%s`"
+                    waiting-time]
+                   {::sim/waiting-time waiting-time}))))
+
+(defn resource
   "The anomalies of the definition `definition` of the resource `resource-name`. Every field is optional."
   [resource-name definition]
   (if-not (or (nil? definition) (map? definition))
