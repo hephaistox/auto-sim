@@ -3,9 +3,12 @@
    [auto-sim             :as-alias sim]
    [auto-sim.modal       :refer [simulation-control-panel]]
    [auto-sim.scene-utils :refer [show-edn]]
-   [portfolio.reagent-18 :refer-macros [defscene]]
+   [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]
    [re-frame.core        :refer [dispatch]]
    [re-frame.db          :refer [app-db]]))
+
+(configure-scenes {:title "Control panel"
+                   :collection :pilot})
 
 (defscene simulation-control-panel-card
           "### Simulation control panel"

@@ -4,9 +4,12 @@
    [auto-sim.canvas      :as sut]
    [auto-sim.scene-utils :refer [show-edn]]
    [auto-sim.ui.links    :refer [links]]
-   [portfolio.reagent-18 :refer-macros [defscene]]
+   [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]
    [re-frame.core        :refer [dispatch]]
    [re-frame.db          :refer [app-db]]))
+
+(configure-scenes {:title "Canvas"
+                   :collection :drawing})
 
 (defn- focus-on
   [m path]

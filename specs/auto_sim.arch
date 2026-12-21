@@ -392,7 +392,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: src/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
-    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage, courbe de convergence ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
+    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage, courbe de convergence, vues d'un démonstrateur ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
       safe convergenceChart(1: required MapLibre options) returns Hiccup :: "Courbe SVG d'un estimateur, p. ex. la sortie de replications/convergence (#77) [ui.convergence-chart/convergence-chart]"
       safe controlBarButtons(1: required MapLibre options) returns Hiccup :: "Boutons, actions en argument (#70) [ui.control-bar/buttons]"
       safe iterationInput(1: required MapLibre opts, 2: required long iteration, 3: required FonctionClojure onChange) returns Hiccup :: "[ui.control-bar/iteration-input]"
@@ -439,6 +439,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe doughnutChart(1: required MapLibre data) returns Hiccup :: "[charts/doughnut-chart]"
       safe lineChart(1: required MapLibre data) returns Hiccup :: "[charts/line-chart]"
       safe polarChart(1: required MapLibre data) returns Hiccup :: "[charts/polar-chart]"
+    }
+
+    // source: src/auto_sim/story_screen.cljs, src/auto_sim/story_player.cljc (#75, #79)
+    interface RaconterUneSimulation :: "auto-sim.story-screen : l'écran qui raconte un récit sur une simulation pilotée, autour des vues du démonstrateur" satisfies [REQ-UI-016, REQ-UI-017, REQ-UI-018] {
+      safe storyScreen(1: required MapLibre configuration) returns Hiccup :: "Récit, pilote, langue, voix, clé de stockage, textes, vues et leur place [story-screen/story-screen]"
+      safe tick(1: required MapLibre state, 2: required long now) returns MapLibre :: "Un pas de la lecture, pur : le nouvel état et ce que l'interface doit faire [story-player/tick]"
     }
 
     // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, #47 — aucun code
@@ -557,9 +563,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: deps.edn (:paths ["src"] : ui/ est livré), src/auto_sim/ui/*.cljc
     // NOTE: depuis 0a31163, ui/speed.cljc prend merge-opts dans auto-sim.ui.opts : plus
     // aucun composant ne requiert auto-web ; ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
-    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage, courbe de convergence), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
-      // source: src/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/convergence_chart.cljc, ui/palette.cljc
-      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), convergence-chart (#77), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
+    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage, courbe de convergence, vues d'un démonstrateur), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
+      // source: src/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/convergence_chart.cljc, ui/story_views.cljc, ui/palette.cljc
+      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), convergence-chart (#77), story-views (#75), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
         provides ComposantsDeSaisie
         requires FonctionsMathematiques
       }
@@ -583,18 +589,25 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires StockageLocal
       }
 
+      // source: src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, dialog, browser}.cljs, src/auto_sim/{story, story_player}.cljc
+      component LecteurDeRecit :: "Lit un récit sur une simulation pilotée : logique pure en cljc (story, story-player), minuteur, voix, questions au visiteur, stockage du navigateur (en EDN, pas par auto-web dont le JSON perd les mots-clés)" satisfies [REQ-UI-016, REQ-UI-017, REQ-UI-018] realizes module RenduWeb {
+        provides RaconterUneSimulation
+        requires ComposantsDeSaisie
+      }
+
       // source: src/auto_sim/charts.cljs
       component Graphiques :: "Graphiques barres, bulles, anneau, courbe, polaire sur Chart.js global" satisfies [REQ-UI-011] realizes module RenduWeb {
         provides GraphiquesDeSimulation
         requires GraphiquesChartJs
       }
 
-      // source: #47, auto_sim.sysreq REQ-UI-014 — aucun code
-      // NOTE: sa voix passe par auto-sim.voice (src/auto_sim/voice.cljs : enregistrement, sinon synthèse du navigateur,
+      // source: src/auto_sim/demo/montecarlo.cljc, montecarlo_scene.cljc, src/auto_sim/demo/montecarlo_ui.cljs
+      // NOTE: sa voix passe par auto-sim.story-screen.voice (src/auto_sim/story_screen/voice.cljs : enregistrement, sinon synthèse du navigateur,
       // refus d'autoplay signalé) ; bb voice (env/voice/voice.clj) enregistre chaque récit de env/voice/stories.edn (#76).
-      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, l'affichage la lit ; un composant React (reagent), SVG ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
+      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, le lecteur de récit la raconte, avec ses vues propres (dessin, estimation, tableau) ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation
+        requires RaconterUneSimulation
         requires ComposantsDeSaisie
         requires EstimationDePi
       }
@@ -690,6 +703,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: #47, AC-016-14
     connect DemonstrateurMonteCarlo.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "#47 : une fléchette par date, pilotée pas à pas (#54)"
     connect DemonstrateurMonteCarlo.ComposantsDeSaisie -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync :: "courbe de convergence (#77)"
+    connect DemonstrateurMonteCarlo.RaconterUneSimulation -> LecteurDeRecit.RaconterUneSimulation over "Composant reagent" sync :: "#75"
+    connect LecteurDeRecit.ComposantsDeSaisie -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync :: "barre de pilotage, vues"
     // source: auto_sim.sysreq REQ-UI-014, landing#269 — à construire
     connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "landing#269"
     connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "webjar livré par #47 ; service côté landing#269"

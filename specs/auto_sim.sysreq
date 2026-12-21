@@ -705,7 +705,7 @@ requirements "Rendu web" scoped-to RenduWeb {
   REQ-UI-001 "Barre de pilotage par itération" : event-driven
     depends-on REQ-CTL-006
     source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs"
-    :: "Une seule barre, branchée sur le pilote du noyau"
+    :: "Une seule barre : celle d'une simulation pas à pas et celle du lecteur de récit"
     "Quand l'utilisateur actionne la barre de pilotage (retour au début, pas en arrière, lecture, pause, pas en avant,
      aller à la fin), auto-sim doit appeler la couche de pilotage du noyau, désactiver les boutons sans effet au début et
      à la fin, et libeller les boutons en français ou en anglais ; la minuterie et la vitesse restent dans l'interface."
@@ -821,14 +821,28 @@ requirements "Rendu web" scoped-to RenduWeb {
      une langue, tirages invalides ou non contigus, scène de tutoriel qui tire, niveau par défaut inconnu)."
     priority must
 
-  // Décision du 2026-12-19 (#79).
-  REQ-UI-018 "Niveau de lecture demandé au démarrage" : event-driven
-    depends-on REQ-UI-016
-    source "#79 ; src/auto_sim/demo/montecarlo_ui.cljs:level-question, restore! ; story.cljc:duration ; test: story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
-    :: "Le visiteur choisit son niveau, puis écoute"
-    "Quand un visiteur ouvre le démonstrateur et que ni l'adresse ni le navigateur ne donnent son niveau de lecture,
-     auto-sim doit le lui demander avant de commencer le récit, en disant la durée approchée du récit et en proposant le
-     niveau par défaut, gardé si le visiteur ferme la question, puis lancer la lecture."
+  REQ-UI-017 "Lecteur de récit" : event-driven
+    depends-on REQ-CTL-006, REQ-UI-016
+    source "US-044 ; #75, #76, #77 ; story_player.cljc, ui/story_views.cljc, src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, browser}.cljs ; env/voice (bb voice) ; test: story_player_test.cljc, story_views_test.cljc, story_screen/voice_test.cljs, story_voice_test.clj"
+    :: "Un démonstrateur ne fournit que son modèle, ses scènes et ses vues"
+    "Quand un démonstrateur passe son pilote, son récit et ses vues, auto-sim doit jouer les scènes l'une après l'autre
+     (regarder, lire, tirer, silence), lire chacune par sa voix enregistrée, sinon par la synthèse du navigateur, sinon
+     laisser le temps de la lire, calculer une avance lointaine par morceaux sans figer la page, disposer les vues selon
+     la largeur de l'écran, et garder l'état dans le navigateur d'une visite à l'autre."
+    priority should
+
+  // Décisions du 2026-12-19 (#79).
+  REQ-UI-018 "Démarrage et navigation du récit" : event-driven
+    depends-on REQ-UI-017
+    source "#79 ; story_player.cljc:question, src/auto_sim/story_screen/reader.cljs:go!, story_screen/dialog.cljs:level-question, story_screen.cljs:restore! ; story.cljc:duration ; test: story_player_test.cljc:question-test, story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    :: "Le visiteur choisit son niveau, puis écoute ; se déplacer n'arrête pas le récit"
+    "Quand un visiteur ouvre un démonstrateur, auto-sim doit lui demander son niveau de lecture si ni l'adresse ni le
+     navigateur ne le donnent, en disant la durée approchée du récit et en proposant le niveau par défaut ; le niveau
+     choisi est gardé si le visiteur ferme la question (Échap ou clic autour), un double clic sur un niveau y répond, et
+     toute question se comporte ainsi ; puis lire le récit à voix haute ; si le navigateur refuse la voix, attendre que le
+     visiteur l'active ou continue sans elle, sans jamais poser deux questions à la fois ; et quand le visiteur se déplace
+     dans le récit, continuer la lecture depuis cet endroit si elle était en cours, rester en pause sinon, avec une voix
+     et un minuteur au plus."
     priority should
 
   REQ-UI-019 "Courbe de convergence" : ubiquitous

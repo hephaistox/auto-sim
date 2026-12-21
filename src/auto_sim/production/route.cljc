@@ -1,6 +1,5 @@
 (ns auto-sim.production.route
-  "Executes routes: a predefined list of operations that entities will proceed. Routes are described and drawn by
-  `auto-sim.production.routings` (#37).
+  "Executes routes: a predefined list of operations that entities will proceed.
 
   `routes` is based on entity to store the route to execute. It contains:
   * `route-id`

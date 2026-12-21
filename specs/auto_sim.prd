@@ -905,7 +905,7 @@ product "auto-sim" {
           AC-043-03 "Les scènes de π restent dans le démonstrateur, qui les passe à l'API ; bb voice produit les mêmes fichiers"
         }
       }
-      US-044 "À construire, prévu le 2026-12-24 (#75, #76, #77) — En tant qu'assembleur, je veux un lecteur web qui raconte un récit sur
+      US-044 "Réalisé (#75, #76, #77) — En tant qu'assembleur, je veux un lecteur web qui raconte un récit sur
               une simulation pilotée, afin de ne fournir que mon modèle, mes scènes et mes vues." {
         acceptance-criteria {
           AC-044-01 "Le lecteur porte la lecture d'une scène (regarder, lire, jouer les tirages, pause), la voix enregistrée et la synthèse du navigateur en repli, le minuteur, le rythme, le curseur des scènes, la barre de commande, les niveaux, le récit complet, la mise en page en trois colonnes, le focus, les vues fantômes ou repliées, le localStorage et l'impression"
