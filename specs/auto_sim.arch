@@ -557,8 +557,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // NOTE: depuis 0a31163, ui/speed.cljc et control_bar.cljs prennent merge-opts dans auto-sim.ui.opts : plus
     // aucun composant ne requiert auto-web ; ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
     container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-003, REQ-UI-004] {
-      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
-      component ComposantsHiccup :: "time-picker, time-speed, links, opts (merge-opts)" realizes module RenduWeb {
+      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc
+      component ComposantsHiccup :: "time-picker, time-speed, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
         provides ComposantsDeSaisie
         requires FonctionsMathematiques
       }
