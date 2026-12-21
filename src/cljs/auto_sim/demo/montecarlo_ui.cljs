@@ -26,7 +26,10 @@
 
   The component fills the HTML element of id `demo-montecarlo`; its attribute `data-lang` (`fr` or `en`) chooses
   the language (buttons FR / EN in the dev build only, never in the webjar), the parameter `scene` of the address (`?scene=6`) the scene it starts at. The browser keeps where the visitor
-  stopped, the voice and the settings (`localStorage`): the demonstrator starts again from there."
+  stopped, the voice and the settings (`localStorage`): the demonstrator starts again from there.
+
+  At the first visit, the level of reading is asked and the story waits for the answer, unless the address gives it
+  (`?level=expert`)."
   (:require
    ["react-dom"                    :as react-dom]
    [auto-opti.problems.montecarlo  :as opt-mc]
@@ -133,6 +136,20 @@
                :en "How-to"}
    :level {:fr "Niveau de lecture"
            :en "Reading level"}
+   :ask-level {:fr "Quel niveau de lecture ?"
+               :en "Which reading level?"}
+   :lasts {:fr "Le récit dure environ"
+           :en "The story lasts about"}
+   :ask-level-help {:fr "Vous pourrez en changer à tout moment."
+                    :en "You can change it at any time."}
+   :discovery-help {:fr "Sans calcul, pour découvrir"
+                    :en "No maths, to discover"}
+   :school-help {:fr "Avec les calculs du lycée"
+                 :en "With high school maths"}
+   :expert-help {:fr "Avec la théorie"
+                 :en "With the theory"}
+   :start {:fr "Commencer"
+           :en "Start"}
    :voice-credit
    {:fr
     "Voix de synthèse Piper : SIWIS (CC BY 4.0) en français, LJ Speech (domaine public) en anglais."
@@ -282,8 +299,6 @@
     (show! state
            i
            (+ from (js/Math.round (* (- to from) (/ (- v (* i scene-steps)) scene-steps)))))))
-
-(def ^:private pause-ms "The silence between the reading of a scene and the next one." 1200)
 
 (defn- reading-ms
   "Time to read and understand `text`: 2.5 words a second, plus 2 seconds."
@@ -486,7 +501,7 @@
                   (after! state 200))
                 (< n to) (draws! state to)
                 read? (do (swap! state assoc :phase :pause)
-                          (after! state (/ pause-ms (pace state-value))))
+                          (after! state (/ (* 1000 sim-story/pause-seconds) (pace state-value))))
                 :else (after! state 200)))
       (let [j (if (< i (dec (count scenes))) (shown-scene state-value (inc i) 1) i)]
         (if (> j i)
@@ -1538,6 +1553,107 @@
         [face l c]
         (tr l)])]))
 
+(defn- minutes
+  "How long the story lasts at the `level` of reading and at the pace chosen, in minutes."
+  [{:keys [lang]
+    :as state-value}
+   level]
+  (max 1 (js/Math.round (/ (sim-story/duration story level lang) 60 (pace state-value)))))
+
+(defn- answer-level!
+  "The visitor has chosen the `level` of reading asked at the start: the story plays."
+  [state level]
+  (swap! state assoc :level level :ask-level? false)
+  (play! state))
+
+(defn- level-question
+  "Asks the level of reading before the story starts (#79), in the modal dialog of the browser: the page behind is out of
+  reach and the keyboard stays in the dialog. The default level is chosen at first, and kept when the visitor leaves the
+  dialog with Escape."
+  [_state _tr]
+  (let [dialog (atom nil)
+        chosen (r/atom (:default-level story))]
+    (r/create-class
+     {:display-name "level-question"
+      :component-did-mount #(.showModal @dialog)
+      ;; Gives the focus back to the page
+      :component-will-unmount #(some-> @dialog
+                                       .close)
+      :reagent-render
+      (fn [state tr] [:dialog {:ref #(when % (reset! dialog %))
+                               :aria-labelledby "mc-level-question"
+                               ;; Closed by the state, not by the browser
+                               :on-cancel (fn [e]
+                                            (.preventDefault e)
+                                            (answer-level! state (:default-level story)))
+                               :style {:width "min(30rem, calc(100vw - 2rem))"
+                                       :box-sizing "border-box"
+                                       :max-height "calc(100vh - 2rem)"
+                                       :overflow-y "auto"
+                                       :margin "auto"
+                                       :padding "1.4rem"
+                                       :border (str "1px solid " (color :line))
+                                       :border-radius "12px"
+                                       :background (color :card)
+                                       :color (color :text)
+                                       ;; The backdrop can't have an inline style
+                                       :box-shadow "0 0 0 100vmax rgba(20, 30, 40, 0.55)"}}
+                      [:h2 {:id "mc-level-question"
+                            :style {:margin "0 0 0.4rem"
+                                    :font-size "1.4rem"
+                                    :color (color :text)}}
+                       (tr :ask-level)]
+                      [:p {:style {:margin "0 0 1rem"
+                                   :color (color :muted)}}
+                       (tr :lasts)
+                       " " (minutes @state @chosen)
+                       " minutes. " (tr :ask-level-help)]
+                      [:form {:on-submit (fn [e] (.preventDefault e) (answer-level! state @chosen))}
+                       [:div {:role "radiogroup"
+                              :aria-labelledby "mc-level-question"
+                              :style {:display "flex"
+                                      :flex-direction "column"
+                                      :gap "0.5rem"}}
+                        (doall
+                         (for [l (:levels story)
+                               :let [on? (= l @chosen)]]
+                           ^{:key l}
+                           [:label {:style {:display "flex"
+                                            :align-items "center"
+                                            :gap "0.8rem"
+                                            :padding "0.6rem 0.8rem"
+                                            :border-radius "8px"
+                                            :border (str "1px solid "
+                                                         (color (if on? :accent :line)))
+                                            :background (color (if on? :accent-soft :card))
+                                            :cursor "pointer"}}
+                            [:input {:type "radio"
+                                     :name "mc-level"
+                                     :value (name l)
+                                     :checked on?
+                                     :auto-focus on?
+                                     :on-change #(reset! chosen l)
+                                     :style {:accent-color (color :accent)}}]
+                            [face l (color (if on? :accent :muted))]
+                            [:span
+                             [:strong (tr l)]
+                             [:br]
+                             [:span {:style {:color (color (if on? :text :muted))
+                                             :font-size "0.9rem"}}
+                              (tr (keyword (str (name l) "-help")))]]]))]
+                       [:button {:type "submit"
+                                 :style {:display "block"
+                                         :margin "1.2rem 0 0 auto"
+                                         :padding "0.6rem 1rem"
+                                         :border-radius "8px"
+                                         :border (str "1px solid " (color :accent))
+                                         :background (color :accent)
+                                         :color (color :on-accent)
+                                         :font-size "1rem"
+                                         :font-weight 600
+                                         :cursor "pointer"}}
+                        (tr :start)]]])})))
+
 (defn- level-toggle
   "On a phone, the level of reading chosen, by its face alone: a touch shows the three levels to choose another one."
   [state tr]
@@ -1765,15 +1881,16 @@
 
 (defn- saved
   "What `state-value` keeps between visits: the scene and the draws reached, the voice, the pace, the settings shown,
-  the level of reading. The language is the page's."
-  [{:keys [scene pilot voice? pace settings? level tutorial?]}]
-  {:scene scene
-   :n (n-shown pilot)
-   :voice? voice?
-   :pace pace
-   :settings? settings?
-   :level level
-   :tutorial? tutorial?})
+  the level of reading once it is chosen, not under `:level`, where the default one was kept before it was asked (#79).
+  The language is the page's."
+  [{:keys [scene pilot voice? pace settings? level ask-level? tutorial?]}]
+  (cond-> {:scene scene
+           :n (n-shown pilot)
+           :voice? voice?
+           :pace pace
+           :settings? settings?
+           :tutorial? tutorial?}
+    (not ask-level?) (assoc :chosen-level level)))
 
 (defn- save!
   [state-value]
@@ -1781,7 +1898,7 @@
 
 (defn- restore!
   "Brings back the state kept by the browser, if any; a scene or a level given in the address (`?scene=6&level=expert`)
-  wins over it."
+  wins over it. Without any level, it is to be asked."
   [state]
   (let [kept (try (some-> (.getItem js/localStorage storage-key)
                           reader/read-string)
@@ -1790,19 +1907,21 @@
                       (.get "scene")
                       js/parseInt)]
     (when (map? kept)
-      (swap! state merge (select-keys kept [:voice? :settings? :level :tutorial?]))
+      (swap! state merge (select-keys kept [:voice? :settings? :tutorial?]))
       (when (some #{(:pace kept)} paces) (swap! state assoc :pace (:pace kept)))
       (when (int? (:scene kept)) (show! state (:scene kept) (or (:n kept) 0))))
-    (when-let [level (some #{(some-> (js/URLSearchParams. js/window.location.search)
-                                     (.get "level")
-                                     keyword)}
-                           (:levels story))]
-      (swap! state assoc :level level))
+    (if-let [level (some (set (:levels story))
+                         [(some-> (js/URLSearchParams. js/window.location.search)
+                                  (.get "level")
+                                  keyword)
+                          (:chosen-level kept)])]
+      (swap! state assoc :level level)
+      (swap! state assoc :ask-level? true))
     (when (and asked (<= 1 asked (count scenes)))
       (show! state (dec asked) (first (:draws (scenes (dec asked))))))))
 
 (defn montecarlo
-  "The demonstrator. At start, the story plays by itself: first the text alone, then the screen appears part by part."
+  "The demonstrator. At start, once the level of reading is known, the story plays by itself: first the text alone, then the screen appears part by part."
   [lang]
   (let [state (r/atom {:pilot (sim-pilot/start (mc/model))
                        :scene 0
@@ -1844,7 +1963,7 @@
                    ::save
                    (fn [_ _ old new] (when (not= (saved old) (saved new)) (save! new))))
         (save! @state)
-        (play! state))
+        (when-not (:ask-level? @state) (play! state)))
       :component-will-unmount (fn []
                                 (js/window.removeEventListener "resize" on-resize)
                                 (js/window.removeEventListener "beforeprint" on-before-print)
@@ -1895,6 +2014,7 @@
                          :display "flex"
                          :flex-direction "column"
                          :gap "1rem"}}
+           (when (and (:ask-level? state-value) (not print?)) [level-question state tr])
            ;; No title: the host page gives the titles. The page chooses the language (`data-lang`): the buttons
            ;; only help to check both in the dev build, never in the release bundle of the webjar.
            (when ^boolean goog.DEBUG

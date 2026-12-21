@@ -54,6 +54,14 @@
     (is (= "Vite." (sut/spoken story 2 :expert :fr))
         "A level written without :say is read from its own text, not the scene's :say")))
 
+(deftest duration-test
+  (let [seconds #(sut/duration % :easy :en)
+        with-scene (fn [k v] (assoc-in story [:scenes 2 k] v))]
+    ;; 7 words read in 0.35 s each, and 3 silences of 1.2 s
+    (is (< 6.04 (seconds story) 6.06))
+    (is (< 16.04 (seconds (with-scene :draws-after 10)) 16.06) "The draws after the reading count")
+    (is (< 7.04 (seconds (with-scene :look 1)) 7.06) "So does the time to look at a scene")))
+
 (deftest voice-test
   (is (= "fr/expert/fill.mp3" (sut/voice-file story :expert :fr 2)) "Named after the scene")
   (is (= 12 (count (sut/voice-texts story))) "One file per language, level and scene")

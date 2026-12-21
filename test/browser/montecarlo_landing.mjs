@@ -2,14 +2,15 @@
 // du socle pour un démonstrateur intégré à la landing »): the exact Content-Security-Policy of the landing, a host page
 // with nothing inline, the bundle under /demos/montecarlo/.
 //
-//   node test/browser/montecarlo_landing.mjs <public-dir> [report.json] [--only=csp|a11y]
+//   node test/browser/montecarlo_landing.mjs <public-dir> [report.json] [--only=csp|story|a11y]
 //
 // <public-dir> holds demos/montecarlo/js/montecarlo.js, as `bb montecarlo-release` builds it.
 // 1. Security: headless Chrome opens every scene at every reading level, in French and in English, on a wide and on a
 //    phone screen; any violation of the policy, uncaught JavaScript error or console error fails the run.
-// 2. Accessibility: tools/audit.mjs (copied from auto-web) runs axe-core on every scene at every level, in light and
+// 2. Story (#79): the level of reading asked at the first visit, the story waiting for the answer.
+// 3. Accessibility: tools/audit.mjs (copied from auto-web) runs axe-core on every scene at every level, in light and
 //    dark mode, at 1366 and 320 px; any defect fails the run. Its sobriety measures are reported, not judged: the
-//    thresholds of the landing pages are not those of a demonstrator.
+//    thresholds of the landing pages are not those of a demonstrator. The question of the level is audited too.
 // Needs Node 22+, Chrome ($CHROME, or the usual places) and axe-core (devDependencies).
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -67,6 +68,7 @@ const server = createServer((req, res) => {
     req.on("end", () => { reports.push(body); res.writeHead(204).end(); });
     return;
   }
+  if (url.pathname === "/blank.html") return res.writeHead(200, { ...headers, "Content-Type": "text/html" }).end("<!DOCTYPE html><title>Blank</title>");
   if (url.pathname === "/favicon.ico") return res.writeHead(204, headers).end();
   const page = url.pathname.match(/^\/(fr|en)\.html$/);
   if (page) return res.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(host(page[1]));
@@ -118,11 +120,13 @@ await send("Page.enable");
 // Every violation, even one the console would not show (a style attribute, a blocked <style>), is kept by the page.
 await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__csp = [];
   document.addEventListener("securitypolicyviolation", e =>
-    window.__csp.push(e.effectiveDirective + " blocked " + (e.blockedURI || "inline") + (e.sample ? " « " + e.sample + " »" : "")));` });
+    window.__csp.push(e.effectiveDirective + " blocked " + (e.blockedURI || "inline") + (e.sample ? " « " + e.sample + " »" : "")));
+  window.__voices = [];
+  window.Audio = new Proxy(window.Audio, { construct(T, a) { const v = new T(...a); window.__voices.push(v); return v; } });` });
 
 // 1. Security
 let pages = 0;
-for (const [width, height] of only === "a11y" ? [] : [[1366, 768], [360, 740]]) {
+for (const [width, height] of only && only !== "csp" ? [] : [[1366, 768], [360, 740]]) {
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
   for (const lang of LANGS) {
     for (const level of LEVELS) {
@@ -140,15 +144,80 @@ for (const [width, height] of only === "a11y" ? [] : [[1366, 768], [360, 740]]) 
 }
 where = "reports";
 for (const r of reports) problems.push(`report sent to /csp-report: ${r.slice(0, 200)}`);
-chrome.kill();
 const unique = [...new Set(problems)];
 console.log(`Security: ${pages} pages under the policy of the landing, ${unique.length} problems`);
 for (const p of unique.slice(0, 40)) console.log("  " + p);
-if (only === "csp") { server.close(); process.exit(unique.length ? 1 : 0); }
+if (only === "csp") { chrome.kill(); server.close(); process.exit(unique.length ? 1 : 0); }
 
-// 2. Accessibility
+// 2. Story
+const failures = [];
+if (!only || only === "story") {
+  problems = [];
+  const check = (what, expected, actual) => {
+    if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+      failures.push(`${where}: ${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
+  };
+  const open = async (path, { fresh, width = 1366, height = 768 } = {}) => {
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
+    // Emptied from a page without the demonstrator, which would write its state again
+    await send("Page.navigate", { url: `${baseUrl}/blank.html` });
+    for (let i = 0; i < 50 && (await evaluate("location.pathname + document.readyState")) !== "/blank.htmlcomplete"; i++) await sleep(50);
+    if (fresh) await evaluate("localStorage.clear()");
+    await send("Page.navigate", { url: `${baseUrl}/${path}` });
+    await sleep(1200);
+  };
+  // What the visitor sees and hears: the question asked, whether the story plays, the voices heard, the level kept
+  const seen = () => evaluate(`({ question: document.querySelector("dialog[open] h2")?.textContent ?? null,
+    playing: !!document.querySelector('button[title="Pause"]'),
+    voices: window.__voices.filter(v => !v.paused && !v.ended).length,
+    level: localStorage.getItem("auto-sim.demo.montecarlo").match(/:chosen-level :([a-z]+)/)?.[1] ?? null })`);
+  const key = async (key, keyCode, text) => {
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: keyCode, text });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: keyCode });
+    await sleep(600);
+  };
+
+  where = "first visit";
+  await open("fr.html", { fresh: true });
+  await sleep(1500);
+  check("the level is asked, the story waits", { question: "Quel niveau de lecture ?", playing: false, voices: 0, level: null }, await seen());
+  check("its length is told", true, await evaluate("document.querySelector('dialog p').textContent.startsWith('Le récit dure environ 5 minutes.')"));
+  check("Découverte is chosen, and has the focus", "discovery", await evaluate("document.activeElement.checked && document.activeElement.value"));
+  await key("Escape", 27);
+  check("Escape keeps Découverte, the story plays aloud", { question: null, playing: true, voices: 1, level: "discovery" }, await seen());
+  await open("fr.html");
+  check("the level is not asked again", { question: null, playing: true, voices: 1, level: "discovery" }, await seen());
+
+  where = "first visit, by the keyboard, on a phone";
+  await open("en.html", { fresh: true, width: 360, height: 740 });
+  check("asked in English", "Which reading level?", (await seen()).question);
+  await key("ArrowDown", 40);
+  await key("Enter", 13, "\r");
+  check("the level chosen", { question: null, playing: true, voices: 1, level: "school" }, await seen());
+
+  where = "visitor from before the question";
+  await open("fr.html", { fresh: true });
+  await send("Page.navigate", { url: `${baseUrl}/blank.html` });
+  await sleep(500);
+  await evaluate(`localStorage.setItem("auto-sim.demo.montecarlo", "{:scene 0, :n 0, :voice? true, :pace 1, :level :school, :tutorial? true}")`);
+  await open("fr.html");
+  check("the level kept was the default one, not chosen: it is asked", { question: "Quel niveau de lecture ?", playing: false, voices: 0, level: null }, await seen());
+
+  where = "level in the address";
+  await open("fr.html?level=expert", { fresh: true });
+  check("no question", { question: null, playing: true, voices: 1, level: "expert" }, await seen());
+  failures.push(...problems);
+  console.log(`Story: ${failures.length} failures`);
+  for (const f of failures) console.log("  " + f);
+}
+chrome.kill();
+if (only === "story") { server.close(); process.exit(failures.length ? 1 : 0); }
+
+// 3. Accessibility
 const config = join(mkdtempSync(join(tmpdir(), "mc-audit-")), "audit.json");
-const a11yPages = LEVELS.flatMap(level => Array.from({ length: SCENES }, (_, i) => `/fr.html?scene=${i + 1}&level=${level}`));
+const a11yPages = LANGS.map(lang => `/${lang}.html`)
+  .concat(LEVELS.flatMap(level => Array.from({ length: SCENES }, (_, i) => `/fr.html?scene=${i + 1}&level=${level}`)));
 writeFileSync(config, JSON.stringify({ baseUrl, pages: ["/fr.html"], a11yPages, a11yWidths: [1366, 320] }));
 const audit = await new Promise(r => spawn("node", ["tools/audit.mjs", config, reportFile], { stdio: "inherit" }).on("exit", r));
 server.close();
@@ -161,4 +230,4 @@ const defects = report
 console.log(`Accessibility: ${defects.length} pages with defects (report: ${reportFile})`);
 for (const d of defects.slice(0, 40)) console.log("  " + d);
 
-process.exit(unique.length || defects.length || audit ? 1 : 0);
+process.exit(unique.length || failures.length || defects.length || audit ? 1 : 0);
