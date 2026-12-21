@@ -1,4 +1,4 @@
-// Modèle de domaine d'auto-sim — NOUVEAU MOTEUR (branche nouveau-moteur), extrait du code par
+// Modèle de domaine d'auto-sim, extrait du code par
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // specy:domain-extract-from-code le 2026-12-16. Remplace le modèle de l'ancien moteur (simulation_engine/**,
 // annuaires, transformation/delta, control/play!, prédicats, computation), qui n'existe plus dans le code.
@@ -17,7 +17,10 @@
 // Marquage : « (déduit) » = lu dans le code sans test ni docstring qui le confirme ; meta { aConstruire = true } =
 // intention des anciennes specs sans code, avec son issue. On décrit sans corriger : chaque écart
 // cite son issue.
-// Traçabilité : les liens satisfies vers auto_sim.sysreq restent à poser (#71).
+// Traçabilité : chaque module porte ses liens satisfies vers auto_sim.sysreq (#71). Les exigences transverses (NFR, VV)
+// sont portées par l'architecture ; celles qui restent à construire n'ont pas de lien.
+// Hors domaine : le démonstrateur Monte-Carlo (auto-sim.demo.*, REQ-UI-014, REQ-UI-015), une application de
+// démonstration posée sur le moteur et le lecteur de récit ; il est décrit par l'architecture (#71).
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
@@ -46,6 +49,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Moteur à événements discrets [auto-sim.engine.discrete-event]
     // #########################################################################
     module MoteurAEvenementsDiscrets :: "Ordonnanceur : exécute les événements futurs d'un modèle, dans l'ordre du trieur, jusqu'à une cause d'arrêt [auto-sim.engine.discrete-event]" {
+      satisfies [REQ-SIM-001, REQ-SIM-002, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-SIM-026, REQ-SIM-027, REQ-RND-004]
       exposes { FaireTournerLaSimulation }
       // Le trieur arrive par ::sim/sorter, fourni par le client : pas de require d'event-ordering (discrete_event.cljc:ns).
       depends on { CriteresDArret }
@@ -227,9 +231,86 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
+    // Pilotage [auto-sim.engine.pilot]
+    // #########################################################################
+    module Pilotage :: "Se déplacer dans une simulation : pas à pas, en avant, en arrière, jusqu'à une date ou une itération ; fonctions pures pilote → pilote, la minuterie reste dans l'interface [auto-sim.engine.pilot]" {
+      satisfies [REQ-CTL-006]
+      exposes { PiloterLaSimulation }
+      depends on { MoteurAEvenementsDiscrets }
+
+      // source: src/auto_sim/engine/pilot.cljc (#54)
+      api interface PiloterLaSimulation :: "Ce qu'une interface appelle pour montrer une simulation" {
+        exposes Navigateur.demarrer
+        exposes Navigateur.snapshotMontre
+        exposes Navigateur.dernierSnapshot
+        exposes Navigateur.terminee
+        exposes Navigateur.auDebut
+        exposes Navigateur.aLaFin
+        exposes Navigateur.avancerDUnPas
+        exposes Navigateur.reculer
+        exposes Navigateur.revenirAuDebut
+        exposes Navigateur.allerALIteration
+        exposes Navigateur.allerALaTranche
+        exposes Navigateur.allerALaFin
+      }
+
+      // source: src/auto_sim/engine/pilot.cljc
+      value Pilote :: "Les snapshots déjà calculés et celui qui est montré [pilot]" {
+        fields {
+          historique : list<ModeleDeSimulation> ordered required :: "Dans l'ordre des itérations [::sim/history]"
+          position : int required :: "Le snapshot montré [::sim/position]"
+          historiqueMaximal : int optional :: "Nombre de snapshots gardés ; absent : tous [::sim/max-history]"
+        }
+      }
+
+      // source: src/auto_sim/engine/pilot.cljc
+      domain service Navigateur :: "Montre un autre snapshot, repris de l'historique ou calculé depuis le plus proche ; n'y laisse aucun critère d'arrêt temporaire" {
+        operations {
+          demarrer(modele: ModeleDeSimulation, historiqueMaximal: int) : Pilote :: "[start]" {
+            safe
+          }
+          snapshotMontre(pilote: Pilote) : ModeleDeSimulation :: "[current]" {
+            safe
+          }
+          dernierSnapshot(pilote: Pilote) : ModeleDeSimulation :: "Le plus avancé de l'historique [last-snapshot]" {
+            safe
+          }
+          terminee(pilote: Pilote) : boolean :: "Plus aucun pas possible [ended?]" {
+            safe
+          }
+          auDebut(pilote: Pilote) : boolean :: "[at-start?]" {
+            safe
+          }
+          aLaFin(pilote: Pilote) : boolean :: "Le dernier snapshot est montré et la simulation ne peut aller plus loin [at-end?]" {
+            safe
+          }
+          avancerDUnPas(pilote: Pilote) : Pilote :: "Un événement de plus [step]" {
+            safe
+          }
+          reculer(pilote: Pilote) : Pilote :: "Le snapshot précédent de l'historique [back]" {
+            safe
+          }
+          revenirAuDebut(pilote: Pilote) : Pilote :: "[rewind]" {
+            safe
+          }
+          allerALIteration(pilote: Pilote, iteration: int) : Pilote :: "[advance-to-iteration]" {
+            safe
+          }
+          allerALaTranche(pilote: Pilote, tranche: long) : Pilote :: "Tous les événements datés jusqu'à la tranche, aucun après [advance-to-bucket]" {
+            safe
+          }
+          allerALaFin(pilote: Pilote, iterationMaximale: int) : Pilote :: "[fast-forward]" {
+            safe
+          }
+        }
+      }
+    }
+
+    // #########################################################################
     // Aléa et lois [façade auto-sim.alea, #38]
     // #########################################################################
     module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (#38)" {
+      satisfies [REQ-ALE-001, REQ-ALE-002, REQ-ENT-015]
 
       // source: src/auto_sim/alea.cljc (#38), seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist)
       spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible, par la façade auto-sim.alea [prng, distribution, draw, resolve, replication-seeds]" {
@@ -260,6 +341,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Ordre des événements [auto-sim.engine.event-ordering]
     // #########################################################################
     module OrdreDesEvenements :: "Ordre total et répétable des événements futurs, départageant les simultanés : des comparateurs composés en un trieur [auto-sim.engine.event-ordering]" {
+      satisfies [REQ-SIM-005, REQ-SIM-023, REQ-SIM-024, REQ-SIM-025]
       exposes { OrdonnerLesEvenements }
 
       // source: src/auto_sim/engine/event_ordering.cljc
@@ -319,6 +401,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Critères d'arrêt [auto-sim.engine.stopping-criteria]
     // #########################################################################
     module CriteresDArret :: "Quand la simulation doit s'arrêter : des fonctions ajoutées à la définition d'arrêt du modèle, évaluées avant chaque événement [auto-sim.engine.stopping-criteria]" {
+      satisfies [REQ-SIM-007, REQ-SIM-018, REQ-SIM-019, REQ-SIM-020, REQ-SIM-021, REQ-ENT-006]
       exposes { DefinirLArret }
 
       // source: src/auto_sim/engine/stopping_criteria.cljc (Public API)
@@ -378,6 +461,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Middlewares [auto-sim.engine.middleware]
     // #########################################################################
     module Middlewares :: "Enrober une exécution d'événement d'un comportement transverse (observation, rendu) [auto-sim.engine.middleware]" {
+      satisfies [REQ-SIM-008]
       exposes { EnroberLesExecutions }
 
       // source: src/auto_sim/engine/middleware.cljc
@@ -421,6 +505,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Entités [auto-sim.engine.entity]
     // #########################################################################
     module Entites :: "Entités vivant dans l'état sous ::sim/entity, à cycle de vie daté, et planification d'événements pour elles [auto-sim.engine.entity]" {
+      satisfies [REQ-ENT-001, REQ-ENT-002, REQ-ENT-003, REQ-ENT-004, REQ-ENT-005, REQ-ENT-008, REQ-ENT-009, REQ-ENT-010, REQ-ENT-011, REQ-ENT-012, REQ-ENT-013, REQ-ENT-014]
       exposes { FaireVivreLesEntites }
       depends on { MoteurAEvenementsDiscrets }
 
@@ -566,6 +651,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Ressources et consommateurs [auto-sim.engine.rc]
     // #########################################################################
     module RessourcesEtConsommateurs :: "Des entités saisissent et libèrent les items d'une ressource de capacité limitée ; à défaut d'items, l'événement attend dans la file [auto-sim.engine.rc, rc.resource, rc.resource.queue, rc.resource.consumption, rc.preemption-policy, rc.unqueueing-policy]" {
+      satisfies [REQ-RC-001, REQ-RC-002, REQ-RC-003, REQ-RC-004, REQ-RC-005, REQ-RC-007, REQ-RC-008, REQ-RC-009, REQ-RC-010, REQ-RC-011, REQ-RC-012, REQ-RC-013, REQ-RC-014]
       exposes { PartagerLesRessources }
       depends on { MoteurAEvenementsDiscrets Entites }
 
@@ -730,6 +816,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Production : gamme suivie par l'entité, machine [auto-sim.production]
     // #########################################################################
     module Production :: "Une entité suit une gamme rangée dans ses propres données, opération par opération, et chaque opération dure sur une machine [auto-sim.production.route, auto-sim.production.machine]" {
+      satisfies [REQ-PROD-001, REQ-PROD-002, REQ-PROD-003, REQ-PROD-004, REQ-PROD-005, REQ-PROD-006, REQ-PROD-007, REQ-PROD-008, REQ-GAM-003]
       exposes { FaireSuivreUneGamme }
       depends on { Entites }
 
@@ -833,6 +920,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Gammes : description et tirage (#37) [auto-sim.production.routings]
     // #########################################################################
     module Gammes :: "Modèle de gammes tirées au hasard : gammes pondérées, durées transformées en lois sur le générateur du modèle ; la gamme tirée est exécutée par Production [auto-sim.production.routings]" {
+      satisfies [REQ-GAM-001, REQ-GAM-002]
       exposes { TirerLesGammes }
       // Aucun namespace du moteur requis (routings.cljc:ns) ; dépend d'auto-opti.proba-dist et de production.route.
 
@@ -902,7 +990,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Rendu web [auto-sim.ui (cljc), auto-sim (cljs)]
     // #########################################################################
     module RenduWeb :: "Composants de navigateur (reagent / re-frame) pour montrer une simulation, posés sur le socle auto-web ; n'appellent du moteur que son pilote [auto-sim.ui.*, src/auto_sim/*]" {
+      satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-011, REQ-UI-012, REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-019]
       exposes { MontrerLaSimulation }
+      depends on { Pilotage }
 
       // source: src/auto_sim/pilot_player.cljs, animation.cljs, src/auto_sim/ui/*.cljc
       api interface MontrerLaSimulation :: "Événements re-frame et composants proposés à l'application" {
@@ -1036,6 +1126,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Réplications
     // #########################################################################
     module Replications :: "Définir l'étude répliquée d'une simulation [auto-sim.replications] ; boucle locale en R1, exécution confiée à auto-opti ensuite (#39)" {
+      satisfies [REQ-CTL-004, REQ-CTL-005]
       depends on { MoteurAEvenementsDiscrets }
 
       // source: src/auto_sim/replications.cljc (run, results, model ; #39)
@@ -1052,6 +1143,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Statistiques en ligne [auto-sim.indicators]
     // #########################################################################
     module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements, égaux à leur recalcul depuis la trace [auto-sim.indicators]" {
+      satisfies [REQ-STAT-001]
       depends on { MoteurAEvenementsDiscrets Middlewares RessourcesEtConsommateurs }
 
       // source: src/auto_sim/indicators.cljc (#14)
