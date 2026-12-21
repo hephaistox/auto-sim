@@ -184,7 +184,10 @@ if (!only || only === "story") {
   check("the level is asked, the story waits", { question: "Quel niveau de lecture ?", playing: false, voices: 0, level: null }, await seen());
   check("its length is told", true, await evaluate("document.querySelector('dialog p').textContent.startsWith('Le récit dure environ 5 minutes.')"));
   check("Découverte is chosen, and has the focus", "discovery", await evaluate("document.activeElement.checked && document.activeElement.value"));
+  const winding = () => evaluate("document.querySelector('[data-mc-rope]').getAnimations().length");
+  check("the rope does not wind before the story is read", 0, await winding());
   await key("Escape", 27);
+  check("the rope winds as the story is read", 1, await winding());
   check("Escape keeps Découverte, the story plays aloud", { question: null, playing: true, voices: 1, level: "discovery" }, await seen());
   await open("fr.html");
   check("the level is not asked again", { question: null, playing: true, voices: 1, level: "discovery" }, await seen());

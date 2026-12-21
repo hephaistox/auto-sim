@@ -699,25 +699,28 @@
         best))))
 
 (defn- rope
-  "π told with a rope, at the level of discovery: a rope of length π winds into a perfect circle 1 wide. The rope and
-  the circle are drawn by dashes of their exact length, the one of the circle a hair longer, so that it closes.
-  Animated by `element.animate`, not by a `<style>` of keyframes, that the policy of the landing forbids (`style-src
-  'self'`); the refs are made once, so a new rendering does not start the animation again."
-  []
+  "π told with a rope, at the level of discovery: a rope of length π winds into a perfect circle 1 wide, when `read?`
+  turns true, as the scene is read. The rope and the circle are drawn by dashes of their exact length, the one of the
+  circle a hair longer, so that it closes. Animated by `element.animate`, not by a `<style>` of keyframes, that the
+  policy of the landing forbids (`style-src 'self'`); it is started once, a new rendering does not start it again."
+  [_read?]
   (let [d 0.6
         c (* js/Math.PI d)
         cy -0.25
-        animate (fn [from to]
-                  (fn [el]
-                    (when el
-                      (.animate el
-                                (clj->js [{:strokeDashoffset from} {:strokeDashoffset to}])
-                                #js {:duration 4000
-                                     :delay 3000
-                                     :easing "ease-in-out"
-                                     :fill "forwards"}))))
-        wind (animate c 0)
-        unwind (animate 0 (- c))
+        circle (atom nil)
+        line (atom nil)
+        started? (atom false)
+        animate (fn [el from to]
+                  (.animate el
+                            (clj->js [{:strokeDashoffset from} {:strokeDashoffset to}])
+                            #js {:duration 4000
+                                 :easing "ease-in-out"
+                                 :fill "forwards"}))
+        start! (fn [read?]
+                 (when (and read? (not @started?) @circle @line)
+                   (reset! started? true)
+                   (animate @circle c 0)
+                   (animate @line 0 (- c))))
         label (fn [x y text color] [:text {:x x
                                            :y y
                                            :text-anchor "middle"
@@ -725,36 +728,41 @@
                                            :font-weight 700
                                            :fill color}
                                     text])]
-    (fn [] [:g
-            [:line {:x1 (- (/ d 2))
-                    :y1 cy
-                    :x2 (/ d 2)
-                    :y2 cy
-                    :stroke (color :muted)
-                    :stroke-width 0.012
-                    :stroke-dasharray "0.03 0.03"}]
-            (label 0 (- cy 0.05) "1" (color :muted))
-            [:circle {:cx 0
-                      :cy cy
-                      :r (/ d 2)
-                      :fill "none"
-                      :stroke (color :accent)
-                      :stroke-width 0.03
-                      :stroke-linecap "round"
-                      :stroke-dasharray (str (+ c 0.01) " " c)
-                      :stroke-dashoffset c
-                      :transform (str "rotate(90 0 " cy ")")
-                      :ref wind}]
-            [:line {:x1 (- (/ c 2))
-                    :y1 0.55
-                    :x2 (/ c 2)
-                    :y2 0.55
-                    :stroke (color :accent)
-                    :stroke-width 0.03
-                    :stroke-linecap "round"
-                    :stroke-dasharray (str c " " c)
-                    :ref unwind}]
-            (label 0 0.78 "π ≈ 3,14" (color :accent))])))
+    (r/create-class
+     {:display-name "rope"
+      :component-did-mount (fn [this] (start! (second (r/argv this))))
+      :component-did-update (fn [this] (start! (second (r/argv this))))
+      :reagent-render (fn [_read?] [:g
+                                    [:line {:x1 (- (/ d 2))
+                                            :y1 cy
+                                            :x2 (/ d 2)
+                                            :y2 cy
+                                            :stroke (color :muted)
+                                            :stroke-width 0.012
+                                            :stroke-dasharray "0.03 0.03"}]
+                                    (label 0 (- cy 0.05) "1" (color :muted))
+                                    [:circle {:cx 0
+                                              :cy cy
+                                              :r (/ d 2)
+                                              :fill "none"
+                                              :stroke (color :accent)
+                                              :stroke-width 0.03
+                                              :stroke-linecap "round"
+                                              :stroke-dasharray (str (+ c 0.01) " " c)
+                                              :stroke-dashoffset c
+                                              :transform (str "rotate(90 0 " cy ")")
+                                              :data-mc-rope true
+                                              :ref #(reset! circle %)}]
+                                    [:line {:x1 (- (/ c 2))
+                                            :y1 0.55
+                                            :x2 (/ c 2)
+                                            :y2 0.55
+                                            :stroke (color :accent)
+                                            :stroke-width 0.03
+                                            :stroke-linecap "round"
+                                            :stroke-dasharray (str c " " c)
+                                            :ref #(reset! line %)}]
+                                    (label 0 0.78 "π ≈ 3,14" (color :accent))])})))
 
 (defn- drawing
   "The square, the circle and the points: the 10 last ones vivid, the last one circled, the older ones faded. The scene
@@ -782,7 +790,8 @@
             :on-mouse-leave #(swap! state assoc :hover nil)}
       (when-not (:square revealed)
         (if (= :discovery (:level @state))
-          [rope]
+          ;; The rope winds as the scene is read
+          [rope (let [{:keys [phase playing?]} @state] (and playing? (= :read phase)))]
           [:text {:x 0
                   :y 0.12
                   :text-anchor "middle"
