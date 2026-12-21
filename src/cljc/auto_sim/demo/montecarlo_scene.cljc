@@ -597,9 +597,9 @@
 
 (def story
   "The story of the demonstrator, read by `auto-sim.story`: its scenes, in French and English, at three levels of
-  reading, told at the middle one when nothing else is chosen; π is read pi."
+  reading, the first one, needing nothing to know, proposed at the start (#79); π is read pi."
   {:scenes scenes
    :langs [:fr :en]
    :levels [:discovery :school :expert]
-   :default-level :school
+   :default-level :discovery
    :say-as {"π" "pi"}})

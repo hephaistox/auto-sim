@@ -802,6 +802,16 @@ requirements "Rendu web" scoped-to RenduWeb {
      doit rendre en données les anomalies du récit (scène sans identifiant ou en double, titre ou texte manquant dans
      une langue, tirages invalides ou non contigus, scène de tutoriel qui tire, niveau par défaut inconnu)."
     priority must
+
+  // Décision du 2026-12-19 (#79).
+  REQ-UI-018 "Niveau de lecture demandé au démarrage" : event-driven
+    depends-on REQ-UI-016
+    source "#79 ; src/cljs/auto_sim/demo/montecarlo_ui.cljs:level-question, restore! ; story.cljc:duration ; test: story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    :: "Le visiteur choisit son niveau, puis écoute"
+    "Quand un visiteur ouvre le démonstrateur et que ni l'adresse ni le navigateur ne donnent son niveau de lecture,
+     auto-sim doit le lui demander avant de commencer le récit, en disant la durée approchée du récit et en proposant le
+     niveau par défaut, gardé si le visiteur ferme la question, puis lancer la lecture."
+    priority should
 }
 
 // -----------------------------------------------------------------------------

@@ -63,6 +63,23 @@
     (or (get say lang)
         (reduce-kv str/replace (str/replace (text story i level lang) "**" "") (:say-as story)))))
 
+(def pause-seconds "The silence between the reading of a scene and the next one." 1.2)
+
+(def ^:private seconds-by-word
+  "Measured on the recorded voices: from 0.32 to 0.37, with the language and the level."
+  0.35)
+
+(defn duration
+  "How long `story` lasts read aloud at the `level` of reading in `lang`, in seconds. It is estimated from the number of
+  words: the recordings are not loaded yet when it is asked."
+  [story level lang]
+  (reduce (fn [seconds i]
+            (let [{:keys [look draws-after]} (scene story i)
+                  words (count (re-seq #"\S+" (spoken story i level lang)))]
+              (+ seconds (* seconds-by-word words) (or look 0) (or draws-after 0) pause-seconds)))
+          0
+          (range (scene-count story))))
+
 (defn voice-file
   "The audio file reading the scene `i` of `story` at the `level` of reading in `lang`, relative to the directory of
   the voice; named after the scene, so that a scene added does not change the files of the others."
