@@ -30,7 +30,7 @@ conventions:
     ComposantsHiccup: "auto-sim.ui.{speed, time-picker, links, event, control-bar, convergence-chart, story-views, palette} (cljc, hiccup ; conteneur ComposantsDInterface)"
     PilotageEtAnimation: "auto-sim.{pilot-player, animation, modal} (cljs, reagent et re-frame ; conteneur RenduWeb)"
     LecteurDeRecit: "auto-sim.{story, story-player} (cljc) et auto-sim.story-screen et auto-sim.story-screen.{reader, voice, dialog, browser} (cljs, reagent ; conteneur RenduWeb) ; voix enregistrée par bb voice (env/voice)"
-    Canevas: "auto-sim.{canvas, canvas2} (cljs, reagent ; conteneur RenduWeb)"
+    Canevas: "auto-sim.canvas (cljs, reagent ; conteneur RenduWeb)"
     Graphiques: "auto-sim.charts (cljs, Chart.js ; conteneur RenduWeb)"
     StatistiquesEnLigne: "auto-sim.indicators (sur auto-opti.tb-var, #14)"
     DelaisAleatoires: "auto-sim.random-delay (#69)"
@@ -107,7 +107,7 @@ libraries:
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, portfolio)
 cljs:
   autoWebCljc:    { lib: com.github.hephaistox/auto-web-cljc, version: "git, épinglé sur main", usage: "aucun require depuis 0a31163 ; dépendance gardée, elle resservira" }
-  autoWebCljs:    { lib: com.github.hephaistox/auto-web-cljs, version: "git, épinglé sur main", usage: "auto-web.local-storage (canvas2) ; apporte re-frame 1.4.7 et reagent" }
+  autoWebCljs:    { lib: com.github.hephaistox/auto-web-cljs, version: "git, épinglé sur main", usage: "aucun require depuis le retrait de canvas2 (#18) ; dépendance gardée, elle apporte re-frame 1.4.7 et reagent" }
   graphiques:     { lib: "Chart.js (global js/Chart)", version: "non déclarée : chargée depuis un CDN dans env/portfolio/resources/index.html", usage: "auto-sim.charts" }
   react:          { lib: "react, react-dom", version: "19.3.1 (package.json)" }
   shadowCljs:     { lib: thheller/shadow-cljs, version: "3.6.0 (alias :cljs-deps et npm, contrôlé par bb deps-check)" }

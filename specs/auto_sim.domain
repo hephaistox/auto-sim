@@ -1034,7 +1034,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/canvas.cljs, canvas2.cljs
+      // source: src/auto_sim/canvas.cljs
       value ElementDeRendu :: "Ce qu'un canevas dessine : une image placée dans un repère, sélectionnable et déplaçable [render-item]" {
         fields {
           renderId : string required :: "[render-id]"
@@ -1118,8 +1118,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // NOTE: canevas (canvas.cljs et canvas2.cljs, deux versions), sauvegarde en local storage (canvas2), graphiques
-      // Chart.js (charts.cljs), fenêtre modale (modal.cljs) et curseur de vitesse (ui/speed.cljc) : présentation pure (infrastructure).
+      // NOTE: canevas (canvas.cljs), graphiques Chart.js (charts.cljs), courbe de convergence (ui/convergence_chart.cljc),
+      // panneau (modal.cljs) et curseur de vitesse (ui/speed.cljc) : présentation pure (infrastructure).
     }
 
     // #########################################################################

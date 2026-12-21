@@ -884,7 +884,7 @@ product "auto-sim" {
         acceptance-criteria {
           AC-041-01 "Barre de pilotage par itération, saisie directe d'itération, réglage de vitesse, sélecteur de date borné (livrés)"
           AC-041-02 "Réalisé (#54, #70) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (#54)"
-          AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul des deux canevas existants est gardé (#18)"
+          AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul canevas (canvas2 est retiré, #18)"
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
       }
@@ -924,7 +924,7 @@ product "auto-sim" {
       US-047 "Partiel (#70 : une seule barre de pilotage) — En tant qu'assembleur, je veux un seul jeu de composants de pilotage,
               afin de ne pas choisir entre deux barres et deux canevas." {
         acceptance-criteria {
-          AC-047-01 "Partiel (barre re-frame retirée ; canevas, modale, animation et graphiques re-frame restent, #18) — Les anciens composants re-frame (barre de pilotage, canevas, modale, animation, graphiques) et leurs devcards sont remplacés par le lecteur ou retirés"
+          AC-047-01 "Partiel (barre re-frame et canvas2 retirés ; canevas, modale, animation et graphiques re-frame restent, #18) — Les anciens composants re-frame (barre de pilotage, canevas, modale, animation, graphiques) et leurs devcards sont remplacés par le lecteur ou retirés"
           AC-047-02 "Les spécifications sont à jour : FEAT-010, US-041, FEAT-014 et l'architecture"
         }
       }

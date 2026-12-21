@@ -736,37 +736,36 @@ requirements "Rendu web" scoped-to RenduWeb {
      vitesse, à intervalle régulier, et arrêter toute animation précédente du même identifiant ou arrêtée."
     priority should
 
-  // ÉCART : src/auto_sim/canvas2.cljs:render-elt-trajectory inverse le rapport ((t-dst - t-src)/(t - t-src)),
-  // associe sur le nombre t-src et n'ajoute pas la position de départ ; animation.cljs:trajectory est correcte mais
-  // divise par zéro si les deux dates sont égales (déduit). Issue : #18.
+  // ÉCART : animation.cljs:trajectory divise par zéro si les deux dates sont égales (déduit). Issue : #18.
   REQ-UI-006 "Trajectoire interpolée" : ubiquitous
-    source "src/auto_sim/animation.cljs:trajectory ; src/auto_sim/canvas2.cljs:render-elt-trajectory ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
+    source "src/auto_sim/animation.cljs:trajectory ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs (scène en commentaire) ; #18"
     "auto-sim doit placer un élément animé, entre une position de départ et une position d'arrivée datées, par
      interpolation linéaire selon la date, à sa position de départ avant et à sa position d'arrivée après."
     priority should
 
   REQ-UI-007 "Disposition des éléments à l'échelle du canevas" : event-driven
-    source "AC-017-01 ; src/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; src/auto_sim/canvas2.cljs:set-render-items, size-target-basis ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
+    source "AC-017-01 ; src/auto_sim/canvas.cljs:set-render-items, canvas-resized, auto-fit ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Quand des éléments à afficher sont fournis ou que le canevas change de taille, auto-sim doit les placer dans le
      canevas par une transformation affine de leur repère vers celui du canevas, l'ajustement automatique recentrant
      l'ensemble."
     priority should
 
   REQ-UI-008 "Sélection d'éléments" : event-driven
-    source "src/auto_sim/canvas.cljs:select-render-element, clear-selection ; src/auto_sim/canvas2.cljs:select-render-element ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
+    source "src/auto_sim/canvas.cljs:select-render-element, clear-selection ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Quand l'utilisateur clique un élément, auto-sim doit le sélectionner seul, ou l'ajouter à la sélection en mode
      multi-sélection, et vider la sélection sur un clic hors élément."
     priority could
 
   REQ-UI-009 "Déplacement d'éléments et du repère" : state-driven
-    source "src/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; src/auto_sim/canvas2.cljs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
+    source "src/auto_sim/canvas.cljs:drag-render-element-move, drag-basis-move, toggle-drag-mode ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18"
     "Tant que le mode déplacement est actif, auto-sim doit déplacer à la souris l'élément saisi, ou tout le repère quand
      on saisit le fond, et cesser au relâchement ou à la sortie du canevas."
     priority could
 
   REQ-UI-010 "Disposition sauvegardée localement" : event-driven
-    source "src/auto_sim/canvas2.cljs:save-to-ls, load-from-ls, set-canvas ; aucune scène de portfolio ; #18"
-    "Quand l'utilisateur sauvegarde ou recharge la disposition du canevas, auto-sim doit l'écrire dans le stockage local
+    source "#18 ; PRD, question « Canevas à garder et interface dans le jar »"
+    :: "Seul canvas2 le faisait, retiré avec lui ; à refaire sur canvas si un besoin se présente"
+    "À construire — Quand l'utilisateur sauvegarde ou recharge la disposition du canevas, auto-sim doit l'écrire dans le stockage local
      du navigateur ou l'en relire."
     priority could
 

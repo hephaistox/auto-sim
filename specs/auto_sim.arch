@@ -82,7 +82,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
   // source: deps.edn (alias :cljs-deps : com.github.hephaistox/auto-web-cljc et auto-web-cljs, épinglé sur main)
   externalSystem AutoWeb :: "auto-web : socle web (construction de page, stockage local) ; apporte re-frame 1.4.7 et reagent" {
     provides ConstructionDePage
-    provides StockageLocal
   }
 
   // source: env/portfolio/resources/index.html (script https://cdn.jsdelivr.net/npm/chart.js), src/auto_sim/charts.cljs (js/Chart.)
@@ -419,17 +418,14 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe simulationControlPanel(1: required MapLibre opts, 2: required long iteration, 3: required FonctionClojure onIteration) returns Hiccup :: "[modal/simulation-control-panel]"
     }
 
-    // source: src/auto_sim/canvas.cljs, canvas2.cljs (événements sous leur propre namespace)
-    interface CanevasDeRendu :: "Canevas d'éléments de rendu : placer, sélectionner, déplacer, ajuster le repère, sauvegarder la disposition" satisfies [REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-010] {
-      oneway setRenderItems(1: required MotCle canvasId, 2: required list<ElementDeRendu> renderItems) returns void :: "[::canvas/set-render-items, ::canvas2/set-render-items]"
+    // source: src/auto_sim/canvas.cljs (événements sous leur propre namespace)
+    interface CanevasDeRendu :: "Canevas d'éléments de rendu : placer, sélectionner, déplacer, ajuster le repère" satisfies [REQ-UI-007, REQ-UI-008, REQ-UI-009] {
+      oneway setRenderItems(1: required MotCle canvasId, 2: required list<ElementDeRendu> renderItems) returns void :: "[::canvas/set-render-items]"
       oneway autoFit(1: required MotCle canvasId) returns void :: "[::auto-fit]"
       oneway toggleDragMode(1: required MotCle canvasId) returns void :: "[::toggle-drag-mode]"
       oneway clearSelection(1: required MotCle canvasId) returns void :: "[::clear-selection]"
-      oneway loadFromLs() returns void :: "canvas2 seulement [::canvas2/load-from-ls]"
-      oneway saveToLs() returns void :: "canvas2 seulement [::canvas2/save-to-ls]"
       streaming renderItems(1: required MotCle canvasId) returns list<ElementDeRendu> :: "Abonnement [::render-item-ids, ::render-items]"
-      safe layout(1: required MotCle canvasId, 2: optional MapLibre opts) returns Hiccup :: "[canvas/layout, canvas2/layout]"
-      safe renderEltTrajectory(1: required ElementDeRendu renderItem, 2: required double t) returns ElementDeRendu :: "Interpolation fausse (#18) [canvas2/render-elt-trajectory]"
+      safe layout(1: required MotCle canvasId, 2: optional MapLibre opts) returns Hiccup :: "[canvas/layout]"
     }
 
     // source: src/auto_sim/charts.cljs
@@ -456,13 +452,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: avant 0a31163, ui/speed.cljc et control_bar.cljs (auto-web.page.builder/merge-opts) ; plus requis aujourd'hui
     interface ConstructionDePage :: "auto-web.page.builder : fusion des options de composants" {
       safe mergeOpts(1: required MapLibre defaults, 2: required MapLibre opts) returns MapLibre :: "[auto-web.page.builder/merge-opts]"
-    }
-
-    // source: src/auto_sim/canvas2.cljs (require auto-web.local-storage :as-alias ls :refer [get-ls set-ls!])
-    // NOTE: seul canvas2 utilise ce stockage ; canvas2 est supprimé (#18), cette interface disparaîtra avec lui.
-    interface StockageLocal :: "auto-web.local-storage : lire et écrire une valeur dans le stockage local du navigateur" {
-      safe getLs(1: required MotCle key) returns MapLibre :: "[auto-web.local-storage/get-ls]"
-      oneway setLs(1: required MotCle key, 2: required MapLibre value) returns void :: "[auto-web.local-storage/set-ls!]"
     }
 
     // source: src/auto_sim/charts.cljs (js/Chart. canvas (clj->js data))
@@ -579,14 +568,13 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     container RenduWeb :: "Rendu web : composants reagent et événements re-frame pour montrer une simulation ; n'appelle du noyau que son pilote" technology "ClojureScript (.cljs), re-frame 1.4.7 + reagent, React 19, shadow-cljs 3.2.1" satisfies [REQ-NFR-003] {
 
       // source: src/auto_sim/pilot_player.cljs, modal.cljs, animation.cljs
-      component PilotageEtAnimation :: "Barre de pilotage d'une simulation pas à pas (minuterie et vitesse), panneau repliable, boucle d'animation (::sim/animation, temps sous ::sim/time-picker)" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes module RenduWeb {
+      component PilotageEtAnimation :: "Barre de pilotage d'une simulation pas à pas (minuterie et vitesse), panneau repliable, boucle d'animation (::sim/animation, temps sous ::sim/time-picker)" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-006, REQ-UI-012] realizes module RenduWeb {
         provides MontrerLaSimulation
       }
 
-      // source: src/auto_sim/canvas.cljs, canvas2.cljs (deux canevas, #18)
-      component Canevas :: "Canevas d'éléments de rendu : disposition, sélection, glisser, repère, sauvegarde locale (canvas2, requis nulle part)" satisfies [REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-010] realizes module RenduWeb {
+      // source: src/auto_sim/canvas.cljs (canvas2 retiré, #18)
+      component Canevas :: "Canevas d'éléments de rendu : disposition, sélection, glisser, repère" satisfies [REQ-UI-007, REQ-UI-008, REQ-UI-009] realizes module RenduWeb {
         provides CanevasDeRendu
-        requires StockageLocal
       }
 
       // source: src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, dialog, browser}.cljs, src/auto_sim/{story, story_player}.cljc
@@ -696,8 +684,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // Composants d'interface et rendu web.
     // source: src/auto_sim/ui/time_picker.cljc (require auto-opti.maths)
     connect ComposantsHiccup.FonctionsMathematiques -> AutoOpti.FonctionsMathematiques over "Appel de fonction" sync
-    // source: src/auto_sim/canvas2.cljs (reg-cofx :local-storage, reg-fx :set-ls!)
-    connect Canevas.StockageLocal -> AutoWeb.StockageLocal over "Événements re-frame" async :: "effet et co-effet re-frame"
     // source: src/auto_sim/charts.cljs (js/Chart.)
     connect Graphiques.GraphiquesChartJs -> ChartJs.GraphiquesChartJs over "Global JavaScript (js/Chart)" sync
     // source: #47, AC-016-14
