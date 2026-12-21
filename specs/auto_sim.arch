@@ -210,13 +210,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: src/cljc/auto_sim/engine/middleware.cljc
-    // ÉCART (#14) : le handler enrobé a la signature (current-event state future-events), pas celle de
-    // ExecutionDUnEvenement (event-return event bucket) ; aucun appel hors tests. À corriger.
     interface EnroberLesExecutions :: "auto-sim.engine.middleware : composer des middlewares autour d'un handler" satisfies [REQ-SIM-008] realizes interface EnroberLesExecutions {
       safe wrapTapRequest(1: required FonctionClojure handler) returns FonctionClojure :: "[wrap-tap-request]"
       safe wrapTapResponse(1: required FonctionClojure handler) returns FonctionClojure :: "[wrap-tap-response]"
-      safe wrapRendering(1: required FonctionClojure renderingFn, 2: required FonctionClojure handler) returns FonctionClojure :: "Lit :state non qualifié (#14) [wrap-rendering]"
+      safe wrapRendering(1: required FonctionClojure renderingFn, 2: required FonctionClojure handler) returns FonctionClojure :: "Rend ::sim/state [wrap-rendering]"
       safe wrap(1: required list<Middleware> middlewares, 2: required FonctionClojure handler) returns FonctionClojure :: "[wrap]"
+      safe wrapEventRegistry(1: required ModeleDeSimulation model, 2: required list<Middleware> middlewares) returns ModeleDeSimulation :: "Enrobe toutes les exécutions du modèle (#14) [wrap-event-registry]"
     }
 
     // source: src/cljc/auto_sim/engine/entity.cljc
@@ -352,10 +351,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe seq(1: required MapLibre file) returns list<MapLibre> :: "Les clés et leurs priorités, dans l'ordre des priorités [seq]"
     }
 
-    // source: #14, auto_sim.sysreq REQ-STAT-001 — aucun appel
-    // source: auto-opti, src/cljc/auto_opti/tb_var.cljc (contrat lu le 2026-12-16) ; aucun appel dans auto-sim.
+    // source: auto-opti, src/cljc/auto_opti/tb_var.cljc (contrat lu le 2026-12-16) ; src/cljc/auto_sim/indicators.cljc
     // La tranche (bucket) d'une tb-var est un entier naturel, comme la date du moteur.
-    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur, cumulée, agrégée), base des statistiques en ligne" meta { aConstruire = true issue = "#14" } {
+    interface VariablesTemporelles :: "auto-opti.tb-var : variables mesurées par tranche (additive, dernière valeur, cumulée, agrégée), base des statistiques en ligne" {
       safe additive(1: required MapLibre options) returns MapLibre :: "Variable additive, stockée par deltas ou de façon contiguë [tb-var-additive-deltas, tb-var-additive-contiguous]"
       safe latest(1: required MapLibre options) returns MapLibre :: "Variable « dernière valeur » : une mesure vaut pour toutes les tranches suivantes [tb-var-latest-deltas, tb-var-latest-contiguous]"
       safe cumulative(1: required MapLibre options) returns MapLibre :: "Variable cumulée : une mesure s'ajoute à sa tranche et aux suivantes ; compte les vertes du démonstrateur π (auto-opti#100) [tb-var-cumulative-deltas, tb-var-cumulative-contiguous]"
@@ -382,9 +380,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       streaming replicate(1: required Replication replication) returns MapLibre :: "Séquence paresseuse de résultats par graine (#39)"
     }
 
-    // source: #14, auto_sim.domain (enum IndicateurDeSimulation) — aucun code
-    // À CONSTRUIRE (#14) : contrat à définir avec l'issue (branchement des événements sur les tb-var).
-    interface IndicateursEnLigne :: "Indicateurs au fil de la simulation (passages, file pondérée, occupation) — à construire" meta { aConstruire = true issue = "#14" } satisfies [REQ-STAT-001] {
+    // source: src/cljc/auto_sim/indicators.cljc (#14)
+    interface IndicateursEnLigne :: "auto-sim.indicators : définir des indicateurs (passages, saisies, file, occupation, séjours, attentes), les suivre au fil de la simulation ou les recalculer depuis la trace, les lire" satisfies [REQ-STAT-001] {
+      safe track(1: required ModeleDeSimulation model, 2: required MapLibre definitions) returns ModeleDeSimulation :: "Branche les indicateurs sur l'annuaire du modèle [track]"
+      safe recompute(1: required MapLibre definitions, 2: required list<ModeleDeSimulation> snapshots) returns MapLibre :: "Les mêmes indicateurs, depuis les instantanés [recompute]"
+      safe summary(1: required MapLibre indicators) returns MapLibre :: "Map plate de critères, à partir d'une fin de chauffe [summary]"
     }
 
     // =========================================================================
@@ -491,7 +491,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: src/cljc/auto_sim/engine/middleware.cljc
-      component Middlewares :: "Middlewares fournis (observation de requête/réponse, rendu) et leur composition ; branchés nulle part (#14)" satisfies [REQ-SIM-008] realizes module Middlewares {
+      component Middlewares :: "Middlewares fournis (observation de requête/réponse, rendu) et leur composition, autour d'une exécution ou de tout l'annuaire (#14)" satisfies [REQ-SIM-008] realizes module Middlewares {
         provides EnroberLesExecutions
       }
 
@@ -535,10 +535,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires EstimationDUneMoyenne
       }
 
-      // source: #14, auto_sim.sysreq REQ-STAT-001 — aucun code
-      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation = tb-var d'auto-opti préconfigurées ; seul le branchement des événements est à écrire — à construire (#14)" meta { aConstruire = true issue = "#14" } satisfies [REQ-STAT-001] realizes module StatistiquesEnLigne {
+      // source: src/cljc/auto_sim/indicators.cljc (#14)
+      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation = tb-var d'auto-opti préconfigurées, branchées sur les événements par un middleware" satisfies [REQ-STAT-001] realizes module StatistiquesEnLigne {
         provides IndicateursEnLigne
         requires VariablesTemporelles
+        requires EnroberLesExecutions
       }
     }
 
@@ -662,8 +663,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "par la façade auto-sim.alea (replication-seed, #40)"
     connect Replications.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "convergence, aggregate (auto-opti#98)"
     connect DemonstrateurMonteCarlo.EstimationDePi -> AutoOpti.EstimationDePi over "Appel de fonction" sync :: "dart, estimate (auto-opti#101)"
-    // source: #14 — à construire
-    connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync :: "à construire (#14)"
+    // source: src/cljc/auto_sim/indicators.cljc (#14)
+    connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync
+    connect StatistiquesEnLigne.EnroberLesExecutions -> Middlewares.EnroberLesExecutions over "Appel de fonction" sync
 
     // Composants d'interface et rendu web.
     // source: src/cljc/auto_sim/ui/time_picker.cljc (require auto-opti.maths)

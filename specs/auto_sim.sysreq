@@ -55,10 +55,10 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-027 "Constructeur mal configuré" : unwanted
     depends-on REQ-SIM-002
-    source "#61 ; engine/anomalies.cljc:none? ; event_ordering.cljc, stopping_criteria.cljc, rc.cljc, rc/resource/consumption.cljc, discrete_event.cljc, entity.cljc, production/routings.cljc, replications.cljc ; test: anomalies_test.cljc:constructors-test, routings_test.cljc, replications_test.cljc"
+    source "#61 ; engine/anomalies.cljc:none? ; event_ordering.cljc, stopping_criteria.cljc, rc.cljc, rc/resource/consumption.cljc, discrete_event.cljc, entity.cljc, production/routings.cljc, replications.cljc, indicators.cljc ; test: anomalies_test.cljc:constructors-test, routings_test.cljc, replications_test.cljc, indicators_test.cljc"
     :: "Option C d'auto-opti : une erreur de configuration se voit tout de suite, sans exception"
     "Si un constructeur (trieur, comparateur, critère d'arrêt, ressource, instantané initial, création périodique, gammes,
-     réplications) reçoit une configuration mal formée, alors auto-sim doit rendre nil et journaliser un avertissement qui
+     réplications, indicateurs) reçoit une configuration mal formée, alors auto-sim doit rendre nil et journaliser un avertissement qui
      porte ses anomalies, et un constructeur qui reçoit un modèle nil doit rendre nil ; une ressource ou un type
      d'événement inconnus découverts pendant l'exécution restent rendus en données, avec un avertissement journalisé."
     priority should
@@ -251,14 +251,11 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
      chaque itération."
     priority should
 
-  // ÉCART : les middlewares gardent l'ancienne signature (f current-event state future-events) alors que le moteur
-  // appelle (f event-return event bucket) ; wrap-rendering lit :state non qualifié ; le moteur n'applique lui-même
-  // aucun middleware (engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering). Issue : #14.
   REQ-SIM-008 "Middlewares autour de l'exécution" : optional
-    source "AC-004-01 ; engine/middleware.cljc:wrap, wrap-tap-request, wrap-tap-response, wrap-rendering ; test: middleware_test.cljc"
+    source "AC-004-01 ; engine/middleware.cljc:wrap, wrap-event-registry, wrap-tap-request, wrap-tap-response, wrap-rendering ; test: middleware_test.cljc ; #14"
     "Là où l'utilisateur enveloppe une fonction d'exécution d'événement de middlewares (tap de la requête, tap de la
      réponse, rendu de l'état), auto-sim doit les exécuter autour de l'exécution, dans l'ordre fourni, sans modifier le
-     moteur."
+     moteur, autour d'une seule fonction ou de toutes celles de l'annuaire du modèle."
     priority should
 }
 
@@ -656,12 +653,12 @@ requirements "Statistiques en ligne" scoped-to StatistiquesEnLigne {
   prd-source "auto_sim.prd"
 
   REQ-STAT-001 "Indicateurs en ligne sur tb-var d'auto-opti" : event-driven
-    source "AC-027-01, AC-027-02, AC-027-03 ; #14"
+    source "AC-027-01, AC-027-02, AC-027-03, AC-039-01, AC-039-02, AC-039-03, AC-039-04 ; #14 ; indicators.cljc ; test: indicators_test.cljc, indicators_prop_test.cljc"
     :: "Pas d'accumulateur maison : les dates de simulation sont des tranches entières de tb-var"
-    "À construire (#14) — Quand un mécanisme (par exemple une ressource) a besoin d'un indicateur au fil de la
-     simulation (nombre de passages, longueur de file pondérée par le temps, taux d'occupation), auto-sim doit le
-     calculer comme une tb-var d'auto-opti préconfigurée, en n'ajoutant que le branchement des événements sur la
-     tb-var."
+    "Quand un modèle suit des indicateurs (passages, saisies, longueur de file, items consommés et disponibles, taux
+     d'occupation, temps de séjour et d'attente), auto-sim doit les calculer au fil de la simulation comme des tb-var
+     d'auto-opti préconfigurées, en n'ajoutant que le branchement des événements sur elles, égaux à leur recalcul depuis
+     la trace, et en rendre les moyennes, le débit et les durées à partir d'une fin de chauffe choisie."
     priority must
 }
 

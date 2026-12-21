@@ -33,8 +33,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain RenduEtAnimation supporting :: "Montrer une simulation dans le navigateur : barre de contrôle d'itération, sélecteur de temps, vitesse, animation des trajectoires, canevas d'éléments de rendu, graphiques"
   // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/replications.cljc (#39, boucle locale en R1)
   subdomain Replications supporting :: "Définir les réplications d'une simulation (graines paresseuses, arrêt libre) pour l'étude statistique ; exécution locale en R1, confiée au moteur d'auto-opti ensuite"
-  // Classification confirmée le 2026-12-16 ; aucun code (à construire, tb-var d'auto-opti)
-  subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation (passages, longueur de file pondérée, occupation) sur les tb-var d'auto-opti — à construire"
+  // Classification confirmée le 2026-12-16 — evidence: src/cljc/auto_sim/indicators.cljc (#14)
+  subdomain StatistiquesEnLigne supporting :: "Accumuler des indicateurs au fil de la simulation (passages, longueur de file pondérée, occupation) sur les tb-var d'auto-opti"
   // Classification confirmée le 2026-12-16 ; préoccupation TRANSVERSE, sans module : déterminisme à graine fixée, causes d'arrêt documentées, erreurs par entité, démos-tests
   subdomain VerificationEtValidation supporting :: "Éprouver un modèle : sorties connues pour entrées connues, propriétés et bornes ; le client assemble la démarche à partir des briques existantes"
 
@@ -386,11 +386,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes FabriqueDeMiddlewares.observerLaReponse
         exposes FabriqueDeMiddlewares.rendre
         exposes FabriqueDeMiddlewares.enrober
+        exposes FabriqueDeMiddlewares.enroberLAnnuaire
       }
 
       // source: src/cljc/auto_sim/engine/middleware.cljc
-      // ÉCART (#14) : le handler enrobé a la signature (current-event state future-events), pas celle de
-      // l'annuaire (event-return event bucket) ; rien ne branche les middlewares sur le moteur. À corriger.
       value Middleware :: "Fonction handler → handler [middleware]" {
         fields {
         }
@@ -405,10 +404,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           observerLaReponse(handler: ExecutionDEvenement) : ExecutionDEvenement :: "tap> de la réponse après l'appel [wrap-tap-response]" {
             safe
           }
-          rendre(fonctionDeRendu: FonctionClojure, handler: ExecutionDEvenement) : ExecutionDEvenement :: "Appelle la fonction de rendu sur (:state réponse) — clé non qualifiée [wrap-rendering]" {
+          rendre(fonctionDeRendu: FonctionClojure, handler: ExecutionDEvenement) : ExecutionDEvenement :: "Appelle la fonction de rendu sur l'état de la réponse [wrap-rendering]" {
             safe
           }
           enrober(middlewares: list<Middleware>, handler: ExecutionDEvenement) : ExecutionDEvenement :: "Le dernier middleware de la liste est le plus extérieur [wrap]" {
+            safe
+          }
+          enroberLAnnuaire(modele: ModeleDeSimulation, middlewares: list<Middleware>) : ModeleDeSimulation :: "Enrobe toutes les exécutions du modèle (#14) [wrap-event-registry]" {
             safe
           }
         }
@@ -1033,16 +1035,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     }
 
     // #########################################################################
-    // Statistiques en ligne — à construire
+    // Statistiques en ligne [auto-sim.indicators]
     // #########################################################################
-    module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements — à construire" meta { aConstruire = true } {
-      depends on { MoteurAEvenementsDiscrets RessourcesEtConsommateurs }
+    module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements, égaux à leur recalcul depuis la trace [auto-sim.indicators]" {
+      depends on { MoteurAEvenementsDiscrets Middlewares RessourcesEtConsommateurs }
 
-      // source: REQ-STAT-001, #14 — aucun code
-      enum IndicateurDeSimulation :: "Indicateurs attendus, comme tb-var préconfigurées — à construire" {
-        nbPassages :: "Nombre de passages — additive"
-        longueurDeFilePonderee :: "Longueur de file pondérée par le temps"
-        tauxDOccupation :: "Taux d'occupation d'une ressource"
+      // source: src/cljc/auto_sim/indicators.cljc (#14)
+      enum IndicateurDeSimulation :: "Indicateurs fournis, comme tb-var préconfigurées ; un modèle définit aussi les siens (counter, level, stay)" {
+        nbPassages :: "Nombre de passages, et le débit [passages]"
+        nbSaisies :: "Saisies d'une ressource [seizures]"
+        longueurDeFile :: "Longueur de file, moyenne pondérée par le temps [queue-length]"
+        itemsConsommes :: "[consumed-items]"
+        itemsDisponibles :: "[available-items]"
+        tauxDOccupation :: "Taux d'occupation d'une ressource [occupation-rate]"
+        tempsDAttente :: "Durée passée en file [waits]"
+        tempsDeSejour :: "De la création à la destruction de chaque entité [sojourns]"
       }
     }
   }

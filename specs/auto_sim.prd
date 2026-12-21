@@ -115,7 +115,7 @@ product "auto-sim" {
       "Évaluer de nombreuses solutions sans conserver toute la trace de chaque simulation"
     }
     frustrations {
-      "Aucun indicateur n'existe au-dessus du suivi déjà enregistré par le moteur (#14)"
+      "Jusqu'à #14, aucun indicateur n'existait au-dessus du suivi enregistré par le moteur"
       "Des indicateurs recalculés différemment d'un modèle à l'autre, donc incomparables"
     }
     context "Consommateur prévu dans l'écosystème (auto-js, l'évaluation de critère d'Automaton) ; ne déclare pas encore
@@ -459,7 +459,7 @@ product "auto-sim" {
       US-004 "En tant que développeur, je veux envelopper l'exécution d'un événement, afin d'observer ou de rendre l'état
               sans toucher au moteur." {
         acceptance-criteria {
-          AC-004-01 "Des enveloppes fournies (observation de la requête, observation de la réponse, rendu de l'état) s'appliquent autour d'une exécution d'événement, dans l'ordre choisi ; ce sont de simples fonctions ; ÉCART : elles gardent l'ancienne forme d'appel et ne sont branchées nulle part (#14)"
+          AC-004-01 "Des enveloppes fournies (observation de la requête, observation de la réponse, rendu de l'état) s'appliquent autour d'une exécution d'événement, dans l'ordre choisi ; ce sont de simples fonctions ou à tout l'annuaire du modèle (#14)"
         }
       }
     }
@@ -765,7 +765,7 @@ product "auto-sim" {
       "Recoder un accumulateur statistique : les indicateurs sont des tb-var d'auto-opti (#14)"
     }
     stories {
-      US-027 "À construire (#14) — En tant que mécanisme (ressources, etc.), je veux des indicateurs calculés à la volée,
+      US-027 "Réalisé (#14) — En tant que mécanisme (ressources, etc.), je veux des indicateurs calculés à la volée,
               afin d'obtenir des statistiques sans conserver toute la trace." {
         acceptance-criteria {
           AC-027-01 "Les indicateurs en ligne sont des tb-var d'auto-opti préconfigurées : nombre de passages (additif), longueur de file pondérée par le temps et taux d'occupation (dernière valeur)"
@@ -773,7 +773,7 @@ product "auto-sim" {
           AC-027-03 "Ils sont consommés par d'autres mécanismes (les ressources par exemple), en complément du recalcul depuis la trace"
         }
       }
-      US-039 "À construire (#14) — En tant que développeur d'une évaluation, je veux des indicateurs agrégés tirés du suivi
+      US-039 "Réalisé (#14) — En tant que développeur d'une évaluation, je veux des indicateurs agrégés tirés du suivi
               existant, afin de comparer des solutions sans les recalculer dans chaque modèle." {
         acceptance-criteria {
           AC-039-01 "Temps de séjour et d'attente par entité, débit, moyennes pondérées par le temps (occupation, longueur de file, niveau de stock)"

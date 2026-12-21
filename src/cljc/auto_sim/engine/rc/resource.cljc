@@ -25,12 +25,13 @@
   [{::sim-engine/keys [consumption]
     :as _resource}]
   (if (map? consumption)
-    (->> consumption
-         vals
-         (map (fn [{::sim-engine/keys [consumption-quantity]
-                    :or {consumption-quantity 1}}]
-                consumption-quantity))
-         (apply + 0))
+    (reduce-kv (fn [total
+                    _
+                    {::sim-engine/keys [consumption-quantity]
+                     :or {consumption-quantity 1}}]
+                 (+ total consumption-quantity))
+               0
+               consumption)
     0))
 
 (defn nb-available-resources
