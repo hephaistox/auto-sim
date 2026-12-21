@@ -1,7 +1,7 @@
 // auto-sim — Fiche produit (nouveau moteur)
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
-// Réécriture du 2026-12-16 pour le NOUVEAU MOTEUR, cible depuis la relecture #27 et aujourd'hui sur main (src/cljc/auto_sim/engine/**,
-// production/**, ui/**, src/cljs/auto_sim/**). L'ancien moteur (simulation_engine/**, couche control avec ses verbes de
+// Réécriture du 2026-12-16 pour le NOUVEAU MOTEUR, cible depuis la relecture #27 et aujourd'hui sur main (src/auto_sim/engine/**,
+// production/**, ui/**, src/auto_sim/**). L'ancien moteur (simulation_engine/**, couche control avec ses verbes de
 // lecture, computation direct/chunk, prédicats, annuaires + fabriques, validation Malli, transformation/delta) n'existe
 // plus : aucune fonctionnalité ne le décrit comme existant.
 // Règles de lecture :
@@ -413,7 +413,7 @@ product "auto-sim" {
   // Fonctionnalités
   // ---------------------------------------------------------------------------
 
-  // source: src/cljc/auto_sim/engine/discrete_event.cljc, event_ordering.cljc, stopping_criteria.cljc, middleware.cljc
+  // source: src/auto_sim/engine/discrete_event.cljc, event_ordering.cljc, stopping_criteria.cljc, middleware.cljc
   feature FEAT-001 "Moteur de simulation à événements discrets" {
     summary "Fait dérouler dans le temps un modèle fourni par le client : ordonne ses événements, les exécute un à un,
              tient un instantané cohérent et s'arrête sur des critères choisis, en signalant chaque cas limite."
@@ -465,7 +465,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljc/auto_sim/engine/entity.cljc
+  // source: src/auto_sim/engine/entity.cljc
   feature FEAT-002 "Entités à cycle de vie" {
     summary "Fait vivre dans l'état de la simulation des entités nommées, créées, transformées puis détruites, et y
              rattache les événements qui les concernent."
@@ -518,7 +518,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljc/auto_sim/engine/rc.cljc, engine/rc/**
+  // source: src/auto_sim/engine/rc.cljc, engine/rc/**
   feature FEAT-003 "Ressources et consommateurs" {
     summary "Modélise des ressources de capacité limitée que des consommateurs saisissent et libèrent, avec file
              d'attente, politique de déblocage, changement de capacité et politique de préemption."
@@ -710,7 +710,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljc/auto_sim/engine/entity.cljc (événement puits, création périodique) ; #23, #69
+  // source: src/auto_sim/engine/entity.cljc (événement puits, création périodique) ; #23, #69
   feature FEAT-007 "Bibliothèque d'événements" {
     summary "Fournit les quelques événements prêts à l'emploi qui portent un vrai mécanisme : puits, source périodique,
              délai aléatoire."
@@ -785,7 +785,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljc/auto_sim/production/routings.cljc, src/cljc/auto_sim/production/** ; #16, #37
+  // source: src/auto_sim/production/routings.cljc, src/auto_sim/production/** ; #16, #37
   feature FEAT-008 "Gammes" {
     summary "Décrit des suites ordonnées d'opérations sur des machines, avec des durées constantes ou aléatoires, et les
              exécute en encapsulant l'aléa, hors du noyau."
@@ -856,7 +856,7 @@ product "auto-sim" {
     }
   }
 
-  // source: src/cljs/auto_sim/**, src/cljc/auto_sim/ui/** ; #17, #18
+  // source: src/auto_sim/**, src/auto_sim/ui/** ; #17, #18
   feature FEAT-010 "Rendu web générique" {
     summary "Couche ClojureScript posée à côté du noyau : barre de pilotage, réglage de vitesse, sélecteur de date,
              canevas animé, graphiques, et vues génériques d'indicateurs et inter-réplications."
