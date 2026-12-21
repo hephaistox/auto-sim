@@ -3,9 +3,9 @@
   computed afterwards from its trajectory, date by date."
   (:require
    [auto-sim                         :as-alias sim]
-   [auto-sim.engine.discrete-event   :as sim-engine]
    [auto-sim.engine.model-generators :as sim-gen]
    [auto-sim.engine.rc.resource      :as sim-rc-resource]
+   [auto-sim.engine.scheduler        :as sim-engine]
    [auto-sim.indicators              :as sut]
    [clojure.test.check.clojure-test  :refer [defspec]]
    [clojure.test.check.generators    :as gen]

@@ -9,7 +9,7 @@ Fait
 * auto-sim.engine.rc.preemption-policy
 * auto-sim.engine.rc.resource
 * auto-sim.engine.rc
-* auto-sim.engine.discrete-event
+* auto-sim.engine.scheduler
 
 A faire
 - demo-entity

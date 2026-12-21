@@ -8,7 +8,7 @@
 // et rendent des maps à clés qualifiées :auto-sim/* (::sim/...). Pas de commande, de dépôt ni d'événement Specy :
 // les « événements » de simulation sont des DONNÉES (value Evenement), pas des événements de domaine Specy.
 // Langage ubiquitaire : celui de l'ancien spécif quand il colle au code ; le nom du code est rappelé dans chaque
-// description, entre crochets : [auto-sim.engine.discrete-event/continue]. Identifiants Specy en ASCII, textes en
+// description, entre crochets : [auto-sim.engine.scheduler/continue]. Identifiants Specy en ASCII, textes en
 // français. On dit « map » (jamais « carte ») et « réplication » (jamais « répétition »).
 // Plus d'annuaire (registre mot-clé → fabrique) : critères d'arrêt, ordres, politiques de préemption et de
 // déblocage, middlewares sont des FONCTIONS passées par le client. Seul event-registry (type → fonction) est un annuaire.
@@ -24,7 +24,7 @@
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
-  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/engine/{discrete_event,event_ordering,stopping_criteria,middleware}.cljc
+  // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/engine/{scheduler,event_ordering,stopping_criteria,middleware}.cljc
   subdomain SimulationAEvenementsDiscrets core :: "Faire dérouler un système dans le temps par des événements instantanés, datés par tranche entière : ordonner, exécuter, documenter les cas limites, s'arrêter sur des critères"
   // Classification confirmée le 2026-12-16 — evidence: src/auto_sim/engine/rc/**
   subdomain RessourcesEtConsommateurs core :: "Modéliser l'interaction entre des consommateurs et des ressources de capacité limitée : saisie, libération, file d'attente, politiques de déblocage et de préemption"
@@ -46,15 +46,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     models SimulationAEvenementsDiscrets, RessourcesEtConsommateurs, EntitesDuModele, Gammes, RenduEtAnimation, Replications, StatistiquesEnLigne, VerificationEtValidation
 
     // #########################################################################
-    // Moteur à événements discrets [auto-sim.engine.discrete-event]
+    // Moteur à événements discrets [auto-sim.engine.scheduler]
     // #########################################################################
-    module MoteurAEvenementsDiscrets :: "Ordonnanceur : exécute les événements futurs d'un modèle, dans l'ordre du trieur, jusqu'à une cause d'arrêt [auto-sim.engine.discrete-event]" {
+    module MoteurAEvenementsDiscrets :: "Ordonnanceur : exécute les événements futurs d'un modèle, dans l'ordre du trieur, jusqu'à une cause d'arrêt [auto-sim.engine.scheduler]" {
       satisfies [REQ-SIM-001, REQ-SIM-002, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-SIM-026, REQ-SIM-027, REQ-RND-004]
       exposes { FaireTournerLaSimulation }
-      // Le trieur arrive par ::sim/sorter, fourni par le client : pas de require d'event-ordering (discrete_event.cljc:ns).
+      // Le trieur arrive par ::sim/sorter, fourni par le client : pas de require d'event-ordering (scheduler.cljc:ns).
       depends on { CriteresDArret }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (fonctions publiques)
+      // source: src/auto_sim/engine/scheduler.cljc (fonctions publiques)
       api interface FaireTournerLaSimulation :: "Ce que le client appelle pour préparer un modèle et le faire tourner" {
         exposes Ordonnanceur.instantaneInitial
         exposes Ordonnanceur.continuer
@@ -65,7 +65,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes Ordonnanceur.effacerCausesDArret
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot, continue*)
+      // source: src/auto_sim/engine/scheduler.cljc (docstring du ns, run-snapshot, continue*)
       enum CauseDArretDuMoteur :: "Cas limites documentés par l'ordonnanceur comme causes d'arrêt, jamais comme exceptions [::sim/id d'une cause]" {
         noFutureEvents :: "Plus d'événement futur à exécuter ; le snapshot n'est pas modifié [::sim/no-future-events]"
         causalityBroken :: "L'événement suivant est daté avant la tranche courante ; il passe dans les événements passés sans être exécuté [::sim/causality-broken]"
@@ -75,7 +75,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         missingSorter :: "Le modèle n'a pas de trieur (fonction) ; rien n'est exécuté [::sim/missing-sorter]"
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc, entity.cljc (::sim/type, ::sim/bucket, ::sim/entity-id)
+      // source: src/auto_sim/engine/scheduler.cljc, entity.cljc (::sim/type, ::sim/bucket, ::sim/entity-id)
       value Evenement :: "Un fait instantané à une tranche de temps, dont l'exécution dépend de son type. C'est une DONNÉE : map ouverte, le modèle y ajoute ses propres clés (opération courante, gamme…) [event]" {
         fields {
           type : string required :: "Type de l'événement, clé de l'annuaire des exécutions [::sim/type]"
@@ -84,7 +84,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (docstring du ns « Events are functions »)
+      // source: src/auto_sim/engine/scheduler.cljc (docstring du ns « Events are functions »)
       value RetourDEvenement :: "Ce que rend l'exécution d'un événement, et ce qu'elle reçoit en entrée : l'état et les événements futurs (sans l'événement courant). On planifie, annule ou reporte un événement par auto-sim.engine.event-queue [event-return]" {
         fields {
           etat : EtatDeSimulation required :: "L'état mis à jour [::sim/state]"
@@ -95,7 +95,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (initial-snapshot), entity.cljc, rc.cljc
+      // source: src/auto_sim/engine/scheduler.cljc (initial-snapshot), entity.cljc, rc.cljc
       value EtatDeSimulation :: "L'état de la simulation : map libre du modèle, où le moteur range les entités et les ressources sous des clés réservées [::sim/state]" {
         fields {
           entites : map<uuid, Entite> optional :: "Les entités par identifiant [::sim/entity]"
@@ -104,7 +104,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (on-previous-model, initial-snapshot, continue)
+      // source: src/auto_sim/engine/scheduler.cljc (on-previous-model, initial-snapshot, continue)
       // Le code ne distingue pas modèle et snapshot : la même map porte la définition (trieur, annuaire,
       // définition d'arrêt, données du modèle) et l'avancement (tranche, itération, état, événements).
       value ModeleDeSimulation :: "Le modèle ET son snapshot courant : une seule map, immuable, rendue à jour par chaque exécution [model / snapshot]" {
@@ -122,7 +122,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (maps #::sim{:id :doc …})
+      // source: src/auto_sim/engine/scheduler.cljc (maps #::sim{:id :doc …})
       value CauseDArret :: "Pourquoi la simulation s'est arrêtée : un identifiant et une documentation format + arguments [stopping-criteria]" {
         fields {
           id : string required :: "Une CauseDArretDuMoteur, un CritereDArretFourni ou un id du client [::sim/id]"
@@ -161,7 +161,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         bucketsCantBeCalculated :: "Durée opératoire non numérique ou non positive [:buckets-cant-be-calculated]"
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc (docstring du ns, run-snapshot)
+      // source: src/auto_sim/engine/scheduler.cljc (docstring du ns, run-snapshot)
       value ExecutionDEvenement :: "Contrat d'exécution d'un type d'événement, fourni par le client dans l'annuaire : (f retour-d-evenement evenement tranche) → RetourDEvenement [event execution]" {
         fields {
         }
@@ -182,8 +182,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/engine/discrete_event.cljc
-      domain service Ordonnanceur :: "Fait avancer un ModeleDeSimulation événement par événement [auto-sim.engine.discrete-event]" {
+      // source: src/auto_sim/engine/scheduler.cljc
+      domain service Ordonnanceur :: "Fait avancer un ModeleDeSimulation événement par événement [auto-sim.engine.scheduler]" {
         operations {
           instantaneInitial(modele: ModeleDeSimulation, tranche: long, etat: EtatDeSimulation, evenementsFuturs: list<Evenement>) : ModeleDeSimulation :: "Pose le point de départ : tranche donnée, itération 1, état (vide → {}), événements futurs en vecteur, aucun événement passé [initial-snapshot]" {
             safe
@@ -191,7 +191,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           continuer(modele: ModeleDeSimulation) : ModeleDeSimulation :: "Exécute jusqu'à une cause d'arrêt et rend le dernier snapshot avec ses causes d'arrêt [continue]" {
             safe
-            // source: discrete_event.cljc continue* — itération 0 par défaut ; sans trieur (fonction) : cause missing-sorter, rien n'est exécuté.
+            // source: scheduler.cljc continue* — itération 0 par défaut ; sans trieur (fonction) : cause missing-sorter, rien n'est exécuté.
             // Les causes d'arrêt s'ACCUMULENT et la définition d'arrêt reste dans le modèle : continuer un modèle
             // arrêté s'arrête de nouveau aussitôt, d'où effacerDefinitionDArret / effacerCausesDArret.
           }
@@ -200,7 +200,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           executerJusquALaTranche(modele: ModeleDeSimulation, tranche: long) : ModeleDeSimulation :: "Ajoute le critère d'arrêt à la tranche puis continue [run-to]" {
             safe
-            // source: test/unit/auto_sim/engine/discrete_event_test.cljc run-to-test — le critère est évalué sur
+            // source: test/unit/auto_sim/engine/scheduler_test.cljc run-to-test — le critère est évalué sur
             // la tranche du DERNIER événement exécuté : l'arrêt a lieu APRÈS le premier événement dont la tranche
             // atteint ou dépasse la tranche demandée (run-to 25 s'arrête à la tranche 30).
           }
@@ -215,7 +215,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           derouler(modele: ModeleDeSimulation, trieur: Trieur, definitionDArret: list<DefinitionDArret>, annuaire: map<string, ExecutionDEvenement>) : ModeleDeSimulation :: "La boucle de l'ordonnanceur [run-snapshot]" {
             safe
-            // source: discrete_event.cljc run-snapshot, event_queue.cljc — les événements futurs sont tenus triés (#8) ; à chaque tour, dans l'ordre :
+            // source: scheduler.cljc run-snapshot, event_queue.cljc — les événements futurs sont tenus triés (#8) ; à chaque tour, dans l'ordre :
             //  1. plus d'événement futur → cause noFutureEvents, snapshot inchangé ;
             //  2. la définition d'arrêt, évaluée sur le snapshot courant, rend des causes → arrêt avant l'événement ;
             //  3. pas d'exécution (fonction) pour le type → cause executionNotFound, l'événement passe en passé ;

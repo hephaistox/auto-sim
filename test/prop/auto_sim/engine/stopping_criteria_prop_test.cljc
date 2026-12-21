@@ -4,9 +4,9 @@
   `test/prop` is in no alias nor shadow-cljs build: run it with `bb prop-test`, as the CI does in its own job."
   (:require
    [auto-sim                          :as-alias sim]
-   [auto-sim.engine.discrete-event    :as sim-engine]
    [auto-sim.engine.event-ordering    :as sim-ordering]
    [auto-sim.engine.event-queue       :as sim-queue]
+   [auto-sim.engine.scheduler         :as sim-engine]
    [auto-sim.engine.stopping-criteria :as sut]
    [clojure.test.check.clojure-test   :refer [defspec]]
    [clojure.test.check.generators     :as gen]

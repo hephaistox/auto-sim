@@ -1,6 +1,6 @@
 // auto-sim — Exigences système (nouveau moteur)
 // Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
-// Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/auto_sim/engine/** (discrete-event, entity,
+// Réécriture pour le nouveau moteur (branche nouveau-moteur) : src/auto_sim/engine/** (scheduler, entity,
 // event-ordering, middleware, stopping-criteria, rc/**), src/auto_sim/production/** (route, machine),
 // src/auto_sim/production/routings.cljc (gammes), src/auto_sim/ui/** et src/auto_sim/** (rendu web), tests
 // test/unit/** et démos test/demo/**. L'ancien moteur (simulation_engine/**, annuaires, transformation/delta editscript,
@@ -34,7 +34,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
   prd-source "auto_sim.prd"
 
   REQ-SIM-001 "Modèle décrit par une map" : ubiquitous
-    source "AC-001-01 ; engine/discrete_event.cljc:continue, initial-snapshot ; test: discrete_event_test.cljc:continue-test, initial-snapshot-test"
+    source "AC-001-01 ; engine/scheduler.cljc:continue, initial-snapshot ; test: scheduler_test.cljc:continue-test, initial-snapshot-test"
     :: "Changer de modèle se fait par les données : un modèle est une valeur, pas un objet construit par le moteur"
     "auto-sim doit exécuter un modèle décrit par une seule map qui porte le trieur d'événements, le registre
      d'événements (map type d'événement -> fonction d'exécution), les définitions d'arrêt et l'instantané courant
@@ -55,7 +55,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-027 "Constructeur mal configuré" : unwanted
     depends-on REQ-SIM-002
-    source "#61 ; engine/anomalies.cljc:none? ; event_ordering.cljc, stopping_criteria.cljc, rc.cljc, rc/resource/consumption.cljc, discrete_event.cljc, entity.cljc, production/routings.cljc, replications.cljc, indicators.cljc ; test: anomalies_test.cljc:constructors-test, routings_test.cljc, replications_test.cljc, indicators_test.cljc"
+    source "#61 ; engine/anomalies.cljc:none? ; event_ordering.cljc, stopping_criteria.cljc, rc.cljc, rc/resource/consumption.cljc, scheduler.cljc, entity.cljc, production/routings.cljc, replications.cljc, indicators.cljc ; test: anomalies_test.cljc:constructors-test, routings_test.cljc, replications_test.cljc, indicators_test.cljc"
     :: "Option C d'auto-opti : une erreur de configuration se voit tout de suite, sans exception"
     "Si un constructeur (trieur, comparateur, critère d'arrêt, ressource, instantané initial, création périodique, gammes,
      réplications, indicateurs) reçoit une configuration mal formée, alors auto-sim doit rendre nil et journaliser un avertissement qui
@@ -65,7 +65,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-009 "Instantané initial" : event-driven
     depends-on REQ-SIM-001
-    source "AC-002-01 ; engine/discrete_event.cljc:initial-snapshot ; test: discrete_event_test.cljc:initial-snapshot-test"
+    source "AC-002-01 ; engine/scheduler.cljc:initial-snapshot ; test: scheduler_test.cljc:initial-snapshot-test"
     :: "Toute exécution part d'un instantané complet et cohérent"
     "Quand un utilisateur initialise un modèle avec une date, un état et des événements futurs, auto-sim doit poser
      l'instantané initial à cette date, à l'itération 1, avec l'état fourni (une map vide s'il est vide), les
@@ -74,7 +74,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-010 "Démarrage avec valeurs par défaut" : event-driven
     depends-on REQ-SIM-001
-    source "engine/discrete_event.cljc:run ; test: demo_entity_test.cljc:assembly-test"
+    source "engine/scheduler.cljc:run ; test: demo_entity_test.cljc:assembly-test"
     "Quand un utilisateur lance un modèle (run) dont l'instantané est incomplet, auto-sim doit compléter la date (0),
      l'itération (1), l'état (map vide) et les listes d'événements passés et futurs (vides), puis poursuivre
      l'exécution."
@@ -82,7 +82,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-003 "Exécution des événements dans l'ordre du trieur" : event-driven
     depends-on REQ-SIM-001, REQ-SIM-005
-    source "AC-002-01 ; engine/discrete_event.cljc:continue, run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-01 ; engine/scheduler.cljc:continue, run-snapshot ; test: scheduler_test.cljc:continue-test"
     :: "Un événement est indivisible et instantané, à une date"
     "Quand un utilisateur poursuit un modèle (continue), auto-sim doit exécuter le premier des événements futurs selon le
      trieur du modèle, avancer la date courante à la sienne, incrémenter l'itération, l'ajouter à la fin
@@ -92,7 +92,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-004 "Sorties explicites d'une exécution d'événement" : ubiquitous
     depends-on REQ-SIM-003
-    source "engine/discrete_event.cljc:run-snapshot (docstring du namespace) ; #27 ; test: discrete_event_test.cljc:continue-test"
+    source "engine/scheduler.cljc:run-snapshot (docstring du namespace) ; #27 ; test: scheduler_test.cljc:continue-test"
     :: "La mise à jour d'état est le cœur de la simulation : un résultat explicite, pas un effet de bord"
     "auto-sim doit appeler la fonction d'exécution d'un événement avec le retour d'événement (état courant et événements
      futurs privés de l'événement courant), l'événement et sa date, puis prendre l'état et la liste d'événements futurs
@@ -102,7 +102,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-011 "Arrêt demandé par un événement" : event-driven
     depends-on REQ-SIM-004
-    source "engine/discrete_event.cljc:run-snapshot (::stopping-criteria du retour) ; test: discrete_event_test.cljc:event-stopping-criteria-test"
+    source "engine/scheduler.cljc:run-snapshot (::stopping-criteria du retour) ; test: scheduler_test.cljc:event-stopping-criteria-test"
     "Quand une fonction d'exécution rend un critère d'arrêt, auto-sim doit appliquer l'état et les événements futurs
      rendus, compter l'événement comme exécuté, avancer la date courante à la sienne et arrêter l'exécution en rendant
      ce critère."
@@ -110,7 +110,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-012 "Erreur rendue par un événement" : unwanted
     depends-on REQ-SIM-004
-    source "engine/discrete_event.cljc:run-snapshot (::error-happens) ; #63 ; test: discrete_event_test.cljc:continue-test, errors-with-stopping-criteria-test, demo_entity_test.cljc:assembly-test"
+    source "engine/scheduler.cljc:run-snapshot (::error-happens) ; #63 ; test: scheduler_test.cljc:continue-test, errors-with-stopping-criteria-test, demo_entity_test.cljc:assembly-test"
     :: "La documentation de l'erreur est la responsabilité du concepteur de l'événement"
     "Si une fonction d'exécution rend des erreurs, alors auto-sim doit appliquer l'état et les événements futurs rendus,
      compter l'événement comme exécuté, avancer la date courante à la sienne, et arrêter l'exécution par un document
@@ -118,7 +118,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
     priority must
 
   REQ-SIM-006 "Cas limites signalés par des documents d'arrêt" : ubiquitous
-    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot, continue* ; #27 ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/scheduler.cljc:run-snapshot, continue* ; #27 ; test: scheduler_test.cljc:continue-test"
     :: "Un cas limite est une donnée rendue au client, pas une exception"
     "auto-sim doit signaler chaque cas limite d'exécution par un document d'arrêt (identifiant, texte de documentation,
      contexte) ajouté aux critères d'arrêt du dernier instantané, sans lever d'exception."
@@ -126,21 +126,21 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-013 "Trieur manquant" : unwanted
     depends-on REQ-SIM-006
-    source "AC-002-02 ; engine/discrete_event.cljc:continue* ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/scheduler.cljc:continue* ; test: scheduler_test.cljc:continue-test"
     "Si le modèle ne porte pas de trieur d'événements, alors auto-sim doit n'exécuter aucun événement et rendre
      l'instantané inchangé avec le document ::missing-sorter."
     priority must
 
   REQ-SIM-014 "Plus d'événement futur" : unwanted
     depends-on REQ-SIM-006
-    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/scheduler.cljc:run-snapshot ; test: scheduler_test.cljc:continue-test"
     "Si la liste des événements futurs est vide, alors auto-sim doit arrêter l'exécution et rendre l'instantané inchangé
      avec le document ::no-future-events."
     priority must
 
   REQ-SIM-015 "Type d'événement inconnu" : unwanted
     depends-on REQ-SIM-006
-    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/scheduler.cljc:run-snapshot ; test: scheduler_test.cljc:continue-test"
     "Si le registre d'événements n'associe aucune fonction au type de l'événement à exécuter, alors auto-sim doit
      déplacer l'événement dans les événements passés sans l'exécuter ni avancer l'itération, et arrêter par le
      document ::execution-not-found qui cite le type inconnu et les types possibles."
@@ -148,7 +148,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-016 "Causalité rompue" : unwanted
     depends-on REQ-SIM-006
-    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/scheduler.cljc:run-snapshot ; test: scheduler_test.cljc:continue-test"
     :: "On ne revient pas dans le passé : un événement daté avant la date courante trahit une erreur de modèle"
     "Si l'événement à exécuter est daté avant la date courante, alors auto-sim doit le déplacer dans les événements
      passés sans l'exécuter ni avancer l'itération, et arrêter par le document ::causality-broken qui cite les deux
@@ -157,14 +157,14 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-017 "Échec d'exécution" : unwanted
     depends-on REQ-SIM-006
-    source "AC-002-02 ; engine/discrete_event.cljc:run-snapshot (try/catch) ; test: discrete_event_test.cljc:continue-test"
+    source "AC-002-02 ; engine/scheduler.cljc:run-snapshot (try/catch) ; test: scheduler_test.cljc:continue-test"
     "Si la fonction d'exécution d'un événement lève une exception, ou si l'événement n'a pas de date, alors auto-sim doit conserver l'état précédent,
      déplacer l'événement dans les événements passés en avançant l'itération, et arrêter par le document
      ::failed-event-execution qui porte l'événement et, s'il y en a une, l'exception."
     priority must
 
   REQ-SIM-007 "Arrêt sur définitions d'arrêt" : ubiquitous
-    source "AC-003-01, AC-003-02 ; engine/stopping_criteria.cljc:eval, add-to-stopping-definition ; engine/discrete_event.cljc:run-snapshot ; test: stopping_criteria_test.cljc:eval-test"
+    source "AC-003-01, AC-003-02 ; engine/stopping_criteria.cljc:eval, add-to-stopping-definition ; engine/scheduler.cljc:run-snapshot ; test: stopping_criteria_test.cljc:eval-test"
     :: "Les définitions d'arrêt sont de simples fonctions instantané -> document ou nil, sans annuaire"
     "auto-sim doit évaluer, avant chaque exécution d'événement, toutes les définitions d'arrêt du modèle sur
      l'instantané courant, et arrêter l'exécution en rendant tous les documents d'arrêt obtenus (cause, texte,
@@ -173,14 +173,14 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-018 "Arrêt à une itération" : event-driven
     depends-on REQ-SIM-007
-    source "AC-003-01 ; engine/stopping_criteria.cljc:stop-iteration, stop-iteration-sd ; engine/discrete_event.cljc:run-iteration ; test: discrete_event_test.cljc:run-iteration-test"
+    source "AC-003-01 ; engine/stopping_criteria.cljc:stop-iteration, stop-iteration-sd ; engine/scheduler.cljc:run-iteration ; test: scheduler_test.cljc:run-iteration-test"
     "Quand l'itération courante atteint ou dépasse l'itération demandée, auto-sim doit arrêter l'exécution par le
      document ::iteration-stopping."
     priority must
 
   REQ-SIM-019 "Arrêt à une date" : event-driven
     depends-on REQ-SIM-007
-    source "AC-003-01 ; #63 ; engine/stopping_criteria.cljc:stop-bucket-sd ; engine/discrete_event.cljc:run-to ; test: discrete_event_test.cljc:run-to-test, temporary-stop-test, stopping_criteria_test.cljc:stop-bucket-sd-test"
+    source "AC-003-01 ; #63 ; engine/stopping_criteria.cljc:stop-bucket-sd ; engine/scheduler.cljc:run-to ; test: scheduler_test.cljc:run-to-test, temporary-stop-test, stopping_criteria_test.cljc:stop-bucket-sd-test"
     :: "Arrêter à une date, c'est ne rien exécuter au-delà"
     "Quand l'utilisateur demande d'exécuter jusqu'à une date, auto-sim doit s'arrêter avant le premier événement dont la
      date dépasse la date demandée, par le document ::bucket-stopping."
@@ -204,7 +204,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-022 "Reprise après un arrêt" : event-driven
     depends-on REQ-SIM-003
-    source "engine/discrete_event.cljc:clear-stopping-definition, clear-stopping-criteria, continue ; test: discrete_event_test.cljc:resume-test"
+    source "engine/scheduler.cljc:clear-stopping-definition, clear-stopping-criteria, continue ; test: scheduler_test.cljc:resume-test"
     :: "Les critères d'arrêt s'accumulent d'un appel à l'autre ; il faut les effacer pour reprendre"
     "Quand l'utilisateur efface les définitions d'arrêt ou les critères d'arrêt d'un instantané, auto-sim doit pouvoir
      poursuivre l'exécution depuis cet instantané."
@@ -234,7 +234,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
 
   REQ-SIM-025 "Départage identique d'une plateforme à l'autre" : ubiquitous
     depends-on REQ-SIM-005
-    source "#63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/event_queue.cljc:plan ; test: discrete_event_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
+    source "#63 ; engine/event_ordering.cljc:sorter (séquence en dernier critère) ; engine/event_queue.cljc:plan ; test: scheduler_test.cljc:sequence-test, event_ordering_test.cljc:sequences-test (clj et cljs)"
     :: "Le départage des simultanés ne doit pas casser la reproductibilité JVM/JS (REQ-NFR-001)"
     "auto-sim doit départager les événements simultanés de la même façon sur la JVM et en JavaScript, et d'une
      exécution à l'autre, à données et graine identiques."
@@ -245,7 +245,7 @@ requirements "Moteur de simulation à événements discrets" scoped-to MoteurAEv
   // 0,71 µs ; 3 : 1,08 → 0,96 ; 10 : 3,1 → 1,2 ; 100 : 40 → 1,5 ; 1000 : 358 → 2,0.
   REQ-SIM-026 "File des événements futurs en priority-map" : ubiquitous
     depends-on REQ-SIM-005
-    source "#8 ; auto-core#25 ; engine/event_queue.cljc ; test: event_queue_test.cljc, discrete_event_test.cljc:returned-future-events-test, discrete_event_prop_test.cljc:changed-queue-follows-the-reference-engine-test"
+    source "#8 ; auto-core#25 ; engine/event_queue.cljc ; test: event_queue_test.cljc, scheduler_test.cljc:returned-future-events-test, scheduler_prop_test.cljc:changed-queue-follows-the-reference-engine-test"
     :: "Le trieur est un comparateur d'événements ; une exécution planifie, annule ou reporte par auto-sim.engine.event-queue"
     "auto-sim doit tenir les événements futurs dans la priority-map immuable d'auto-core, sans retrier toute la liste à
      chaque itération."
@@ -681,7 +681,7 @@ requirements "Trace" scoped-to MoteurAEvenementsDiscrets {
   prd-source "auto_sim.prd"
 
   REQ-RND-004 "Trace complète par défaut" : ubiquitous
-    source "#27 ; engine/discrete_event.cljc:run-snapshot (événements passés) ; test: discrete_event_test.cljc:continue-test"
+    source "#27 ; engine/scheduler.cljc:run-snapshot (événements passés) ; test: scheduler_test.cljc:continue-test"
     :: "Principe bibliothèque : aucune décision non demandée"
     "auto-sim doit conserver tous les événements exécutés, dans l'ordre d'exécution, dans les événements passés de
      l'instantané, et ne jamais filtrer de lui-même."
@@ -878,13 +878,13 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   // Aléa centralisé par auto-sim.alea (#38) ; graines de réplication identiques JVM/JS testées.
   // Départage par séquence et identifiants par compteur réalisés par #63.
   REQ-NFR-001 "Portabilité JVM/JS à graine fixée" : ubiquitous
-    source "AC-015-01, AC-015-02, AC-015-04 ; #27 ; src/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: discrete_event_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
+    source "AC-015-01, AC-015-02, AC-015-04 ; #27 ; src/auto_sim/engine/** (tout en cljc) ; test: toute la suite tourne sur la JVM et sous node (bb gha) ; test: scheduler_test.cljc:sequence-test, entity_test.cljc:schedule-entity-every-test, consumption_test.cljc:start-test ; #38, #39"
     "auto-sim doit écrire son noyau en cljc et, à graine fixée et avec un générateur portable, rendre les mêmes résultats
      sur la JVM et en JavaScript."
     priority must
 
   REQ-NFR-002 "Fonctions dans le moteur, annuaire seulement pour un choix en données" : ubiquitous
-    source "#27 ; #42, #48 ; vérifié par revue le 2026-12-16 (#28) : seul engine/discrete_event.cljc lit un annuaire (::event-registry)"
+    source "#27 ; #42, #48 ; vérifié par revue le 2026-12-16 (#28) : seul engine/scheduler.cljc lit un annuaire (::event-registry)"
     :: "Remplace l'ancienne NFR-002 (un annuaire par famille) : les annuaires de l'ancien moteur ont disparu"
     "auto-sim doit exposer ses mécanismes (définitions d'arrêt, politiques de préemption et de déblocage, comparateurs
      d'ordre) comme de simples fonctions dans le moteur, et ne fournir un annuaire nom -> fonction que là où un choix
@@ -905,7 +905,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority must
 
   REQ-NFR-005 "Bibliothèque, pas framework" : ubiquitous
-    source "#27 ; engine/discrete_event.cljc:continue, run (fonctions appelées par le client) ; vérifié par revue le 2026-12-16 (#28)"
+    source "#27 ; engine/scheduler.cljc:continue, run (fonctions appelées par le client) ; vérifié par revue le 2026-12-16 (#28)"
     "auto-sim doit rester une bibliothèque de fonctions appelées par le client, qui assemble et contrôle l'exécution ;
      auto-sim n'applique aucune décision non demandée explicitement."
     priority must
@@ -916,7 +916,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority must
 
   REQ-NFR-007 "Instantané en valeur, sans effet de bord" : ubiquitous
-    source "engine/discrete_event.cljc:continue ; engine/entity.cljc ; engine/rc.cljc (fonctions pures sur des maps) ; vérifié par revue le 2026-12-16 (#28) : ni atom, ni impression, ni aléa dans engine/** et production/**"
+    source "engine/scheduler.cljc:continue ; engine/entity.cljc ; engine/rc.cljc (fonctions pures sur des maps) ; vérifié par revue le 2026-12-16 (#28) : ni atom, ni impression, ni aléa dans engine/** et production/**"
     :: "Un instantané immuable se rejoue. Le modèle est l'instantané : une même map porte les fonctions et l'état, donc
         un instantané n'est ni sérialisable, ni comparable par ="
     "auto-sim doit rendre chaque instantané comme une nouvelle valeur immuable, sans modifier l'instantané d'entrée ni
@@ -924,7 +924,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority should
 
   REQ-NFR-008 "Aucun code propre à une plateforme" : ubiquitous
-    source "#27 ; ui/time_picker.cljc, replications.cljc, demo/montecarlo.cljc, alea.cljc, engine/discrete_event.cljc, engine/entity.cljc, engine/event_ordering.cljc, engine/rc/resource/consumption.cljc"
+    source "#27 ; ui/time_picker.cljc, replications.cljc, demo/montecarlo.cljc, alea.cljc, engine/scheduler.cljc, engine/entity.cljc, engine/event_ordering.cljc, engine/rc/resource/consumption.cljc"
     :: "Porter auto-sim sur une autre plateforme ne doit pas toucher son code. Les fonctions numériques viennent
         d'auto-opti.maths, les erreurs attrapées et les positions dans une séquence d'auto-core. Seuls restent les
         require des bibliothèques de test. Vérifiée hors test : relecture"

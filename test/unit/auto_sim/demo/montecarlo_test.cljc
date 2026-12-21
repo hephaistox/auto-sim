@@ -1,12 +1,12 @@
 (ns auto-sim.demo.montecarlo-test
   (:require
-   [auto-opti.maths                :as opt-maths]
-   [auto-opti.problems.montecarlo  :as opt-mc]
-   [auto-sim                       :as-alias sim]
-   [auto-sim.alea                  :as sim-alea]
-   [auto-sim.demo.montecarlo       :as sut]
-   [auto-sim.engine.discrete-event :as sim-engine]
-   [auto-sim.engine.pilot          :as sim-pilot]
+   [auto-opti.maths               :as opt-maths]
+   [auto-opti.problems.montecarlo :as opt-mc]
+   [auto-sim                      :as-alias sim]
+   [auto-sim.alea                 :as sim-alea]
+   [auto-sim.demo.montecarlo      :as sut]
+   [auto-sim.engine.pilot         :as sim-pilot]
+   [auto-sim.engine.scheduler     :as sim-engine]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 

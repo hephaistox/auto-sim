@@ -2,9 +2,9 @@
   "Checks the generated models are coherent (#19), and varied enough for the property tests relying on them."
   (:require
    [auto-sim                         :as-alias sim]
-   [auto-sim.engine.discrete-event   :as sim-engine]
    [auto-sim.engine.entity           :as sim-entity]
    [auto-sim.engine.model-generators :as sut]
+   [auto-sim.engine.scheduler        :as sim-engine]
    [clojure.test.check.clojure-test  :refer [defspec]]
    [clojure.test.check.generators    :as gen]
    [clojure.test.check.properties    :as prop]

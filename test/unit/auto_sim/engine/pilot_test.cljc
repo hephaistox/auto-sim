@@ -1,10 +1,10 @@
 (ns auto-sim.engine.pilot-test
   (:require
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
    [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sut]
+   [auto-sim.engine.scheduler      :as sim-engine]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])))
 

@@ -2,9 +2,9 @@
   "Property tests of the ordering of the events (REQ-SIM-005, 023, 024, 025; #21)."
   (:require
    [auto-sim                         :as-alias sim]
-   [auto-sim.engine.discrete-event   :as sim-engine]
    [auto-sim.engine.event-ordering   :as sut]
    [auto-sim.engine.model-generators :as sim-gen]
+   [auto-sim.engine.scheduler        :as sim-engine]
    [clojure.test.check.clojure-test  :refer [defspec]]
    [clojure.test.check.generators    :as gen]
    [clojure.test.check.properties    :as prop]

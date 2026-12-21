@@ -2,9 +2,9 @@
   "The timer of the control bar: ClojureScript only."
   (:require
    [auto-sim                       :as-alias sim]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
    [auto-sim.engine.pilot          :as sim-pilot]
+   [auto-sim.engine.scheduler      :as sim-engine]
    [auto-sim.pilot-player          :as sut]
    [cljs.test                      :refer          [async deftest is]
                                    :include-macros true]))

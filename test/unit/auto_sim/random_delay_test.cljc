@@ -3,8 +3,8 @@
    [auto-opti                      :as-alias opti]
    [auto-sim                       :as-alias sim]
    [auto-sim.alea                  :as sim-alea]
-   [auto-sim.engine.discrete-event :as sim-engine]
    [auto-sim.engine.event-ordering :as sim-ordering]
+   [auto-sim.engine.scheduler      :as sim-engine]
    [auto-sim.random-delay          :as sut]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))

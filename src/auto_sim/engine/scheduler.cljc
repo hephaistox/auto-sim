@@ -1,4 +1,4 @@
-(ns auto-sim.engine.discrete-event
+(ns auto-sim.engine.scheduler
   "The simulation engine is a `scheduler` working with a `model` describing the problem to solve.
 
   The `initial-snapshot` function updates the model with a snapshot to start with.
