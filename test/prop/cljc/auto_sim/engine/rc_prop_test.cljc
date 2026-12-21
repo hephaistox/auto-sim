@@ -1,5 +1,5 @@
 (ns auto-sim.engine.rc-prop-test
-  "Property tests of the resources (REQ-RC-001, 002, 005, 007 to 014; #22): any sequence of operations on a resource,
+  "Property tests of the resources (REQ-RC-001, 002, 004, 005, 007 to 014; #22): any sequence of operations on a resource,
   then the resources of complete simulations.
 
   The unqueueing policy orders the waiting events only: a seizing that fits in the available items is served at once,
@@ -94,10 +94,16 @@
 
 (defn- observations
   "Observations before the first operation, then after each one"
-  [{:keys [capacity policy operations]}]
+  [{:keys [capacity policy operations renewable?]
+    :or {renewable? true}}]
   (->> (map-indexed vector operations)
        (reductions (fn [event-return [idx operation]] (operate event-return policy idx operation))
-                   (sut/define-resource {} nil nil ::r {::sim/capacity capacity}))
+                   (sut/define-resource {}
+                                        nil
+                                        nil
+                                        ::r
+                                        #::sim{:capacity capacity
+                                               :renewable? renewable?}))
        (mapv observe)))
 
 (defn- steps
@@ -136,6 +142,20 @@
                                       (:capacity scenario)
                                       (:operations scenario))
                           (map :capacity (observations scenario)))))
+
+(defspec a-non-renewable-resource-consumes-the-disposed-items-test
+         1000
+         (prop/for-all
+          [scenario gen-scenario-constant-capacity]
+          (every? (fn [[[kind _ quantity] before after]]
+                    (let [disposed (if (and (= :dispose kind) (= (:errors before) (:errors after)))
+                                     quantity
+                                     0)]
+                      (and (= (- (:capacity before) disposed) (:capacity after))
+                           ;; Nothing is given back, so no waiting event is unqueued
+                           (<= (:available after) (:available before))
+                           (or (= :seize kind) (= (:planned before) (:planned after))))))
+                  (steps (assoc scenario :renewable? false)))))
 
 (defspec no-consumption-starts-beyond-the-capacity-test
          1000

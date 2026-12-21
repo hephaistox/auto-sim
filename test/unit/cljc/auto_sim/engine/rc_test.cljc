@@ -199,3 +199,35 @@
                             (sim-rc-consumption/compare-by-order []))
                (sut/nb-consumed-resources nil nil ::test)))
         "The items seized before a decrease to zero can be disposed")))
+
+(deftest non-renewable-resource-test
+  (let [prio (sim-rc-consumption/compare-by-order [])
+        resource #(get-in % [::sim/state ::sim/resource ::test])
+        seized (fn [renewable?]
+                 (-> {}
+                     (sut/define-resource nil
+                                          nil
+                                          ::test
+                                          #::sim{:capacity 5
+                                                 :renewable? renewable?})
+                     (sut/seize {::sim/entity-id :entity-1} 0 ::test 4 {:event :a} :high)
+                     (sut/seize {::sim/entity-id :entity-2} 1 ::test 2 {:event :b} :high)))
+        dispose (fn [model quantity]
+                  (sut/dispose model {::sim/entity-id :entity-1} 7 ::test quantity fifo prio))
+        observe (juxt (comp ::sim/capacity resource)
+                      #(sut/nb-available-resources % nil nil ::test)
+                      #(sut/nb-consumed-resources % nil nil ::test)
+                      (comp count ::sim/queue resource))]
+    (is (= [5 3 2 0] (observe (dispose (seized true) 4)))
+        "Renewable: the items are given back, the waiting event seizes some")
+    (is (= [5 1 4 1] (observe (seized false))))
+    (is (= [1 1 0 1] (observe (dispose (seized false) 4)))
+        "Non renewable: the items are consumed, the event is still waiting")
+    (is (= [3 1 2 1] (observe (dispose (seized false) 2))) "Partial disposal")
+    (is (= [2 2 0 0]
+           (-> (seized false)
+               (dispose 4)
+               (sut/update-capacity nil 8 ::test 4 no-preemption fifo)
+               (sut/dispose {::sim/entity-id :entity-2} 9 ::test 2 fifo prio)
+               observe))
+        "Updating the capacity supplies a non renewable resource")))

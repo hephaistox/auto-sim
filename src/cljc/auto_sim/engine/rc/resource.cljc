@@ -82,6 +82,17 @@
       :events unqueued}
      unqueued)))
 
+(defn- release
+  "Ends the disposal of `quantity` items, their consumption being removed already: a renewable `resource` gives them back
+  to the waiting events; a non renewable one has consumed them, its capacity decreases (REQ-RC-004)."
+  [{::sim-engine/keys [renewable?]
+    :as resource}
+   quantity
+   unqueueing-policy-fn]
+  (unqueue-attempts (cond-> resource
+                      (false? renewable?) (update ::sim-engine/capacity #(max 0 (- % quantity))))
+                    unqueueing-policy-fn))
+
 (defn dispose-consumption-uuid
   "Dispose a specific `consumption-uuid` in the `resource`.
 
@@ -92,11 +103,15 @@
   * `resource` updated with consumption `consumption-uuid` removed.
   * `errors` if freeing has raised an error"
   [resource unqueueing-policy-fn consumption-uuid]
-  (let [{:keys [resource errors]} (sim-rc-consumption/ended resource consumption-uuid)]
+  (let [quantity (get-in
+                  resource
+                  [::sim-engine/consumption consumption-uuid ::sim-engine/consumption-quantity]
+                  1)
+        {:keys [resource errors]} (sim-rc-consumption/ended resource consumption-uuid)]
     (if errors
       {:resource resource
        :errors errors}
-      (unqueue-attempts resource unqueueing-policy-fn))))
+      (release resource quantity unqueueing-policy-fn))))
 
 (defn update-capacity
   "Returns a map with
@@ -120,6 +135,8 @@
 (defn dispose
   "Dispose `quantity` items of `resource`, among the consumptions of the entity `entity-id` only, in the order of
   `priority-comp`, the last one partially if necessary.
+
+  The items of a non renewable resource are not given back, its capacity decreases.
 
   The capacity may be zero: the items seized before a capacity decrease are still to be disposed.
 
@@ -148,7 +165,7 @@
                 (cond
                   (= 0 quantity-to-dispose)
                   ;;NOTE The quantity to dispose is achieved
-                  (cond-> (unqueue-attempts resource unqueueing-policy-fn)
+                  (cond-> (release resource quantity unqueueing-policy-fn)
                     (seq all-errors) (assoc :errors all-errors))
                   (and (or (nil? consumption-uuid) (empty? consumption)) (> quantity-to-dispose 0))
                   ;;NOTE No more consumption but the disposed quantity is not reach yet
@@ -177,5 +194,5 @@
                                                         ::sim-engine/consumption-quantity
                                                         -
                                                         quantity-to-dispose)]
-                                (cond-> (unqueue-attempts resource unqueueing-policy-fn)
+                                (cond-> (release resource quantity unqueueing-policy-fn)
                                   (seq all-errors) (assoc :errors all-errors))))))))))))

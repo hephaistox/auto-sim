@@ -473,14 +473,13 @@ requirements "Ressources et consommateurs" scoped-to RessourcesEtConsommateurs {
      annuler l'événement de fin du job interrompu et le remettre en file, pour qu'il soit relancé de zéro plus tard."
     priority should
 
-  // ÉCART : renewable? est stocké (engine/rc/resource.cljc:defaulting-values) mais jamais appliqué à la libération ;
-  // la docstring du namespace engine/rc.cljc l'inverse (« when true, the disposing is not giving back the values »).
   REQ-RC-004 "Ressource renouvelable ou non" : event-driven
     depends-on REQ-RC-011
-    source "AC-023-01 ; #43 ; engine/rc/resource.cljc:defaulting-values"
+    source "AC-023-01 ; #43 ; engine/rc/resource.cljc:release ; test: rc_test.cljc:non-renewable-resource-test, rc_prop_test.cljc:a-non-renewable-resource-consumes-the-disposed-items-test"
     :: "Par défaut, une ressource est renouvelable"
     "Quand une ressource est libérée, auto-sim doit rendre ses items disponibles si elle est renouvelable, et les
-     consommer sans les rendre si elle ne l'est pas."
+     consommer sans les rendre si elle ne l'est pas : sa capacité baisse d'autant, et un changement de capacité la
+     réapprovisionne."
     priority must
 
   REQ-RC-016 "Stock discret" : event-driven

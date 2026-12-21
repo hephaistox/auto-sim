@@ -9,8 +9,8 @@
   * `capacity` (default 1) total number of available resources, note that this number may evolve over time.
   * `consumption` (default []) list of events currently consumption this resource, is useful to track them and enabling preemption and failures. The postponable-event contains the information on the waiting entity.
   * `queue` (default []) list of blocked entities.
-  * `renewable?` (default true) when true, disposing gives the items back; when false, they are consumed. Not applied
-    yet, see hephaistox/auto-sim#43 (REQ-RC-004).
+  * `renewable?` (default true) when true, disposing gives the items back; when false, they are consumed: the `capacity`
+    decreases by the disposed quantity (REQ-RC-004).
 
   Specification: `specs/auto_sim.sysreq` (REQ-RC-*)."
   (:require
@@ -111,7 +111,8 @@
   "Dispose `quantity` items of the resource called `resource-name`, among the ones consumed by the entity of `event`; the
   consumptions of the other entities are left untouched. `priority-comp` orders the consumptions of that entity.
 
-  The new available resources can be used by some other entities. `unqueueing-policy-fn` is used to select events to unqueue.
+  The items of a renewable resource are given back, the new available ones can be used by some other entities; the ones
+  of a non renewable resource are consumed (`renewable?`). `unqueueing-policy-fn` is used to select events to unqueue.
 
   Returns a pair:
   * `state`

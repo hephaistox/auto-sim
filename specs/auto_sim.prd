@@ -560,7 +560,7 @@ product "auto-sim" {
               des moyens réutilisés comme des consommables." {
         acceptance-criteria {
           AC-023-01 "Une ressource renouvelable (défaut) rend ses items à la libération ; une ressource non renouvelable les consomme sans les rendre (#43)"
-          AC-023-02 "ÉCART (#43) : le marqueur est enregistré mais jamais appliqué, et sa documentation dit l'inverse"
+          AC-023-02 "Réalisé (#43) — La capacité d'une ressource non renouvelable baisse de ce qui est consommé ; un changement de capacité la réapprovisionne"
         }
       }
     }
