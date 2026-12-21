@@ -392,7 +392,10 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
-    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes ; composants hiccup sans DOM" satisfies [REQ-UI-003, REQ-UI-004] {
+    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004] {
+      safe controlBarButtons(1: required MapLibre options) returns Hiccup :: "Boutons, actions en argument (#70) [ui.control-bar/buttons]"
+      safe iterationInput(1: required MapLibre opts, 2: required long iteration, 3: required FonctionClojure onChange) returns Hiccup :: "[ui.control-bar/iteration-input]"
+      safe pilotActions(1: required FonctionClojure updatePilot, 2: optional long maxIteration) returns MapLibre :: "Les actions du pilote du noyau, pour les boutons [ui.control-bar/pilot-actions]"
       safe timePicker(1: required MapLibre opts, 2: required SelecteurDeTemps tpData, 3: required MapLibre tpVals, 4: required FonctionClojure changeValueFn, 5: optional FonctionClojure dynamicMaxFn) returns Hiccup :: "[ui.time-picker/time-picker]"
       safe getTime(1: required SelecteurDeTemps tpData, 2: required MapLibre tpVals) returns double :: "Temps borné entre min et max [ui.time-picker/get-time]"
       safe updateTime(1: required MapLibre tpVals, 2: required double newTime) returns MapLibre :: "[ui.time-picker/update-time]"
@@ -400,22 +403,19 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe links() returns list<MapLibre> :: "URL des icônes SVG de simulation [ui.links/links]"
     }
 
-    // source: src/cljs/auto_sim/control_bar.cljs, modal.cljs, animation.cljs
-    interface MontrerLaSimulation :: "Événements re-frame et composants de pilotage : pointeur d'itération, panneau, animation ; ne lisent pas le moteur" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes interface MontrerLaSimulation {
-      oneway stopIteration() returns void :: "[::sim/stop-iteration]"
-      oneway nextIteration() returns void :: "[::sim/next-iteration]"
-      oneway previousIteration() returns void :: "[::sim/previous-iteration]"
-      oneway setIteration(1: required long iteration) returns void :: "[::sim/set-iteration]"
-      streaming controlIteration() returns long :: "Abonnement [::sim/control-iteration]"
-      safe simulationControlBar(1: optional MapLibre opts) returns Hiccup :: "Boutons pause, retour/avance rapide sans action (#70) [control-bar/simulation-control-bar]"
-      safe iterationInput(1: optional MapLibre opts) returns Hiccup :: "[control-bar/iteration-input]"
+    // source: src/cljs/auto_sim/pilot_player.cljs, modal.cljs, animation.cljs
+    interface MontrerLaSimulation :: "Composants de pilotage : barre branchée sur le pilote du noyau, avec sa minuterie ; événements re-frame du panneau et de l'animation" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes interface MontrerLaSimulation {
+      oneway play(1: required MapLibre state) returns void :: "Un événement à la fois, à la vitesse choisie [pilot-player/play!]"
+      oneway pause(1: required MapLibre state) returns void :: "[pilot-player/pause!]"
+      oneway goToIteration(1: required MapLibre state, 2: required long iteration) returns void :: "[pilot-player/go-to-iteration!]"
+      safe pilotBar(1: required MapLibre state, 2: required MapLibre options) returns Hiccup :: "[pilot-player/pilot-bar]"
       oneway start(1: required MotCle k, 2: required long refreshInterval) returns void :: "Démarre une boucle d'animation, un uuid par démarrage [::sim/start]"
       oneway stop(1: required MotCle k) returns void :: "[::sim/stop]"
       safe trajectory(1: required double t, 2: required PointDeTrajectoire src, 3: required PointDeTrajectoire dst) returns PointDeTrajectoire :: "Interpolation linéaire [animation/trajectory]"
       oneway toggleCloseModal() returns void :: "[::sim/toggle-close-modal]"
       oneway select(1: required MotCle id) returns void :: "[::sim/select]"
       oneway unselect() returns void :: "[::sim/unselect]"
-      safe simulationControlPanel(1: optional MapLibre opts) returns Hiccup :: "[modal/simulation-control-panel]"
+      safe simulationControlPanel(1: required MapLibre opts, 2: required long iteration, 3: required FonctionClojure onIteration) returns Hiccup :: "[modal/simulation-control-panel]"
     }
 
     // source: src/cljs/auto_sim/canvas.cljs, canvas2.cljs (événements sous leur propre namespace)
@@ -554,11 +554,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: deps.edn (:paths ["src/cljc"] : ui/ est livré), src/cljc/auto_sim/ui/*.cljc
-    // NOTE: depuis 0a31163, ui/speed.cljc et control_bar.cljs prennent merge-opts dans auto-sim.ui.opts : plus
+    // NOTE: depuis 0a31163, ui/speed.cljc prend merge-opts dans auto-sim.ui.opts : plus
     // aucun composant ne requiert auto-web ; ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
-    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-003, REQ-UI-004] {
-      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc
-      component ComposantsHiccup :: "time-picker, time-speed, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
+    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004] {
+      // source: src/cljc/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/palette.cljc
+      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
         provides ComposantsDeSaisie
         requires FonctionsMathematiques
       }
@@ -569,10 +569,10 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: deps.edn (alias :cljs-deps, :extra-paths "src/cljs"), shadow-cljs.edn (:deps {:aliases [:cljs-deps]}), package.json (react 19.3.1)
-    container RenduWeb :: "Rendu web : composants reagent et événements re-frame pour montrer une simulation ; aucun appel au noyau (il lit la base re-frame alimentée par l'application)" technology "ClojureScript (.cljs), re-frame 1.4.7 + reagent, React 19, shadow-cljs 3.2.1" satisfies [REQ-NFR-003] {
+    container RenduWeb :: "Rendu web : composants reagent et événements re-frame pour montrer une simulation ; n'appelle du noyau que son pilote" technology "ClojureScript (.cljs), re-frame 1.4.7 + reagent, React 19, shadow-cljs 3.2.1" satisfies [REQ-NFR-003] {
 
-      // source: src/cljs/auto_sim/control_bar.cljs, modal.cljs, animation.cljs
-      component PilotageEtAnimation :: "Barre de contrôle (pointeur d'itération ::sim/control-bar), panneau repliable, boucle d'animation (::sim/animation, temps sous ::sim/time-picker)" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes module RenduWeb {
+      // source: src/cljs/auto_sim/pilot_player.cljs, modal.cljs, animation.cljs
+      component PilotageEtAnimation :: "Barre de pilotage d'une simulation pas à pas (minuterie et vitesse), panneau repliable, boucle d'animation (::sim/animation, temps sous ::sim/time-picker)" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes module RenduWeb {
         provides MontrerLaSimulation
       }
 
@@ -689,7 +689,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: auto_sim.sysreq REQ-UI-014, landing#269 — à construire
     connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "landing#269"
     connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "webjar livré par #47 ; service côté landing#269"
-    // source: src/cljs/auto_sim/control_bar.cljs, canvas.cljs (dispatch / subscribe depuis le code de l'application)
+    // source: src/cljs/auto_sim/pilot_player.cljs, canvas.cljs (dispatch / subscribe depuis le code de l'application)
     connect CodeDAssemblage -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
     connect CodeDAssemblage -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async
     connect CodeDAssemblage -> Canevas.CanevasDeRendu over "Événements re-frame" async
@@ -710,7 +710,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Demos.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: test/unit/cljc/** (require des namespaces testées)
     connect TestsUnitaires -> NoyauPortable over "Appel de fonction" sync
-    // source: env/devcards/src/auto_sim/*_cards.cljs (requires de control-bar, animation, modal, canvas, charts, ui.*)
+    // source: env/devcards/src/auto_sim/*_cards.cljs (requires de pilot-player, ui.control-bar, animation, modal, canvas, charts, ui.*)
     connect Devcards -> PilotageEtAnimation.MontrerLaSimulation over "Événements re-frame" async
     connect Devcards -> Canevas.CanevasDeRendu over "Événements re-frame" async
     connect Devcards -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync

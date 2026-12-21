@@ -702,17 +702,17 @@ requirements "Trace" scoped-to MoteurAEvenementsDiscrets {
 requirements "Rendu web" scoped-to RenduWeb {
   prd-source "auto_sim.prd"
 
-  // ÉCART (déduit) : les boutons retour rapide, pause et avance rapide n'ont pas d'action
-  // (src/cljs/auto_sim/control_bar.cljs:simulation-control-bar). Issue : #54 (boutons branchés sur la couche de pilotage).
   REQ-UI-001 "Barre de pilotage par itération" : event-driven
-    source "AC-017-02 ; src/cljs/auto_sim/control_bar.cljs:simulation-control-bar ; devcards: env/devcards/src/auto_sim/control_bars_cards.cljs ; #54"
-    "Quand l'utilisateur actionne la barre de pilotage (retour, lecture, avance, stop), auto-sim doit décrémenter,
-     incrémenter ou remettre à zéro l'itération affichée, la borner entre 0 et la dernière itération, désactiver les
-     boutons sans effet à la borne, et libeller les boutons en français ou en anglais."
+    depends-on REQ-CTL-006
+    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/cljs/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; devcards: env/devcards/src/auto_sim/control_bars_cards.cljs"
+    :: "Une seule barre, branchée sur le pilote du noyau"
+    "Quand l'utilisateur actionne la barre de pilotage (retour au début, pas en arrière, lecture, pause, pas en avant,
+     aller à la fin), auto-sim doit appeler la couche de pilotage du noyau, désactiver les boutons sans effet au début et
+     à la fin, et libeller les boutons en français ou en anglais ; la minuterie et la vitesse restent dans l'interface."
     priority should
 
   REQ-UI-002 "Saisie directe de l'itération" : event-driven
-    source "src/cljs/auto_sim/control_bar.cljs:iteration-input ; src/cljs/auto_sim/modal.cljs:simulation-control-panel ; devcards: env/devcards/src/auto_sim/control_bars_cards.cljs, modal_cards.cljs ; #18"
+    source "ui/control_bar.cljc:iteration-input ; src/cljs/auto_sim/pilot_player.cljs:go-to-iteration! ; src/cljs/auto_sim/modal.cljs:simulation-control-panel ; test: control_bar_test.cljc:inputs-test ; devcards: env/devcards/src/auto_sim/control_bars_cards.cljs, modal_cards.cljs ; #18, #70"
     "Quand l'utilisateur saisit un numéro d'itération, auto-sim doit en faire l'itération affichée."
     priority should
 
