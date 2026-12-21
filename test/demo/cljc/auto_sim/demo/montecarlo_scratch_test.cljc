@@ -16,7 +16,6 @@
      `1.96 × sqrt(variance / n)`."
   (:require
    [auto-opti.problems.montecarlo  :as opt-mc]
-   [auto-sim                       :as-alias sim]
    [auto-sim.demo.montecarlo       :as mc]
    [auto-sim.engine.discrete-event :as sim-engine]
    #?(:clj [clojure.test :refer [deftest is testing]]

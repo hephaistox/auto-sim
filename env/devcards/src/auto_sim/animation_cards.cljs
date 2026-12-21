@@ -1,6 +1,5 @@
 (ns auto-sim.animation-cards
   (:require
-   [auto-sim                   :as-alias sim]
    [auto-sim.animation         :refer [trajectory]]
    [auto-sim.ui.time-picker    :refer [time-picker]]
    [devcards.core              :refer [defcard-rg]]
