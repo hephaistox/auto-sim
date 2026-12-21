@@ -21,8 +21,7 @@
   [:div.w3-center (assoc opts :on-click #(dispatch [::sim/toggle-close-modal])) [:i.fa.fa-angleup]])
 
 (defn simulation-control-panel
-  "The iteration shown, and the element selected. `on-iteration` is called with the iteration typed, e.g.
-  `auto-sim.pilot-player/go-to-iteration!`."
+  "The iteration shown, and the element selected. `on-iteration` is called with the iteration typed."
   [opts iteration on-iteration]
   (let [modal-close? @(subscribe [::sim/modal-close?])]
     [:div.w3-display-content.w3-small

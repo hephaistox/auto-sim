@@ -1,7 +1,10 @@
 (ns auto-sim.chart-scenes
   (:require
    [auto-sim.charts      :refer [bar-chart bubble-chart doughnut-chart line-chart polar-chart]]
-   [portfolio.reagent-18 :refer-macros [defscene]]))
+   [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]))
+
+(configure-scenes {:title "Charts (Chart.js)"
+                   :collection :drawing})
 
 (defscene bar-chart-card
           "### Bar chart"

@@ -11,11 +11,7 @@
   `:auto-opti.problems.montecarlo/x`, `y`, `distance` and `in?`; [[estimate]] is `auto-opti.problems.montecarlo/estimate` at 95%. The demonstrator
   only adds the simulation, one event per date, and its indicator.
 
-  The simulation runs without any display, piloted by `auto-sim.engine.pilot`; the screen
-  (`auto-sim.demo.montecarlo-ui`) only reads it.
-
-  The story is told in scenes, each one with its text, in French and in English, and its range of draws:
-  `auto-sim.demo.montecarlo-scene/story`, read by `auto-sim.story` (#74).
+  The simulation runs without any display, piloted by `auto-sim.engine.pilot`.
 
   This is the delivered version, drawing with auto-opti. A version written from scratch, with no auto-sim nor
   auto-opti, is its reference, test and documentation: `test/demo/auto_sim/demo/montecarlo_scratch_test.cljc`."

@@ -1,5 +1,5 @@
 (ns auto-sim.demo.montecarlo-scene
-  "The story of the Monte-Carlo demonstrator (#47): its scenes, told by `auto-sim.story` (#74), which holds none.")
+  "The story of the Monte-Carlo demonstrator (#47): its scenes, in the format of `auto-sim.story` (#74).")
 
 (def scenes
   "The scenes of the story, played one after the other. Each one has its title and text in French and English (`**…**`
@@ -596,7 +596,7 @@
        "For pi, methods with exponential convergence exist: we prefer them. The strength of Monte Carlo is its generality: it estimates any expectation we can simulate, with no regularity assumption, in one over root n whatever the dimension. For real systems, with no closed form, it is often the only method, and it quantifies the impact of hazards on the indicators."}}}}])
 
 (def story
-  "The story of the demonstrator, read by `auto-sim.story`: its scenes, in French and English, at three levels of
+  "The story of the demonstrator, in the format of `auto-sim.story`: its scenes, in French and English, at three levels of
   reading, the first one, needing nothing to know, proposed at the start (#79); π is read pi."
   {:scenes scenes
    :langs [:fr :en]

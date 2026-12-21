@@ -77,8 +77,6 @@
   The sequence number of the events (#63) is always the last comparison, so the order is total and the same on
   every platform.
 
-  The engine keeps its queue of future events in that order (`auto-sim.engine.event-queue`, #8).
-
   Returns `nil` and logs a warning when one of the `order-fns` is not a function."
   [& order-fns]
   (when (sim-anomalies/none? (sim-anomalies/order-fns order-fns) `sorter)

@@ -4,8 +4,11 @@
    [auto-sim.animation      :refer [trajectory]]
    [auto-sim.scene-utils    :refer [show-edn]]
    [auto-sim.ui.time-picker :refer [get-time time-picker update-time]]
-   [portfolio.reagent-18    :refer-macros [defscene]]
+   [portfolio.reagent-18    :refer-macros [configure-scenes defscene]]
    [re-frame.core           :refer [dispatch reg-event-db reg-sub subscribe]]))
+
+(configure-scenes {:title "Trajectories"
+                   :collection :drawing})
 
 (def ^:private tp-data
   {:min 0

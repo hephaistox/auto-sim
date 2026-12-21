@@ -7,8 +7,11 @@
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.pilot-player          :as sim-pilot-player]
    [auto-sim.ui.control-bar        :refer [iteration-input]]
-   [portfolio.reagent-18           :refer-macros [defscene]]
+   [portfolio.reagent-18           :refer-macros [configure-scenes defscene]]
    [reagent.core                   :as reagent]))
+
+(configure-scenes {:title "Control bar"
+                   :collection :pilot})
 
 (def ^:private model
   "A simulation ticking at each date."

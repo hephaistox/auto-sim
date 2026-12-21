@@ -3,9 +3,8 @@
   value it looks for. Hiccup of SVG, styles inline (CSP compatible), nothing of the browser.
 
   The estimator is a function from the index `i` to the estimation after the `i`+1 first values, a map of its `:mean`
-  and its confidence interval `:ci`, `nil` when there is none yet: the vector given by
-  `auto-sim.replications/convergence` is one; a demonstrator gives a function computing each one on demand, as only
-  some of them are drawn."
+  and its confidence interval `:ci`, `nil` when there is none yet: a vector of them is one, so is a function computing
+  each one on demand, as only some of them are drawn."
   (:require
    [auto-sim.ui.palette :refer [color]]
    [clojure.string      :as str]))

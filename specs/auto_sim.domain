@@ -909,6 +909,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes BarreDePilotage.lire
         exposes BarreDePilotage.mettreEnPause
         exposes BarreDePilotage.allerALIteration
+        exposes LecteurDeRecit.jouer
+        exposes LecteurDeRecit.arreter
+        exposes LecteurDeRecit.seDeplacer
         exposes Animation.demarrer
         exposes Animation.stopper
         exposes Animation.iterer
@@ -969,6 +972,22 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             unsafe
           }
           allerALIteration(iteration: int) : void :: "La lecture en cours continue de là [go-to-iteration!]" {
+            unsafe
+          }
+        }
+      }
+
+      // source: src/auto_sim/story_player.cljc, src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, dialog}.cljs (#75, #79)
+      application service LecteurDeRecit :: "Joue un récit sur une simulation pilotée : scène regardée, lue à voix haute ou dans le temps de la lire, ses tirages joués, puis la suivante ; une voix et un minuteur au plus [auto-sim.story-screen.reader]" {
+        exposed-by MontrerLaSimulation
+        operations {
+          jouer() : void :: "Depuis l'endroit montré ; attend la réponse du visiteur à une question : niveau de lecture, voix refusée par le navigateur [play!]" {
+            unsafe
+          }
+          arreter() : void :: "[stop!]" {
+            unsafe
+          }
+          seDeplacer(scene: int, tirages: long) : void :: "La lecture en cours continue de là, un récit en pause y reste [go!]" {
             unsafe
           }
         }

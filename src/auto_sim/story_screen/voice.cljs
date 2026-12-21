@@ -1,4 +1,4 @@
-(ns auto-sim.voice
+(ns auto-sim.story-screen.voice
   "Reads a text aloud in the browser (#76): its recording, made by `bb voice`, else the speech synthesis of the browser
   when the file is missing. One text at a time: a new one silences the previous one.
 
@@ -72,8 +72,10 @@
     :as reading}]
   (silence!)
   (let [a (js/Audio. url)
-        ;; Nothing is called for a reading silenced since
-        fallback #(when (identical? a @audio) (synthesize! reading))]
+        ;; Nothing is called for a reading silenced since. A missing file is told twice, by the error of the audio and by
+        ;; the refused promise of play: the browser's voice reads it once, not twice, its second reading cut by the next
+        ;; text when the first one ends.
+        fallback #(when (identical? a @audio) (reset! audio nil) (synthesize! reading))]
     (reset! audio a)
     (set! (.-playbackRate a) rate)
     (set! (.-onloadedmetadata a)

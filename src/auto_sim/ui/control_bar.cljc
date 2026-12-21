@@ -2,8 +2,7 @@
   "The control bar of a simulation (REQ-UI-001, #70), the only one of auto-sim: it draws the buttons and calls the
   actions it is given, it holds no state, no timer and no re-frame event.
 
-  The actions are those of the pilot of the engine (`auto-sim.engine.pilot`): [[pilot-actions]] for a simulation shown
-  step by step, with the timer of `auto-sim.pilot-player`; those of `auto-sim.story-reader` for a story."
+  The actions are given as functions: [[pilot-actions]] gives those of the pilot of the engine (`auto-sim.engine.pilot`)."
   (:require
    [auto-sim              :as-alias sim]
    [auto-sim.engine.pilot :as sim-pilot]

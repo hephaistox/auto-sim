@@ -2,9 +2,12 @@
   (:require
    [auto-sim.scene-utils    :refer [show-edn]]
    [auto-sim.ui.time-picker :refer [get-time time-picker update-time]]
-   [portfolio.reagent-18    :refer-macros [defscene]]
+   [portfolio.reagent-18    :refer-macros [configure-scenes defscene]]
    [re-frame.core           :refer [dispatch reg-event-db reg-sub subscribe]]
    [re-frame.db             :refer [app-db]]))
+
+(configure-scenes {:title "Time picker"
+                   :collection :pilot})
 
 (reg-event-db ::set-time (fn [db [_ k time _ _]] (update-in db [::time-picker k] update-time time)))
 

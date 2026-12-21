@@ -2,9 +2,12 @@
   (:require
    [auto-sim.scene-utils :refer [show-edn]]
    [auto-sim.ui.speed    :refer [time-speed]]
-   [portfolio.reagent-18 :refer-macros [defscene]]
+   [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]
    [re-frame.core        :refer [dispatch reg-event-db reg-sub subscribe]]
    [re-frame.db          :refer [app-db]]))
+
+(configure-scenes {:title "Speed"
+                   :collection :pilot})
 
 (reg-event-db ::set-speed (fn [db [_ k val]] (assoc-in db [:speed k] val)))
 
