@@ -80,10 +80,11 @@
 
 (deftest places-test
   (is (= {:scene 1
-          :n 0}
+          :n 1}
          (sut/forward start)
-         (sut/start-of start 1))
-      "Nothing more to draw: the next scene")
+         (sut/start-of start 1)
+         (sut/at-position start 1000))
+      "Nothing more to draw: the next scene, shown with the point it draws first")
   (is (= {:scene 1
           :n 1}
          (sut/forward (at 1 0))))
@@ -91,6 +92,7 @@
           :n 0}
          (sut/backward start)
          (sut/backward (at 1 0))
+         (sut/backward (at 1 1))
          (sut/start-of start -3)))
   (is (= {:scene 3
           :n 50}
@@ -113,7 +115,7 @@
     (is (= [3 1] (mapv #(sut/shown-scene without-tutorial 2 %) [1 -1])))))
 
 (deftest slider-test
-  (is (= [0 1000 2000 2000 3500] (mapv sut/position [start (at 1 0) (at 1 1) (at 2 1) (at 3 51)])))
+  (is (= [0 1000 1000 2000 3500] (mapv sut/position [start (at 1 0) (at 1 1) (at 2 1) (at 3 51)])))
   (is (= {:scene 3
           :n 51}
          (sut/at-position start 3500)))
@@ -125,10 +127,11 @@
   (is (= [false false true] (mapv sut/at-end? [start (at 4 110) (at 4 111)]))))
 
 (deftest go-to-test
-  (is (= [:start :start :looked]
+  (is (= [:start :start :start :looked]
          (mapv #(:phase (sut/go-to start %))
                [{:scene 0
                  :n 0}
+                (sut/start-of start 1)
                 {:scene 3
                  :n 1}
                 {:scene 3
@@ -198,3 +201,17 @@
     (is (= :pause (:phase (sut/play (assoc read-state :phase :pause)))) "Already read"))
   (is (= [(assoc start :advancing? true) {:wait 50}] (sut/tick (assoc start :advancing? true) 0))
       "A far jump is waited for"))
+
+(deftest budget-test
+  (is (= {:draw-ms 2} (sut/draw-cost {} 100 200)) "The cost of a draw, measured")
+  (is (= {} (sut/draw-cost {} 5 200)) "Too few draws to tell")
+  (is (< 1.29 (:draw-ms (sut/draw-cost {:draw-ms 1} 100 200)) 1.31)
+      "Weighted toward the last measure")
+  (is (= 12 (sut/draws-in-budget {:draw-ms 1})))
+  (let [behind (assoc (at 3 1) :phase :read :read-end 1000 :draw-ms 2)
+        [state effect] (sut/tick behind 900)]
+    (is (= 7 (sut/n-shown state)) "Within the budget, though behind the reading")
+    (is (= {:wait sut/behind-wait-ms} effect)))
+  (let [steps (playing (sut/play (assoc (at 3 1) :draw-ms 4)))]
+    (is (= [4 111] (where (:state (last steps)))) "A slow device tells the story to its end")
+    (is (apply <= (map (comp sut/n-shown :state) steps)))))

@@ -14,9 +14,25 @@
    [auto-sim.story-screen.voice :as sim-voice]))
 
 (def ^:private chunk-draws
-  "The draws computed at once when going far: the page shows the ones already computed between two chunks, so it never
-  freezes, and a jump to the end plays the convergence fast."
+  "Beyond these draws, a jump is far: the views appear at once, without fading in."
   20000)
+
+(def ^:private frame-budget-ms
+  "The time the draws computed in one frame may take when going far: the page shows the ones already computed between
+  two frames, so it never freezes, and a jump to the end plays the convergence fast, as fast as the device allows."
+  30)
+
+(defn- timed!
+  "Updates `state` by `(f state-value)`, measuring the draws it makes and the time they take: what a draw costs on this
+  device (`auto-sim.story-player/draw-cost`). Returns the value of `f`."
+  [state f]
+  (let [n (sim-player/n-shown @state)
+        started (js/performance.now)
+        [state-value :as result] (f @state)
+        k (- (sim-player/n-shown state-value) n)]
+    (reset! state (cond-> state-value
+                    (pos? k) (sim-player/draw-cost k (- (js/performance.now) started))))
+    result))
 
 (def ^:private resume-ms
   "The time a move leaves before the story goes on: moves made in a row (slider dragged, button pressed several times)
@@ -68,8 +84,7 @@
 
 (defn- tick!
   [state]
-  (let [[state-value {:keys [wait read scene end]}] (sim-player/tick @state (js/Date.now))]
-    (reset! state state-value)
+  (let [[_ {:keys [wait read scene end]}] (timed! state #(sim-player/tick % (js/Date.now)))]
     (cond
       wait (after! state wait)
       read (do (speak! state) (tick! state))
@@ -86,8 +101,8 @@
   (tick! state))
 
 (defn- advance!
-  "Shows the snapshot at `iteration`, computed by chunks of [[chunk-draws]], one per frame; a new call stops the previous
-  one. While a far jump is computed, and a moment after, `:jumping?` tells the views to appear without fading in: a page
+  "Shows the snapshot at `iteration`, computed by chunks of [[frame-budget-ms]], one per frame, as many draws as this
+  device makes in that time; a new call stops the previous one. While a far jump is computed, and a moment after, `:jumping?` tells the views to appear without fading in: a page
   opened at a far scene is shown as it is, not half faded (and checked so by axe)."
   [state iteration]
   (let [token (js-obj)
@@ -100,8 +115,10 @@
     ((fn step []
        (when (going?)
          (let [n (shown)
-               next-iteration (if (> iteration n) (min iteration (+ n chunk-draws)) iteration)]
-           (swap! state update :pilot sim-pilot/advance-to-iteration next-iteration)
+               {:keys [draw-ms]} @state
+               chunk (if draw-ms (max 100 (long (/ frame-budget-ms draw-ms))) 1000)
+               next-iteration (if (> iteration n) (min iteration (+ n chunk)) iteration)]
+           (timed! state #(vector (update % :pilot sim-pilot/advance-to-iteration next-iteration)))
            (if (< next-iteration iteration)
              (js/requestAnimationFrame step)
              (do (swap! state assoc :advancing? false)

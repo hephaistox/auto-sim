@@ -16,7 +16,9 @@
   * `:ask-level?`, the level of reading is still to be chosen;
   * `:read-end`, the date, in milliseconds, at which the scene is expected to be read;
   * `:after?`, for a scene `:draws-after`, its reading is over;
-  * `:advancing?`, a far jump is being computed: the play waits for it.
+  * `:advancing?`, a far jump is being computed: the play waits for it;
+  * `:draw-ms`, what a draw costs on this device, in milliseconds, as measured by the interface: the draws of a tick
+    are kept within [[draw-budget-ms]], so a slow device draws behind the reading rather than freezing.
 
   Played, a scene leaves `:look` seconds to look at what it reveals, then is read, aloud or in the time to read it: its
   draws are played during this reading, to end with it, or, for a scene `:draws-after` some seconds, in these seconds
@@ -32,6 +34,16 @@
   (int (* 1000 sim-story/pause-seconds)))
 
 (def scene-steps "Steps of the slider in each scene: every scene takes the same length." 1000)
+
+(def draw-budget-ms
+  "The time the draws of a tick may take: the rest of the interval is left to the page, to show them and to stay
+  responsive."
+  12)
+
+(def behind-wait-ms
+  "The wait between two ticks whose draws are behind the reading: time enough for the page to show them and to answer
+  the visitor."
+  10)
 
 (def voice-patience-ms
   "How long after its expected end a voice which does not tell its end is waited for, before going on without it."
@@ -52,6 +64,15 @@
   ([state i] (sim-story/scene (:story state) i)))
 
 (defn- round "The integer nearest to the positive number `x`." [x] (long (+ 0.5 x)))
+
+(defn draws
+  "The draws `[from to]` the visitor may see in the scene `i`: a scene `:draw-first?` is never shown before its first
+  draw, which it is about, so a visitor coming to it, by a click, the slider or the arrows, sees its point."
+  [state i]
+  (let [{[from to] :draws
+         :keys [draw-first?]}
+        (scene state i)]
+    [(if (and draw-first? (< from to)) (inc from) from) to]))
 
 ;; ********************************************************************************
 ;; Where the story is
@@ -89,7 +110,7 @@
   "The position of the slider."
   [{i :scene
     :as state}]
-  (let [[from to] (:draws (scene state))
+  (let [[from to] (draws state i)
         n (n-shown state)]
     (+ (* i scene-steps) (if (= from to) 0 (round (/ (* scene-steps (- n from)) (- to from)))))))
 
@@ -102,11 +123,14 @@
   ([state i n] (place state i n 1))
   ([state i n dir]
    (let [i (shown-scene state (max 0 (min (dec (nb-scenes state)) i)) dir)
-         [from to] (:draws (scene state i))]
+         [from to] (draws state i)]
      {:scene i
       :n (max from (min to n))})))
 
-(defn start-of "The place of the start of the scene `i`." [state i] (place state i 0))
+(defn start-of
+  "The place of the start of the scene `i`: with its first point for a scene `:draw-first?`."
+  [state i]
+  (place state i 0))
 
 (defn end
   "The place of the end of the story."
@@ -125,13 +149,13 @@
   [{i :scene
     :as state}]
   (let [n (n-shown state)]
-    (if (> n (first (:draws (scene state)))) (place state i (dec n)) (place state (dec i) n -1))))
+    (if (> n (first (draws state i))) (place state i (dec n)) (place state (dec i) n -1))))
 
 (defn at-position
   "The place at the position `v` of the slider."
   [state v]
   (let [i (min (dec (nb-scenes state)) (quot v scene-steps))
-        [from to] (:draws (scene state i))]
+        [from to] (draws state i)]
     (place state i (+ from (round (/ (* (- to from) (- v (* i scene-steps))) scene-steps))))))
 
 (defn go-to
@@ -140,7 +164,7 @@
   [state
    {i :scene
     :keys [n]}]
-  (assoc state :scene i :phase (if (> n (first (:draws (scene state i)))) :looked :start)))
+  (assoc state :scene i :phase (if (> n (first (draws state i))) :looked :start)))
 
 ;; ********************************************************************************
 ;; Play
@@ -181,9 +205,28 @@
          :after? false
          :read-end (+ now (/ (reading-ms (sim-story/text story i level lang)) (pace state)))))
 
+(defn draws-in-budget
+  "The most draws a tick may make on this device: those of [[draw-budget-ms]], as its `:draw-ms` tells; no limit while
+  it is not measured."
+  [{:keys [draw-ms]}]
+  (if (and draw-ms (pos? draw-ms)) (max 1 (long (/ draw-budget-ms draw-ms))) ##Inf))
+
+(defn draw-cost
+  "`state` knowing that `k` draws took `ms` milliseconds: an average weighted toward the last measures. A measure of
+  few draws, where the cost of the tick itself weighs, is left out."
+  [{:keys [draw-ms]
+    :as state}
+   k
+   ms]
+  (if (< k 20)
+    state
+    (let [measure (/ ms k)]
+      (assoc state :draw-ms (if draw-ms (+ (* 0.7 draw-ms) (* 0.3 measure)) measure)))))
+
 (defn- draw
   "Plays the next draws up to `to`, at the speed ending them with the reading: one at a time, or, when they are too fast
-  for one at each tick, the draws of 20 milliseconds together."
+  for one at each tick, the draws of 20 milliseconds together, no more than [[draws-in-budget]]: a device too slow for
+  this speed draws in the budget at each tick, [[behind-wait-ms]] apart, and goes on drawing after the reading."
   [{:keys [read-end]
     :as state}
    to
@@ -191,8 +234,10 @@
   (let [n (n-shown state)
         speed (/ (* 1000 (- to n)) (max 50 (- read-end now)))
         interval (max 20 (/ 1000 speed))
-        k (max 1 (round (/ (* speed interval) 1000)))]
-    [(update state :pilot sim-pilot/advance-to-iteration (inc (min to (+ k n)))) {:wait interval}]))
+        wanted (round (/ (* speed interval) 1000))
+        k (max 1 (min (draws-in-budget state) wanted))]
+    [(update state :pilot sim-pilot/advance-to-iteration (inc (min to (+ k n))))
+     {:wait (if (< k wanted) behind-wait-ms interval)}]))
 
 (defn tick
   "One step of the play at the date `now`, in milliseconds. Returns the new state and what to do, a map of one key:
