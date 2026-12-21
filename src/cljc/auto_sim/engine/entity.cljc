@@ -2,7 +2,10 @@
   "An entity is a part of the model that lives in the `state` with its lifecycle managed.
 
   Entities created by `schedule-entity-every` are identified by a counter kept in the `state` (`::sim/last-entity-id`),
-  so ids are the same from one execution to the other and on every platform (#63)."
+  so ids are the same from one execution to the other and on every platform (#63).
+
+  The entities whose lifecycle has an error are listed in the `state` (`::sim/entities-in-error`), in the order of their
+  first error: `auto-sim.engine.stopping-criteria/stop-entity-error` reads it without going through every entity (#80)."
   (:refer-clojure :exclude [update])
   (:require
    [auto-core.error             :as auto-error]
@@ -20,6 +23,19 @@
   (let [entity-id (inc (get state ::sim/last-entity-id 0))]
     [entity-id (assoc state ::sim/last-entity-id entity-id)]))
 
+(defn- put
+  "Returns `state` where the entity `entity-id` is `entity`. On the path of every event: an `assoc-in` written out."
+  [state entity-id entity]
+  (assoc state ::sim/entity (assoc (::sim/entity state) entity-id entity)))
+
+(defn- add-error
+  "Returns `state` where the entity `entity-id` is `entity` with `error` added to its errors. At its first error, the
+  entity is added to the entities in error (#80)."
+  [state entity-id entity error]
+  (cond-> (put state entity-id (clojure.core/update entity ::sim/errors (fnil conj []) error))
+    (empty? (::sim/errors entity))
+    (clojure.core/update ::sim/entities-in-error (fnil conj []) entity-id)))
+
 (defn create
   "Updates the `state` with a new entity added.
 
@@ -32,22 +48,21 @@
 
   Returns `state` updated."
   [state bucket entity-name entity-id entity-data]
-  (->
-    state
-    (update-in
-     [::sim/entity entity-id]
-     (fn [entity]
-       (if (some? (::sim/created entity))
-         (clojure.core/update entity
-                              ::sim/errors
-                              (fnil conj [])
-                              #::sim{:why ::sim/already-created
-                                     :entity-id entity-id
-                                     :entity-name entity-name
-                                     :entity-state entity-data
-                                     :bucket bucket})
-         ;; The errors already documented, e.g. a failing update before the creation, are kept
-         (assoc entity ::sim/created bucket ::sim/living bucket ::sim/entity-state entity-data))))))
+  (let [entity (get-in state [::sim/entity entity-id])]
+    (if (some? (::sim/created entity))
+      (add-error state
+                 entity-id
+                 entity
+                 #::sim{:why ::sim/already-created
+                        :entity-id entity-id
+                        :entity-name entity-name
+                        :entity-state entity-data
+                        :bucket bucket})
+      ;; The errors already documented, e.g. a failing update before the creation, are kept
+      (put
+       state
+       entity-id
+       (assoc entity ::sim/created bucket ::sim/living bucket ::sim/entity-state entity-data)))))
 
 (defn assign-event
   "Assign `entity-id` to `event`.
@@ -101,45 +116,37 @@
   - `::sim/updating-a-disposed-entity` - the `event`'s entity is disposed already
   - `::sim/updating-a-not-created-entity` - the `event`'s entity does not exist already"
   [state event bucket f & args]
-  (let [{::sim/keys [entity-id]} event]
+  (let [{::sim/keys [entity-id]} event
+        old-entity (get-in state [::sim/entity entity-id])]
     (auto-error/try-all
-     (update-in
-      state
-      [::sim/entity entity-id]
-      (fn [old-entity]
-        (let [updated-entity (-> old-entity
-                                 (assoc ::sim/living bucket)
-                                 (clojure.core/update ::sim/entity-state (partial apply f) args))]
-          (cond
-            (::sim/disposed old-entity)
-            (clojure.core/update
-             updated-entity
-             ::sim/errors
-             (fnil conj [])
-             (update-error entity-id old-entity f args bucket ::sim/updating-a-disposed-entity))
-            (not (::sim/created old-entity))
-            (-> updated-entity
-                (assoc ::sim/created bucket)
-                (clojure.core/update ::sim/errors
-                                     (fnil conj [])
-                                     (update-error entity-id
-                                                   old-entity
-                                                   f
-                                                   args
-                                                   bucket
-                                                   ::sim/updating-a-not-created-entity)))
-            :else updated-entity))))
+     (let [updated-entity (-> old-entity
+                              (assoc ::sim/living bucket)
+                              (clojure.core/update ::sim/entity-state (partial apply f) args))]
+       (cond
+         (::sim/disposed old-entity)
+         (add-error
+          state
+          entity-id
+          updated-entity
+          (update-error entity-id old-entity f args bucket ::sim/updating-a-disposed-entity))
+         (not (::sim/created old-entity))
+         (add-error
+          state
+          entity-id
+          (assoc updated-entity ::sim/created bucket)
+          (update-error entity-id old-entity f args bucket ::sim/updating-a-not-created-entity))
+         :else (put state entity-id updated-entity)))
      (fn [e]
-       (-> state
-           (update-in [::sim/entity entity-id ::sim/errors]
-                      (fnil conj [])
-                      #::sim{:args args
-                             :bucket bucket
-                             :entity-id entity-id
-                             :exception e
-                             :function f
-                             :old-entity (get-in state [::sim/entity entity-id])
-                             :why ::sim/exception-during-update}))))))
+       (add-error state
+                  entity-id
+                  old-entity
+                  #::sim{:args args
+                         :bucket bucket
+                         :entity-id entity-id
+                         :exception e
+                         :function f
+                         :old-entity old-entity
+                         :why ::sim/exception-during-update})))))
 
 (defn state
   "Returns the `state` value of the entity called `entity-id`."
@@ -150,34 +157,28 @@
 
 (defn- dispose*
   [state bucket event dissoc-state?]
-  (let [{::sim/keys [entity-id]} event]
-    (-> state
-        (update-in [::sim/entity entity-id]
-                   (fn [old-entity]
-                     (let [updated-entity (cond-> old-entity
-                                            true (assoc ::sim/disposed bucket)
-                                            dissoc-state? (dissoc ::sim/entity-state))]
-                       (cond
-                         (nil? (::sim/created old-entity))
-                         (-> updated-entity
-                             (assoc ::sim/created bucket)
-                             (assoc ::sim/living bucket)
-                             (clojure.core/update ::sim/errors
-                                                  (fnil conj [])
-                                                  #::sim{:bucket bucket
-                                                         :entity-id entity-id
-                                                         :old-entity old-entity
-                                                         :why
-                                                         ::sim/disposing-a-not-created-entity}))
-                         (some? (::sim/disposed old-entity))
-                         (-> updated-entity
-                             (clojure.core/update ::sim/errors
-                                                  (fnil conj [])
-                                                  #::sim{:bucket bucket
-                                                         :entity-id entity-id
-                                                         :old-entity old-entity
-                                                         :why ::sim/already-disposed}))
-                         :else updated-entity)))))))
+  (let [{::sim/keys [entity-id]} event
+        old-entity (get-in state [::sim/entity entity-id])
+        updated-entity (cond-> old-entity
+                         true (assoc ::sim/disposed bucket)
+                         dissoc-state? (dissoc ::sim/entity-state))]
+    (cond
+      (nil? (::sim/created old-entity))
+      (add-error state
+                 entity-id
+                 (assoc updated-entity ::sim/created bucket ::sim/living bucket)
+                 #::sim{:bucket bucket
+                        :entity-id entity-id
+                        :old-entity old-entity
+                        :why ::sim/disposing-a-not-created-entity})
+      (some? (::sim/disposed old-entity)) (add-error state
+                                                     entity-id
+                                                     updated-entity
+                                                     #::sim{:bucket bucket
+                                                            :entity-id entity-id
+                                                            :old-entity old-entity
+                                                            :why ::sim/already-disposed})
+      :else (put state entity-id updated-entity))))
 
 (defn dispose
   "Disposing the `event`'s entity, its lifecycle will mark `::sim/disposed` at the current `bucket`.

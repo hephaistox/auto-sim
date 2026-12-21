@@ -45,6 +45,22 @@
                       :context {:stopping-iteration iteration
                                 :snapshot-iteration snapshot-iteration}}))))
 
+(defn stop-entity-error-sd
+  "Stops when an entity has an error in its lifecycle. The entities in error are listed in the state by
+  `auto-sim.engine.entity` when the error happens: the cost does not depend on the number of entities."
+  []
+  (fn [snapshot]
+    (let [state (::sim-engine/state snapshot)]
+      (when-let [entity-ids (seq (::sim-engine/entities-in-error state))]
+        (let [errors (into {}
+                           (map (juxt identity
+                                      #(get-in state [::sim-engine/entity % ::sim-engine/errors])))
+                           entity-ids)]
+          #::sim-engine{:doc ["Stops as the lifecycle of the entities `%s` has errors"
+                              (vec entity-ids)]
+                        :id ::sim-engine/entity-error
+                        :errors errors})))))
+
 (defn stop-now-sd
   []
   (fn [_]
@@ -98,6 +114,17 @@
   (when (and (some? model)
              (sim-anomalies/none? (sim-anomalies/state-path state-path) `stop-state-contains))
     (add-to-stopping-definition model (stop-state-contains-sd state-path))))
+
+(defn stop-entity-error
+  "Stops after the first event leaving an error in the lifecycle of an entity, e.g. the update of a disposed one; the
+  cause `::sim/entity-error` gives the errors of each faulty entity, under `::sim/errors` (REQ-ENT-006). Without this
+  criterion the errors are only kept in the entities, see `auto-sim.engine.entity/errors`.
+
+  As any criterion, it is evaluated before an event: an error in the last event of a simulation ends it with
+  `::sim/no-future-events`, read `auto-sim.engine.entity/errors` then."
+  [model]
+  (some-> model
+          (add-to-stopping-definition (stop-entity-error-sd))))
 
 (defn eval
   "Evaluates the `stopping-fns` on `snapshot`.

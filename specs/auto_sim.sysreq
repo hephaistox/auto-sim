@@ -330,12 +330,12 @@ requirements "Entités" scoped-to Entites {
      évolution) ou détruit (avec la date de destruction), et par rien pour une entité inconnue."
     priority must
 
-  // État actuel : les anomalies sont enregistrées (REQ-ENT-008, REQ-ENT-010) mais aucune définition d'arrêt ne les lit.
   REQ-ENT-006 "Arrêt sur cycle de vie corrompu" : unwanted
     depends-on REQ-ENT-008, REQ-SIM-007
-    source "AC-020-02 ; #27 ; #80"
-    "À construire (#80) — Si une entité porte une erreur de cycle de vie et que le modèle l'a demandé, alors auto-sim doit
-     arrêter la simulation par une définition d'arrêt dédiée qui cite l'entité et ses erreurs."
+    source "AC-020-02 ; #27 ; #80 ; engine/stopping_criteria.cljc:stop-entity-error ; test: stopping_criteria_test.cljc:stop-entity-error-sd-test, entity_prop_test.cljc:stop-entity-error-stops-after-the-first-error-test"
+    "Si une entité porte une erreur de cycle de vie et que le modèle l'a demandé, alors auto-sim doit arrêter la
+     simulation avant l'événement suivant, par une définition d'arrêt dédiée dont la cause cite l'entité et ses erreurs ;
+     quand l'erreur vient du dernier événement, la simulation finit faute d'événement futur."
     priority should
 
   REQ-ENT-011 "Événement rattaché à l'entité qui agit" : ubiquitous
