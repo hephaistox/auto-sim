@@ -73,3 +73,14 @@
          (let [routings (sut/start routes (prng))] [(sut/draw routings) (sut/draw routings)]))
       "The same draws on the JVM and in JavaScript (this expected value runs on both)"))
 
+(deftest anomalies-test
+  (let [ids (fn [routes] (mapv ::sim/id (sut/anomalies routes (prng))))]
+    (is (= [] (ids routes)))
+    (is (= [::sim/routes-wrong] (ids {}) (ids nil)))
+    (is (= [::sim/route-probability-wrong] (ids (assoc-in routes [:blue :probability] -1))))
+    (is (= [::sim/operations-wrong] (ids (assoc-in routes [:blue :operations] nil))))
+    (is (= [::sim/processing-time-wrong] (ids (assoc-in routes [:blue :operations 1 :pt] nil))))
+    (is (= [::sim/processing-time-wrong]
+           (ids (assoc-in routes [:blue :operations 1 :pt] {::opti/dstb-name :unknown})))
+        "A distribution auto-opti does not build"))
+  (is (nil? (sut/start {} (prng))) "Wrong routes are not started (#61)"))

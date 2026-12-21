@@ -7,6 +7,7 @@
   (:require
    [auto-core.error             :as auto-error]
    [auto-sim                    :as-alias sim]
+   [auto-sim.engine.anomalies   :as sim-anomalies]
    [auto-sim.engine.event-queue :as sim-queue]))
 
 ;; ********************************************************************************
@@ -234,13 +235,17 @@
       ::sim/disposed))
 
 (defn create-entities-evt
-  "Event to create `n` entities separated with `waiting-time` buckets"
+  "Event to create `n` entities separated with `waiting-time` buckets.
+
+  Returns `nil` and logs a warning when one of these numbers is not an integer, or is negative."
   [bucket n waiting-time type]
-  {::sim/type type
-   ::sim/bucket bucket
-   ::sim/waiting-time waiting-time
-   ::sim/nb-entity 0
-   ::sim/max-nb-entity n})
+  (when (sim-anomalies/none? (sim-anomalies/periodic-creation bucket n waiting-time)
+                             `create-entities-evt)
+    {::sim/type type
+     ::sim/bucket bucket
+     ::sim/waiting-time waiting-time
+     ::sim/nb-entity 0
+     ::sim/max-nb-entity n}))
 
 ;; ********************************************************************************
 ;; Public API

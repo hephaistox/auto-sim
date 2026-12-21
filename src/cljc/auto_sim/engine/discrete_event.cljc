@@ -36,7 +36,9 @@
   Specification: `specs/auto_sim.sysreq` (REQ-SIM-*)."
   (:require
    [auto-core.error                   :as auto-error]
+   [auto-core.log                     :as core-log]
    [auto-sim                          :as-alias sim]
+   [auto-sim.engine.anomalies         :as sim-anomalies]
    [auto-sim.engine.event-queue       :as sim-queue]
    [auto-sim.engine.stopping-criteria :as sim-sc]))
 
@@ -79,16 +81,20 @@
                 event-execution (get event-registry event-type)]
             (cond
               (not (fn? event-execution))
-              (on-next-event
-               [#::sim{:id ::sim/execution-not-found
-                       :doc
-                       ["Event has an unknown event type `%s` (event is `%s`, possible values are `%s`)"
-                        event-type
-                        current-event
-                        (vec (keys event-registry))]
-                       :event current-event
-                       :possible-types (vec (keys event-registry))
-                       :not-found-type (::sim/type current-event)}])
+              (let
+                [cause
+                 #::sim{:id ::sim/execution-not-found
+                        :doc
+                        ["Event has an unknown event type `%s` (event is `%s`, possible values are `%s`)"
+                         event-type
+                         current-event
+                         (vec (keys event-registry))]
+                        :event current-event
+                        :possible-types (vec (keys event-registry))
+                        :not-found-type (::sim/type current-event)}]
+                ;; A configuration error discovered during the execution (#61)
+                (core-log/warn-data cause "event type not found in the event registry")
+                (on-next-event [cause]))
               ;; Compared to the current date, it would raise on the JVM but not in JavaScript
               (nil? event-bucket)
               (-> (on-next-event [#::sim{:id ::sim/failed-event-execution
@@ -177,14 +183,18 @@
 
   It is initialiazed with `future-events` (will be turned into a vec to maintain proper order) and `state`.
 
-  Starts at `iteration` `1` and date `bucket`, with no `past-events`."
+  Starts at `iteration` `1` and date `bucket`, with no `past-events`.
+
+  Returns `nil` and logs a warning when `bucket` is not an integer. To check the whole model, see
+  `auto-sim.engine.anomalies/model`."
   [model bucket state future-events]
-  (assoc model
-         ::sim/bucket bucket
-         ::sim/future-events (vec future-events)
-         ::sim/iteration 1
-         ::sim/state (if (empty? state) {} state)
-         ::sim/past-events []))
+  (when (sim-anomalies/none? (sim-anomalies/bucket bucket) `initial-snapshot)
+    (assoc model
+           ::sim/bucket bucket
+           ::sim/future-events (vec future-events)
+           ::sim/iteration 1
+           ::sim/state (if (empty? state) {} state)
+           ::sim/past-events [])))
 
 (defn continue
   "Continue execution of model, starts with `snapshot`.
@@ -204,12 +214,13 @@
   Note that particular attention has been paid to leverage model's preparation, e.g. stopping-criteria and middlewares aren't translated again, just their `scheduler` version is.
 
   Returns last snapshot and the `stopping-criteria`. Its `::sim/future-events` are a queue, see
-  `auto-sim.engine.event-queue/events` to read them."
+  `auto-sim.engine.event-queue/events` to read them. `nil` for a `nil` model, which a constructor has refused to build
+  (#61)."
   [model]
-  (-> model
-      continue*
-      (update ::sim/past-events vec)
-      (update ::sim/stopping-criteria vec)))
+  (some-> model
+          continue*
+          (update ::sim/past-events vec)
+          (update ::sim/stopping-criteria vec)))
 
 (defn clear-stopping-definition
   "Clear existing stopping definition"
@@ -217,27 +228,29 @@
   (dissoc model ::sim/stopping-definition))
 
 (defn run
-  "Starts a model execution."
+  "Starts a model execution; `nil` for a `nil` model, as [[continue]]."
   [{::sim/keys [bucket iteration future-events state past-events]
     :as model}]
-  (cond-> model
-    (nil? bucket) (assoc ::sim/bucket 0)
-    (nil? future-events) (assoc ::sim/future-events [])
-    (nil? iteration) (assoc ::sim/iteration 1)
-    (nil? state) (assoc ::sim/state {})
-    (nil? past-events) (assoc ::sim/past-events [])
-    :else continue))
+  (when (some? model)
+    (cond-> model
+      (nil? bucket) (assoc ::sim/bucket 0)
+      (nil? future-events) (assoc ::sim/future-events [])
+      (nil? iteration) (assoc ::sim/iteration 1)
+      (nil? state) (assoc ::sim/state {})
+      (nil? past-events) (assoc ::sim/past-events [])
+      :else continue)))
 
 (defn- with-temporary-stop
   "Continues `model` with the stopping definition added by `add-stop`, then gives back its own stopping definition:
   the temporary criterion is not left in the returned snapshot (#63)."
   [model add-stop]
   (let [stopping-definition (::sim/stopping-definition model)]
-    (cond-> (-> model
-                add-stop
-                continue)
-      (nil? stopping-definition) (dissoc ::sim/stopping-definition)
-      (some? stopping-definition) (assoc ::sim/stopping-definition stopping-definition))))
+    (when-let [snapshot (-> model
+                            add-stop
+                            continue)]
+      (cond-> snapshot
+        (nil? stopping-definition) (dissoc ::sim/stopping-definition)
+        (some? stopping-definition) (assoc ::sim/stopping-definition stopping-definition)))))
 
 (defn run-to
   "Runs until bucket `bucket`: every event dated up to `bucket` is executed, none after (#63). The stopping

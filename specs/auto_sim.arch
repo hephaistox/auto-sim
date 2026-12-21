@@ -62,7 +62,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
   }
 
   // source: deps.edn (:deps com.github.hephaistox/auto-core)
-  externalSystem AutoCore :: "auto-core : code portable (erreurs, REQ-NFR-008), structures de données (priority-map)" {
+  externalSystem AutoCore :: "auto-core : code portable (erreurs, journal, REQ-NFR-008), structures de données (priority-map)" {
     provides CodePortable
     provides FileDePriorite
   }
@@ -339,6 +339,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // Les identifiants d'entités et de consommations sont des compteurs depuis #63 : auto-core.uuid n'est plus utilisé.
     interface CodePortable :: "auto-core : ce qui diffère d'une plateforme à l'autre, pour que le noyau n'en contienne rien (REQ-NFR-008)" {
       tryAll(1: required ValeurEdn expression, 2: required ValeurEdn gestionnaire) returns ValeurEdn :: "[auto-core.error/try-all]"
+      warnData(1: required MapLibre donnees, 2: required string message) returns ValeurEdn :: "Avertissement journalisé d'une erreur de configuration, option C d'auto-opti (#61) [auto-core.log/warn-data]"
     }
 
     // source: auto-core, src/cljc/auto_core/data/priority_map.cljc ; appelée par engine/event_queue.cljc (#8)
@@ -471,7 +472,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     container NoyauPortable :: "Noyau portable : moteur à événements discrets, entités, ressources, production et gammes ; fonctions pures sur des maps :auto-sim/*, sans aucune dépendance de rendu (engine/ et production/ ne requièrent qu'auto-core, pour le code portable)" technology "Clojure/ClojureScript (.cljc), bibliothèque deps.edn consommée par :git/sha" satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-003, REQ-NFR-007, REQ-RND-004, REQ-VV-001] {
 
       // source: src/cljc/auto_sim/engine/discrete_event.cljc
-      component MoteurAEvenementsDiscrets :: "Ordonnanceur : tient les événements futurs dans une priority-map ordonnée par ::sim/sorter (event-queue, #8), évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events) ; pilotage pur pas à pas (auto-sim.engine.pilot, #54) ; anomalies d'un modèle (auto-sim.engine.anomalies, #59)" satisfies [REQ-CTL-006, REQ-SIM-001, REQ-SIM-002, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-SIM-026, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
+      component MoteurAEvenementsDiscrets :: "Ordonnanceur : tient les événements futurs dans une priority-map ordonnée par ::sim/sorter (event-queue, #8), évalue les critères d'arrêt avant chaque événement, exécute la fonction de ::sim/event-registry, documente les cas limites en causes d'arrêt ; conserve la trace complète (::sim/past-events) ; pilotage pur pas à pas (auto-sim.engine.pilot, #54) ; anomalies d'un modèle et des constructeurs (auto-sim.engine.anomalies, #59, #61)" satisfies [REQ-CTL-006, REQ-SIM-001, REQ-SIM-002, REQ-SIM-003, REQ-SIM-004, REQ-SIM-006, REQ-SIM-009, REQ-SIM-010, REQ-SIM-011, REQ-SIM-012, REQ-SIM-013, REQ-SIM-014, REQ-SIM-015, REQ-SIM-016, REQ-SIM-017, REQ-SIM-022, REQ-SIM-026, REQ-SIM-027, REQ-RND-004] realizes module MoteurAEvenementsDiscrets {
         provides FaireTournerLaSimulation
         provides ChangerLesEvenementsFuturs
         requires ExecutionDUnEvenement
@@ -505,6 +506,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       component RessourcesEtConsommateurs :: "Ressources de capacité limitée sous ::sim/resource : saisie, file d'attente, libération, changement de capacité ; politiques FIFO/LIFO et sans préemption passées en fonctions ; consommations identifiées par uuid" satisfies [REQ-RC-001, REQ-RC-002, REQ-RC-007, REQ-RC-008, REQ-RC-011, REQ-RC-014] realizes module RessourcesEtConsommateurs {
         provides PartagerLesRessources
         requires FaireVivreLesEntites
+        requires CodePortable
       }
 
       // source: src/cljc/auto_sim/production/route.cljc, production/machine.cljc (hors de engine/, dépend de lui, #16)
@@ -648,6 +650,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: src/cljc/auto_sim/engine/event_queue.cljc (#8)
     connect MoteurAEvenementsDiscrets.FileDePriorite -> AutoCore.FileDePriorite over "Appel de fonction" sync
     connect Entites.CodePortable -> AutoCore.CodePortable over "Macro" sync
+    // source: src/cljc/auto_sim/engine/rc.cljc (auto-core.log/warn-data, #61)
+    connect RessourcesEtConsommateurs.CodePortable -> AutoCore.CodePortable over "Appel de fonction" sync
     // source: src/cljc/auto_sim/production/routings.cljc (require auto-opti.proba-dist)
     connect Gammes.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: #38, src/cljc/auto_sim/alea.cljc

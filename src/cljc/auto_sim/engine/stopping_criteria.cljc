@@ -3,6 +3,7 @@
   (:refer-clojure :exclude [eval remove])
   (:require
    [auto-sim                    :as-alias sim-engine]
+   [auto-sim.engine.anomalies   :as sim-anomalies]
    [auto-sim.engine.event-queue :as sim-queue]))
 
 ;; ********************************************************************************
@@ -68,26 +69,35 @@
 
 (defn stop-now
   [model]
-  (-> model
-      (add-to-stopping-definition (stop-now-sd))))
+  (some-> model
+          (add-to-stopping-definition (stop-now-sd))))
 
 (defn stop-bucket
-  "Stops before the first event dated after `stopping-bucket`."
+  "Stops before the first event dated after `stopping-bucket`.
+
+  Returns `nil` and logs a warning when it is not an integer."
   [model stopping-bucket]
-  (-> model
-      (add-to-stopping-definition (stop-bucket-sd stopping-bucket))))
+  (when (and (some? model)
+             (sim-anomalies/none? (sim-anomalies/bucket stopping-bucket) `stop-bucket))
+    (add-to-stopping-definition model (stop-bucket-sd stopping-bucket))))
 
 (defn stop-iteration
-  "Stops at iteration `iteration`"
+  "Stops at iteration `iteration`.
+
+  Returns `nil` and logs a warning when it is not an integer."
   [model iteration]
-  (-> model
-      (add-to-stopping-definition (stop-iteration-sd iteration))))
+  (when (and (some? model)
+             (sim-anomalies/none? (sim-anomalies/iteration iteration) `stop-iteration))
+    (add-to-stopping-definition model (stop-iteration-sd iteration))))
 
 (defn stop-state-contains
-  "Stops when the state contains a value at `state-path`; `nil` and `false` do not stop."
+  "Stops when the state contains a value at `state-path`; `nil` and `false` do not stop.
+
+  Returns `nil` and logs a warning when `state-path` is not a list of keys."
   [model state-path]
-  (-> model
-      (add-to-stopping-definition (stop-state-contains-sd state-path))))
+  (when (and (some? model)
+             (sim-anomalies/none? (sim-anomalies/state-path state-path) `stop-state-contains))
+    (add-to-stopping-definition model (stop-state-contains-sd state-path))))
 
 (defn eval
   "Evaluates the `stopping-fns` on `snapshot`.

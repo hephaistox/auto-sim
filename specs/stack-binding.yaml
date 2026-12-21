@@ -97,7 +97,7 @@ protocols:
 # Composant → bibliothèque, telles que le code les requiert
 libraries:
   langage:  { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.8.1686 en CI)" }
-  autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity), REQ-NFR-008 ; auto-core.data.priority-map (engine.event-queue, #8)" }
+  autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.discrete-event, engine.entity), REQ-NFR-008 ; auto-core.log/warn-data (engine.anomalies, engine.discrete-event, engine.rc : option C, #61) ; auto-core.data.priority-map (engine.event-queue, #8)" }
   autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git, épinglé sur main", usage: "par la façade auto-sim.alea : prng, proba-dist, seed (graines par adresse) ; maths (ui.time-picker, replications, demo.montecarlo) ; tb-var (demo.montecarlo, #14 à venir)" }
 
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, devcards)

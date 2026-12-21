@@ -15,9 +15,10 @@
 
   Specification: `specs/auto_sim.sysreq` REQ-CTL-004, REQ-CTL-005."
   (:require
-   [auto-opti.sample :as opt-sample]
-   [auto-sim         :as-alias sim]
-   [auto-sim.alea    :as sim-alea]))
+   [auto-opti.sample          :as opt-sample]
+   [auto-sim                  :as-alias sim]
+   [auto-sim.alea             :as sim-alea]
+   [auto-sim.engine.anomalies :as sim-anomalies]))
 
 (defn replication
   "The result of the replication number `n` (from 0) of `seed`."
@@ -31,16 +32,38 @@
   [run-fn seeds]
   (map-indexed (partial replication run-fn) seeds))
 
+(defn anomalies
+  "The anomalies of the parameters of [[run]], as data; empty when there is none (see `auto-sim.engine.anomalies`)."
+  [run-fn master-seed stop?]
+  (cond-> []
+    (not (fn? run-fn)) (conj (sim-anomalies/anomaly
+                              ::sim/run-fn-wrong
+                              ["The model should be a function of the seed, not `%s`" run-fn]
+                              nil))
+    (not (uuid? master-seed)) (conj (sim-anomalies/anomaly
+                                     ::sim/master-seed-wrong
+                                     ["The master seed should be a uuid, not `%s`" master-seed]
+                                     nil))
+    (not (or (ifn? stop?) (and (integer? stop?) (pos? stop?))))
+    (conj
+     (sim-anomalies/anomaly
+      ::sim/stopping-rule-wrong
+      ["The stopping rule should be a function of the replications or their number, at least 1, not `%s`"
+       stop?]
+      nil))))
+
 (defn run
   "Runs replications of `run-fn` with the seeds derived from `master-seed`, while `(stop? replications)`, evaluated on
   the vector of the replications already obtained, is falsy.
 
-  `stop?` may be an integer, the number of replications. Returns the vector of the replications."
+  `stop?` may be an integer, the number of replications. Returns the vector of the replications, or `nil` with a logged
+  warning when a parameter is wrong, see [[anomalies]]."
   [run-fn master-seed stop?]
-  (let [stop? (if (integer? stop?) #(>= (count %) stop?) stop?)]
-    (reduce (fn [acc r] (let [acc (conj acc r)] (if (stop? acc) (reduced acc) acc)))
-            []
-            (results run-fn (map #(sim-alea/replication-seed master-seed %) (range))))))
+  (when (sim-anomalies/none? (anomalies run-fn master-seed stop?) `run)
+    (let [stop? (if (integer? stop?) #(>= (count %) stop?) stop?)]
+      (reduce (fn [acc r] (let [acc (conj acc r)] (if (stop? acc) (reduced acc) acc)))
+              []
+              (results run-fn (map #(sim-alea/replication-seed master-seed %) (range)))))))
 
 ;; ********************************************************************************
 ;; Aggregation
