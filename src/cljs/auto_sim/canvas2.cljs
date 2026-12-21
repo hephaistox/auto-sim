@@ -5,9 +5,7 @@
   - save the state in the local storage
   - it represents graphically the simulation state"
   (:require
-   [auto-sim               :as-alias sim]
-   [auto-web.local-storage :as-alias ls
-                           :refer    [get-ls set-ls!]]
+   [auto-web.local-storage :refer [get-ls set-ls!]]
    [re-frame.core          :refer [dispatch
                                    inject-cofx
                                    reg-cofx

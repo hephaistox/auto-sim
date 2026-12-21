@@ -1,6 +1,6 @@
 (ns auto-sim.engine.stopping-criteria
   "Stopping criterias model when the simulation should stop."
-  (:refer-clojure :exclude [eval remove])
+  (:refer-clojure :exclude [eval])
   (:require
    [auto-sim                    :as-alias sim-engine]
    [auto-sim.engine.anomalies   :as sim-anomalies]
