@@ -78,10 +78,6 @@
                     exit)}
   gha {:doc "For github action tests"
        :task (do (shell "bb clj-test all -v") (shell "bb cljs-node-test all -v"))}
-  tidy {:doc "Check the work is over: nothing uncommitted, unpushed, no stray branch, issue or PR, the chain green"
-        :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"])
-                  exit)}
   heph-info {:doc "Hephaistox project info"
              :extra-paths ["env/dev/resources"]
              :requires [[auto-build.tasks.heph-info :as heph-info]
@@ -148,6 +144,12 @@
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:repl] 7008)
                   exit)}
+  tidy
+  {:doc
+   "Check the work is over: nothing uncommitted, unpushed, no stray branch, issue or PR, the chain green"
+   :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
+   :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"])
+             exit)}
   voice
   {:doc
    "Records the voice of the demonstrators with Piper, for the paragraphs whose text changed; `bb voice <demonstrator>` for one"
