@@ -2,16 +2,16 @@
 #+author: Anthony CAUMOND
 # See full fledge org example here https://github.com/fniessen/refcard-org-mode/blob/master/README.org?plain=1
 
-[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]]
+[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml][https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml/badge.svg]]
 
 [[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-sim/discussions][https://img.shields.io/badge/discussions-blue.svg]]
-[[https://hephaistox.github.io/auto-sim/][https://img.shields.io/badge/documentation-blue.svg]]
+[[https://github.com/hephaistox/auto-sim/tree/main/specs][https://img.shields.io/badge/documentation-blue.svg]]
 
 `auto-sim` is about discrete event simulation.
 
 The library is compatible with clojure and clojurescript to be able to run a simulation in both environments.
 
-[[file:docs/img/automaton_small_duck.png]]
+[[file:docs/img/automaton_duck.png]]
 
 #+BEGIN_QUOTE
 If every tool, when ordered, or even of its own accord, could do the work that befits it, just as the creations of Daedalus moved of themselves, or the tripods of Hephaestus went of their own accord to their sacred work, if the shuttle would weave and the plectrum touch the lyre without a hand to guide them, master-craftsmen would have no need of assistants and masters no need of slaves ~ Aristotle, Politics 1253b
