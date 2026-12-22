@@ -7,7 +7,7 @@
                                            :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
            :cljs-deps {:extra-deps {binaryage/devtools {:mvn/version "1.0.7"}
                                     com.github.hephaistox/auto-web
-                                    {:git/sha "684eadb3d44bd68f9deb8d834c38375c0412e319"
+                                    {:git/sha "07f7ffc2a9e0ed60340b92d453228f410b0f957c"
                                      :git/url "https://github.com/hephaistox/auto-web"
                                      :hephaistox/dir "../auto_web"
                                      :hephaistox/url "https://github.com/hephaistox/auto-web"}
