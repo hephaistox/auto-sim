@@ -106,8 +106,7 @@ libraries:
 
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, portfolio)
 cljs:
-  autoWebCljc:    { lib: com.github.hephaistox/auto-web-cljc, version: "git, épinglé sur main", usage: "aucun require depuis 0a31163 ; dépendance gardée, elle resservira" }
-  autoWebCljs:    { lib: com.github.hephaistox/auto-web-cljs, version: "git, épinglé sur main", usage: "aucun require depuis le retrait de canvas2 (#18) ; dépendance gardée, elle apporte re-frame 1.4.7 et reagent" }
+  autoWeb:        { lib: com.github.hephaistox/auto-web, version: "git, épinglé sur main", usage: "aucun require ; dépendance gardée, elle resservira" }
   graphiques:     { lib: "Chart.js (global js/Chart)", version: "non déclarée : chargée depuis un CDN dans env/portfolio/resources/index.html", usage: "auto-sim.charts" }
   react:          { lib: "react, react-dom", version: "19.3.1 (package.json)" }
   shadowCljs:     { lib: thheller/shadow-cljs, version: "3.6.0 (alias :cljs-deps et npm, contrôlé par bb deps-check)" }
