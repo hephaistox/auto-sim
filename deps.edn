@@ -8,14 +8,14 @@
            :cljs-deps {:extra-deps {binaryage/devtools {:mvn/version "1.0.7"}
                                     com.github.hephaistox/auto-web-cljc
                                     {:deps/root "auto_web_cljc"
-                                     :git/sha "eb05a7a6f48319a4b6d4a4f9b82c2e1c16b28e6b"
+                                     :git/sha "a834a7055846226005a2f1c78dd2c0851ebbe8eb"
                                      :git/url "https://github.com/hephaistox/auto-web"
                                      :hephaistox/dir "../auto_web"
                                      :hephaistox/root "auto_web_cljc"
                                      :hephaistox/url "https://github.com/hephaistox/auto-web"}
                                     com.github.hephaistox/auto-web-cljs
                                     {:deps/root "auto_web_cljs"
-                                     :git/sha "eb05a7a6f48319a4b6d4a4f9b82c2e1c16b28e6b"
+                                     :git/sha "a834a7055846226005a2f1c78dd2c0851ebbe8eb"
                                      :git/url "https://github.com/hephaistox/auto-web"
                                      :hephaistox/dir "../auto_web"
                                      :hephaistox/root "auto_web_cljs"
@@ -46,8 +46,8 @@
                            {:git/sha "aef6defb060f73940d283e521b1379c05f414265"}}
                     :ns-default webjar
                     :paths ["env/montecarlo/build"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "150be72e2e8c6f53b55a5a4377832c7daa344662"
+ :deps {com.github.hephaistox/auto-core {:git/sha "4c4bbeee0f0862ecacc15d59c6fdc3877bae3928"
                                          :hephaistox/dir "../auto_core"}
-        com.github.hephaistox/auto-opti {:git/sha "a3ce9818787b718df1fff72a3798208ce5658b7a"
+        com.github.hephaistox/auto-opti {:git/sha "fd6aaa7e26d2a7acd0abe164cf84923b9cb5c553"
                                          :hephaistox/dir "../auto_opti"}}
  :paths ["src" "resources"]}
