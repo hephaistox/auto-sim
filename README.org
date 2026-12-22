@@ -2,10 +2,10 @@
 #+author: Anthony CAUMOND
 # See full fledge org example here https://github.com/fniessen/refcard-org-mode/blob/master/README.org?plain=1
 
-[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]]
+[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]]
 
 [[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-sim/discussions][https://img.shields.io/badge/discussions-blue.svg]]
-[[https://hephaistox.github.io/auto-sim/][https://img.shields.io/badge/api-blue.svg]]
+[[https://hephaistox.github.io/auto-sim/][https://img.shields.io/badge/documentation-blue.svg]]
 
 `auto-sim` is about discrete event simulation.
 
