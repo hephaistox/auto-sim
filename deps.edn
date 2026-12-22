@@ -48,6 +48,6 @@
                     :paths ["env/montecarlo/build"]}}
  :deps {com.github.hephaistox/auto-core {:git/sha "0d125b09c0925f6629896178b339bb173619abf3"
                                          :hephaistox/dir "../auto_core"}
-        com.github.hephaistox/auto-opti {:git/sha "11fd19b2cc50442f491295a46e7fb60e203dd592"
+        com.github.hephaistox/auto-opti {:git/sha "e21b3daa4bce8df7c1b0bb5378bb2e8e7dc01f44"
                                          :hephaistox/dir "../auto_opti"}}
  :paths ["src" "resources"]}
