@@ -148,7 +148,7 @@ chaineDependances:
   - { etape: hebdomadaire, outil: "dependencies.yml : bb deps, bb format, PR, validation puis merge" }
   - { etape: dependabot,   outil: "dependabot_merge.yml" }
   - { etape: epinglages,   outil: "deps_check.yml : bb deps-check sur les PR vers main et sur main (épinglages hephaistox sur main, aucun local)" }
-  - { etape: documentation, outil: "docs.yml : bb docs à chaque tag (pages Specy, codox, wiki)" }
+  - { etape: documentation, outil: "docs.yml : bb docs à chaque tag (pages Specy, codox)" }
 
 branches:
   main: "nouveau moteur (PR #52 fusionnée) ; branche épinglée par les consommateurs"
