@@ -7,7 +7,7 @@
                                            :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
            :cljs-deps {:extra-deps {binaryage/devtools {:mvn/version "1.0.7"}
                                     com.github.hephaistox/auto-web
-                                    {:git/sha "5a55ad35354b63deedbf4ca0030e081fd6aa3e8f"
+                                    {:git/sha "eadfc66e1ce52767eb42de21a91a905d08d410f8"
                                      :git/url "https://github.com/hephaistox/auto-web"
                                      :hephaistox/dir "../auto_web"
                                      :hephaistox/url "https://github.com/hephaistox/auto-web"}
@@ -37,9 +37,9 @@
                            {:git/sha "aef6defb060f73940d283e521b1379c05f414265"}}
                     :ns-default webjar
                     :paths ["env/montecarlo/build"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "273545e7395c229dd30e93a4c7464dce08971885"
+ :deps {com.github.hephaistox/auto-core {:git/sha "bb717dcc7e136c8f52f781a1e98aa6f91d82422e"
                                          :hephaistox/dir "../auto_core"}
-        com.github.hephaistox/auto-opti {:git/sha "4afda3a48af581f1d4f97b0804c262acd109a606"
+        com.github.hephaistox/auto-opti {:git/sha "c84c477d7a624aef76dcbaeae3c787708b66ddd6"
                                          :hephaistox/dir "../auto_opti"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
              "maven-central" {:url "https://repo1.maven.org/maven2/"}}
