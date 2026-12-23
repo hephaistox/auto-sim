@@ -1,5 +1,5 @@
 {:aliases {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
-                         org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}
+                         org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
                   :main-opts ["-m" "antq.core"]}
            :clj-test-runner {:exec-fn cognitect.test-runner.api/test
                              :extra-deps {com.cognitect/test-runner
@@ -11,10 +11,10 @@
                                      :git/url "https://github.com/hephaistox/auto-web"
                                      :hephaistox/dir "../auto_web"
                                      :hephaistox/url "https://github.com/hephaistox/auto-web"}
-                                    no.cjohansen/portfolio {:mvn/version "2025.11.2"}
+                                    no.cjohansen/portfolio {:mvn/version "2026.03.1"}
                                     re-frame/re-frame {:mvn/version "1.4.7"}
                                     re-frisk/re-frisk {:mvn/version "1.7.1"}
-                                    thheller/shadow-cljs {:mvn/version "3.6.0"}}
+                                    thheller/shadow-cljs {:mvn/version "3.7.1"}}
                        :extra-paths ["test/unit" "test/demo" "env/portfolio/src"]}
            :codox {:exec-args
                    {:description "`auto-sim` provide simulation features (activity and event based)"
