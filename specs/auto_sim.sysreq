@@ -801,7 +801,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-015 "Démonstrateur conforme aux règles web de la landing" : ubiquitous
     depends-on REQ-UI-014
-    source "Constraint: Règles web du socle pour un démonstrateur intégré à la landing ; socle:REQ-SWB-005, socle:REQ-SWB-008, socle:REQ-SWB-020 ; #47 ; test: test/browser/montecarlo_landing.mjs (bb montecarlo-check, job montecarlo de commit_validation.yml), tools/audit.mjs d'auto-web"
+    source "Constraint: Règles web du socle pour un démonstrateur intégré à la landing ; socle:REQ-SWB-005, socle:REQ-SWB-008, socle:REQ-SWB-020 ; #47 ; test: test/browser/montecarlo_landing.mjs (bb montecarlo-check, audit.yml), tools/audit.mjs d'auto-web"
     :: "Vérifié sur le bundle de release, servi avec la CSP exacte de la landing, à chaque push"
     "Le bundle de release du démonstrateur Monte-Carlo doit s'afficher sous la politique de sécurité du contenu de la
      landing (scripts et styles servis par l'application, sans script inline ni style injecté) sans aucune violation,
@@ -930,5 +930,24 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
         require des bibliothèques de test. Vérifiée hors test : relecture"
     "auto-sim ne doit écrire dans son code cljc ni conditionnel de lecture, ni appel direct à la JVM ou à JavaScript :
      ce qui diffère d'une plateforme à l'autre doit venir d'auto-opti ou d'auto-core."
+    priority must
+
+  REQ-NFR-009 "Validation de chaque push" : event-driven
+    source "Constraint: Règles du socle applicables à une bibliothèque ; socle:REQ-DPT-001 ; .github/workflows/commit_validation.yml, .github/tool-versions.env"
+    :: "Chaque outil a sa version fixée hors des workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008). Un refus passager de
+        Maven Central, doublé d'un miroir, ne fait pas échouer la validation (socle:REQ-CHD-011). bb gha donne le même
+        résultat sur le poste (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent. Le bundle du
+        démonstrateur est vérifié à côté (REQ-UI-015)"
+    "Quand un commit qui ne change pas que des textes est poussé sur une branche du dépôt d'auto-sim, la CI doit lancer
+     bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles et, en
+     parallèle, tests par propriété)."
+    priority must
+
+  REQ-NFR-010 "Démonstrateur publié une fois vérifié" : unwanted
+    source "Constraint: Règles du socle applicables à une bibliothèque ; socle:REQ-CHD-002 ; .github/workflows/publish_montecarlo.yml"
+    :: "La landing sert ce jar : il ne doit rien contenir qu'un contrôle aurait refusé. Vérifiée hors test : relecture du
+        workflow"
+    "Si « Commit validation », « Audit » ou « Vulnerabilities » n'a pas réussi sur un commit d'auto-sim, alors la CI ne
+     doit pas publier le démonstrateur Monte-Carlo de ce commit."
     priority must
 }

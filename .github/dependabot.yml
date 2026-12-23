@@ -8,6 +8,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # A version published since less than 7 days waits; a security fix does not (socle:REQ-MAJ-007)
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ['*']
@@ -16,6 +19,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # A version published since less than 7 days waits; a security fix does not (socle:REQ-MAJ-007)
+    cooldown:
+      default-days: 7
     groups:
       npm:
         patterns: ['*']

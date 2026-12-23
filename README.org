@@ -2,7 +2,7 @@
 #+author: Anthony CAUMOND
 # See full fledge org example here https://github.com/fniessen/refcard-org-mode/blob/master/README.org?plain=1
 
-[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml][https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml/badge.svg]]
+[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/audit.yml][https://github.com/hephaistox/auto-sim/actions/workflows/audit.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/vulnerabilities.yml][https://github.com/hephaistox/auto-sim/actions/workflows/vulnerabilities.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/release.yml][https://github.com/hephaistox/auto-sim/actions/workflows/release.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml][https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml/badge.svg]]
 
 [[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-sim/discussions][https://img.shields.io/badge/discussions-blue.svg]]
 [[https://github.com/hephaistox/auto-sim/tree/main/specs][https://img.shields.io/badge/documentation-blue.svg]]
@@ -31,8 +31,12 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 * Commands
 - ~bb montecarlo~: compiles the Monte-Carlo demonstrator, serves it on http://localhost:3010 and opens it.
 - ~bb webjar~: builds the webjar ~com.github.hephaistox/demo-montecarlo~ of the demonstrator in ~target/~, its bundle under the resource path ~public/demos/montecarlo~.
-- ~bb clj-test~, ~bb cljs-node-test~, ~bb lint~, ~bb format~: tests, lint and format.
-- ~bb prop-test~: property tests of ~test/prop~, on the JVM; executed by the CI in its own job, not by ~bb bp~.
+- ~bb try~: try by hand, the Monte-Carlo demonstrator.
+- ~bb bp~: fast tests before pushing, ~bb format~, ~bb lint~ and ~bb test~ (the Clojure tests).
+- ~bb gha~: every test, exactly what « Commit validation » runs; a new test is added to that task. Its two parts run side by side in the CI: ~tests~ (format, lint, Clojure and ClojureScript tests, no unused dependency) and ~properties~ (~bb prop-test~, the property tests of ~test/prop~, on the JVM).
+- ~bb montecarlo-check~: the release bundle of the demonstrator under the CSP of the landing, and its accessibility; « Audit » runs it on each push, beside « Commit validation ».
+- ~bb claude-ship -m "..."~: delivers the work, one commit, up to ~main~; ~bb claude-release -t <version>~ publishes a version.
+- ~bb vulns~, ~bb deps-used~, ~bb deps-check~, ~bb socle~: known vulnerabilities, unused dependencies, pins and conformity registry to the [[https://github.com/hephaistox/auto-socle][socle]] (~specs/socle.edn~).
 
 * LICENCE
 Dual licensed: AGPL-3.0 (see [[LICENSE.md]]) or a commercial license from Hephaistox.

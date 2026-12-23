@@ -18,41 +18,55 @@ jobs:
     permissions:
       contents: write   # the GitHub release of the tag, with the bundle attached
       packages: write
-    runs-on: ubuntu-latest
+      actions: read     # the checks of the commit
+    runs-on: ubuntu-24.04
     env:
       VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Version from the tag or the input
         run: echo "VERSION=${VERSION#demo-montecarlo-v}" >> $GITHUB_ENV
+      - name: Checks of the commit
+        # Only a commit every check has accepted is published (socle:REQ-CHD-002)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for w in commit_validation audit vulnerabilities; do
+            ok=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w.yml" -c "$GITHUB_SHA" -s success --json databaseId -q length)
+            [ "$ok" -gt 0 ] || { echo "::error::$w has not succeeded on $GITHUB_SHA"; exit 1; }
+          done
+      - name: Versions of the tools
+        # Fixed in .github/tool-versions.env, out of the workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008)
+        run: grep -E '^[A-Z0-9_]+=' .github/tool-versions.env >> "$GITHUB_ENV"
       - name: Install java, and maven's settings for GitHub Packages
         # server-id github, with GITHUB_ACTOR / GITHUB_TOKEN as credentials (setup-java's defaults)
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
-          java-version: '21'
-          check-latest: true
+          java-version: ${{ env.JAVA_VERSION }}
       - name: Install clojure tools
         # See https://github.com/DeLaGuardo/setup-clojure/commits/main/
         uses: DeLaGuardo/setup-clojure@904f30e4c15ed93873427f018aac3de830a2f04a #v13.8.0
         with:
-          cli: 1.12.8.1686
-          bb: 1.13.230
+          cli: ${{ env.CLOJURE_CLI_VERSION }}
+          bb: ${{ env.BB_VERSION }}
       - name: Install node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - name: Install npm dependencies
-        # react-highlight.js (dev only, not in the demonstrator) asks for react <= 16: its peer is ignored, as locally
-        run: npm ci --legacy-peer-deps
+        run: npm ci
       - name: Cache clojure dependencies
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /home/runner/.m2/repository
-          key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn', '.github/workflows/publish_montecarlo.yml') }}
-          restore-keys: cljdeps-
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+            ~/.deps.clj
+          key: cljdeps-${{ github.workflow }}-${{ hashFiles('deps.edn', 'bb.edn') }}
+          restore-keys: cljdeps-${{ github.workflow }}-
       - name: Build the webjar
         run: bb webjar "$VERSION"
       - name: Publish on GitHub Packages

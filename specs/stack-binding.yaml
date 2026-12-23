@@ -127,25 +127,19 @@ buildsCljs:
   portfolio:   { cible: browser, module: "auto-sim.portfolio/init", sortie: target/portfolio/js, devHttp: 3002, tache: "bb portfolio" }
   ports:       { nrepl: 7002 }
 
+# Versions en CI : .github/tool-versions.env ; dépôts Maven : miroir de Maven Central, puis Maven Central (deps.edn)
 outils:
-  java:       { version: "21 en CI (commit_validation.yml)" }
-  clojureCli: { version: "1.12.8.1686" }
-  babashka:   { version: "1.13.230" }
-  cljKondo:   { version: "2026.12.01" }
-  zprint:     { version: "1.3.0" }
+  java:       { version: "21" }
 
 # Chaîne de validation (« Commit validation », à chaque push), dans l'ordre
 chaineCI:
-  - { etape: pin-auto-build, outil: "bb auto-build-pin",                                 bloque: oui }
-  - { etape: lint,           outil: "bb lint -v",                                        bloque: oui }
-  - { etape: format,         outil: "bb format -v puis git status propre",               bloque: oui }
-  - { etape: tests,          outil: "bb gha : clj-test all (test-clj + test-demo), puis cljs-node-test all", bloque: oui }
-  - { etape: informations,   outil: "bb heph-info",                                      bloque: non }
-# Avant push (bb bp) : format, lint, auto-build-pin, clj-test all, cljs-node-test all.
-# Résultat sur nouveau-moteur (PR #52) : 61 tests clj (195 assertions) + 3 démos, 62 tests cljs (201 assertions).
+  - { etape: tests,          outil: "bb gha tests : format sans changement, bb lint, clj-test all (test-clj + test-demo), cljs-node-test all, bb deps-used", bloque: oui, exigences: "REQ-NFR-009" }
+  - { etape: proprietes,     outil: "bb gha properties, en parallèle : bb prop-test", bloque: oui, exigences: "REQ-NFR-009" }
+# À côté, à chaque push : « Audit » (audit.yml, bb montecarlo-check, REQ-UI-015) et « Vulnerabilities » (bb vulns).
+# Avant push (bb bp) : format, lint, tests Clojure.
 
 chaineDependances:
-  - { etape: hebdomadaire, outil: "dependencies.yml : bb deps, bb format, PR, validation puis merge" }
+  - { etape: hebdomadaire, outil: "dependencies.yml : bb deps, bb format, PR, contrôles, puis main avance sur ce commit" }
   - { etape: dependabot,   outil: "dependabot_merge.yml" }
   - { etape: epinglages,   outil: "deps_check.yml : bb deps-check sur les PR vers main et sur main (épinglages hephaistox sur main, aucun local)" }
   - { etape: documentation, outil: "docs.yml : bb docs à chaque tag (pages Specy, codox)" }
