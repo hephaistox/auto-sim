@@ -999,4 +999,13 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     "Si la version finale du démonstrateur demandée existe déjà, si son commit n'est pas celui d'une de ses candidates, ou
      si la landing ne sert pas cette candidate en production sur un commit validé, alors la CI ne doit pas la publier."
     priority must
+
+  REQ-NFR-012 "Publication du démonstrateur par une commande" : event-driven
+    depends-on REQ-NFR-011
+    source "env/montecarlo/build/montecarlo_release.clj, montecarlo_version.clj:inputs ; bb claude-release-montecarlo ; test: test/demo/montecarlo_version_test.clj:inputs-test"
+    :: "Une seule voie pour publier, comme pour le reste. Vérifiée hors test pour le lancement et le suivi"
+    "Quand bb claude-release-montecarlo est lancée avec une version, auto-sim doit dire ce qui empêche de la publier sans
+     rien lancer, ou sinon lancer « Publish demo-montecarlo » sur GitHub, pour une version finale sur le commit de sa
+     dernière candidate, le suivre jusqu'à sa fin et rendre un code d'échec s'il échoue."
+    priority must
 }

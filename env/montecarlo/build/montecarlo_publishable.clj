@@ -32,21 +32,27 @@
                                         "-H" "Accept: application/vnd.github.raw"))
    :validated? (= :success (:validation (task-deploy/consumer-state "hephaistox/landing" 'none)))})
 
+(defn refusals
+  "Why `v` can't be published on the commit of the `tags-at-head`, as GitHub and the local tags tell it."
+  [v tags-at-head]
+  (let [candidate? (version/candidate? v)]
+    (version/refusals {:version v
+                       :tags (version/lines (out "git" "tag"))
+                       :tags-at-head tags-at-head
+                       :blocked (when candidate? (blocked))
+                       :landing (when-not candidate? (landing))})))
+
 (defn run
   "Tells why `v` can't be published on the current commit, else, for a final version, `candidate=<its candidate>`.
   Returns an exit code."
   [v]
   (let [v (str v)
-        candidate? (version/candidate? v)
         tags-at-head (version/lines (out "git" "tag" "--points-at" "HEAD"))
-        refusals (version/refusals {:version v
-                                    :tags (version/lines (out "git" "tag"))
-                                    :tags-at-head tags-at-head
-                                    :blocked (when candidate? (blocked))
-                                    :landing (when-not candidate? (landing))})]
+        refusals (refusals v tags-at-head)]
     (doseq [r refusals] (println "Not published:" r))
     (if (seq refusals)
       1
       (do (println "Version" v "can be published")
-          (when-not candidate? (println (str "candidate=" (version/candidate-of v tags-at-head))))
+          (when-not (version/candidate? v)
+            (println (str "candidate=" (version/candidate-of v tags-at-head))))
           0))))

@@ -24,6 +24,15 @@
                          parse-long)]
     (when-let [candidates (seq (keep number tags))] (str version "-rc." (reduce max candidates)))))
 
+(defn inputs
+  "What the publishing workflow is started with, for `version`, given all the `tags` of the repository: a candidate is
+  published from the last commit of main, the workflow's default; a final version from the commit of its last candidate,
+  `:commit`, absent when there is none."
+  [version tags]
+  (let [candidate (when-not (candidate? version) (candidate-of version tags))]
+    (cond-> {:version version}
+      candidate (assoc :commit (tag-of candidate)))))
+
 (defn served-version
   "The version of the demonstrator that `assets`, the list of the resources of the landing, says it serves."
   [assets]

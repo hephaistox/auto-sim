@@ -25,6 +25,14 @@
   (is (nil? (sut/candidate-of "0.2.1" tags)))
   (is (nil? (sut/candidate-of "0a2.0" ["demo-montecarlo-v0.2.0-rc.1"]))))
 
+(deftest inputs-test
+  (is (= {:version "0.2.0-rc.11"} (sut/inputs "0.2.0-rc.11" tags)) "From the last commit of main")
+  (is (= {:version "0.2.0"
+          :commit "demo-montecarlo-v0.2.0-rc.10"}
+         (sut/inputs "0.2.0" tags))
+      "From the commit of its last candidate")
+  (is (= {:version "0.2.1"} (sut/inputs "0.2.1" tags)) "No candidate: refused afterwards"))
+
 (deftest served-version-test
   (is (= "0.1.6"
          (sut/served-version

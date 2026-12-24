@@ -37,7 +37,7 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - ~bb browser-test~: in a headless Chrome, ~bb montecarlo-check~, the release bundle of the demonstrator under the CSP of the landing, its story, its display and its accessibility, then ~bb portfolio-check~, every component of the portfolio.
 - ~bb portfolio~: the portfolio of the components, on http://localhost:3002.
 - ~bb claude-ship -m "..."~: delivers the work, one commit, up to ~main~; ~bb claude-release -t <version>~ publishes a version.
-- « Publish demo-montecarlo », started by hand on GitHub, publishes a version of the demonstrator: a candidate ~<version>-rc.<n>~ first, then the final version, on the same commit and with the same bundle, once the landing serves the candidate in production.
+- ~bb claude-release-montecarlo <version>~: starts « Publish demo-montecarlo » on GitHub and follows it, to publish a version of the demonstrator: a candidate ~<version>-rc.<n>~ first, then the final version, on the same commit and with the same bundle, once the landing serves the candidate in production.
 - ~bb vulns~, ~bb deps-used~, ~bb deps-check~, ~bb socle~: known vulnerabilities, unused dependencies, pins and conformity registry to the [[https://github.com/hephaistox/auto-socle][socle]] (~specs/socle.edn~).
 
 * Documentation

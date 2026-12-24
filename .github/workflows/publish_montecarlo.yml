@@ -1,7 +1,7 @@
 # Publishes a version of the Monte-Carlo demonstrator (#47): the webjar com.github.hephaistox/demo-montecarlo, on GitHub
 # Packages and on the GitHub release of its tag, with the bundle (zip of public/demos/montecarlo), so the landing takes a
 # built jar (a git dependency would not run the JavaScript build).
-# Started by hand only, from the Actions tab or by `gh workflow run publish_montecarlo.yml -f version=0.2.0-rc.1`: a
+# Started by hand only, by `bb claude-release-montecarlo 0.2.0-rc.1` or from the Actions tab: a
 # candidate <version>-rc.<n> first, once nothing blocks it on GitHub (socle:REQ-BIB-008); then the final version, on the
 # commit of its candidate and with the bundle of this one, once the landing serves the candidate in production
 # (socle:REQ-BIB-009). What is delivered is checked before: no fault known today, no unused dependency

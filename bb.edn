@@ -25,6 +25,12 @@
   {:doc "Publish a version, candidate 1.2.3-rc.1 or final 1.2.3, by the Release workflow"
    :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
    :task (exit (ship/release level1-header "."))}
+  claude-release-montecarlo
+  {:doc
+   "Publish a version of the Monte-Carlo demonstrator, candidate 1.2.3-rc.1 then final 1.2.3, by the workflow « Publish demo-montecarlo », and follow it"
+   :extra-paths ["env/montecarlo/build"]
+   :requires [[montecarlo-release] [auto-build.echo :refer [level1-header]]]
+   :task (exit (montecarlo-release/run level1-header *command-line-args*))}
   claude-ship
   {:doc
    "Deliver the work: one commit, tested, pushed on main, validated; with a version, up to its publication"
