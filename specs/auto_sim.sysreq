@@ -994,7 +994,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
 
   REQ-NFR-011 "Version du démonstrateur essayée avant d'être finale" : unwanted
     source "socle:REQ-BIB-008, socle:REQ-BIB-009, socle:REQ-BIB-010, socle:REQ-CHD-015 ; .github/workflows/publish_montecarlo.yml ; env/montecarlo/build/montecarlo_version.clj, montecarlo_publishable.clj (bb montecarlo-publishable) ; test: test/demo/montecarlo_version_test.clj ; #99"
-    :: "Une candidate <version>-rc.<n> n'est publiée que si rien ne la bloque dans le dépôt. La version finale reprend le
+    :: "Une candidate <version>-rc.<n> n'est publiée que si rien ne la bloque dans le dépôt, les exécutions de
+        « Publish demo-montecarlo » mises à part : celle qui pose la question est en cours. La version finale reprend le
         bundle de sa candidate, sans le recompiler"
     "Si la version finale du démonstrateur demandée existe déjà, si son commit n'est pas celui d'une de ses candidates, ou
      si la landing ne sert pas cette candidate en production sur un commit validé, alors la CI ne doit pas la publier."

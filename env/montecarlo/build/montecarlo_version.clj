@@ -38,6 +38,17 @@
   [assets]
   (second (re-find #"Démonstrateur Monte-Carlo d'auto-sim, version ([^ :|]+)" (str assets))))
 
+(def publication-workflow
+  "The workflow publishing the demonstrator, by its name."
+  "Publish demo-montecarlo")
+
+(defn without-publication
+  "The `facts` of the repository without the runs publishing the demonstrator: the one asking is in progress, and a failed
+  one is run again."
+  [facts]
+  (cond-> facts
+    (:runs facts) (update :runs (partial remove #(= publication-workflow (get % "workflowName"))))))
+
 (defn refusals
   "Why `version` can't be published on the commit of the `tags-at-head`, given all the `tags` of the repository. For a
   candidate, `blocked` tells what blocks it in the repository. For a final version, `landing` is the `:served` version of

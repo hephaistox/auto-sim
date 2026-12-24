@@ -70,3 +70,13 @@
          (map #(refused {:version %
                          :tags []})
               ["1.2" "v1.2.3" "1.2.3-rc.0" "1.2.3-SNAPSHOT" nil]))))
+
+(deftest without-publication-test
+  (let [validation {"workflowName" "Commit validation"}]
+    (is (= {:runs [validation]}
+           (sut/without-publication {:runs [validation {"workflowName"
+                                                        "Publish demo-montecarlo"}]}))
+        "The run asking does not block itself"))
+  (is (= {:runs nil} (sut/without-publication {:runs nil})) "What can't be read stays so")
+  (is (= (second (re-find #"(?m)^name: (.+)$" (slurp ".github/workflows/publish_montecarlo.yml")))
+         sut/publication-workflow)))
