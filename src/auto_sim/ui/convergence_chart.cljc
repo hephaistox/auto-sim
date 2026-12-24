@@ -97,7 +97,9 @@
                                                 band)
                                            (reverse (map (fn [[i {[low _] :ci}]] [(sx i) (sy low)])
                                                          band))))
-                   :fill (color :band)}])
+                   :fill (color :band)
+                   :stroke (color :band-line)
+                   :stroke-width 1}])
       (into [:g]
             (mapcat (fn [v] [(line left (sy v) x-end (sy v) {:stroke (color :line)})
                              (note {:x (- left 6)
@@ -137,16 +139,39 @@
               :fill (color :muted)
               :transform (str "rotate(-90 14 " (quot y-end 2) ")")}
        (:estimate labels)]]
-     (let [legend (fn [c mark text] [:span
-                                     [:span {:style {:color (color c)}}
-                                      mark]
-                                     text])]
+     (let [legend (fn [mark text] [:span {:style {:display "inline-flex"
+                                                  :align-items "center"
+                                                  :gap "0.35rem"}}
+                                   (into [:svg {:view-box "0 0 32 12"
+                                                :width 32
+                                                :height 12
+                                                :aria-hidden true
+                                                :style {:flex "0 0 auto"}}]
+                                         [mark])
+                                   text])]
        [:div {:style {:display "flex"
                       :gap "1.2rem"
                       :flex-wrap "wrap"
                       :font-size "0.9rem"
                       :color (color :muted)
                       :margin-top "0.3rem"}}
-        (legend :curve "━━ " (:estimate labels))
-        (when target (legend :accent "╍╍ " (:target labels)))
-        (when band? (legend :band "███ " (:ci labels)))])]))
+        (legend (line 0
+                      6 32
+                      6 {:stroke (color :curve)
+                         :stroke-width 2})
+                (:estimate labels))
+        (when target
+          (legend (line 0
+                        6 32
+                        6 {:stroke (color :accent)
+                           :stroke-width 1.5
+                           :stroke-dasharray "6 4"})
+                  (:target labels)))
+        (when band?
+          (legend [:rect {:x 1
+                          :y 1
+                          :width 30
+                          :height 10
+                          :fill (color :band)
+                          :stroke (color :band-line)}]
+                  (:ci labels)))])]))

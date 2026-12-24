@@ -5,8 +5,8 @@
    [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.engine.scheduler      :as sim-engine]
+   [auto-sim.modal                 :refer [iteration-field]]
    [auto-sim.pilot-player          :as sim-pilot-player]
-   [auto-sim.ui.control-bar        :refer [iteration-input]]
    [portfolio.reagent-18           :refer-macros [configure-scenes defscene]]
    [reagent.core                   :as reagent]))
 
@@ -46,8 +46,11 @@
 
 (defn- linked-input
   []
-  [iteration-input {}
+  [iteration-field {}
    (::sim/iteration (sim-pilot/current (:pilot @state)))
    #(sim-pilot-player/go-to-iteration! state %)])
 
-(defscene linked-iteration-input "### The iteration, typed" [(fn [] [linked-input])])
+(defscene linked-iteration-input
+          "### The iteration, typed
+A text which is no iteration is refused, with what is expected."
+          [(fn [] [linked-input])])

@@ -14,11 +14,43 @@
                    #js {:minimumFractionDigits digits
                         :maximumFractionDigits digits}))
 
+(defn- media?
+  [query]
+  (and (exists? js/window) (exists? js/window.matchMedia) (.-matches (js/window.matchMedia query))))
+
+(def media
+  "What the visitor asked of the browser or of the system, by the query telling it."
+  {:reduced-motion? "(prefers-reduced-motion: reduce)"
+   :forced-colors? "(forced-colors: active)"})
+
+(defn reduced-motion?
+  "Whether the visitor asked for less motion: nothing slides then, neither the page nor a drawing."
+  []
+  (media? (:reduced-motion? media)))
+
+(defn forced-colors?
+  "Whether the browser replaces the colors of the page by the ones of the visitor."
+  []
+  (media? (:forced-colors? media)))
+
+(defn scroll-behavior
+  "How the page goes to an element: sliding, unless the visitor asked for less motion."
+  []
+  (if (reduced-motion?) "auto" "smooth"))
+
+(defn screen-size
+  "The size of the window, for a text of the usual size: with a text twice as big, there is room for half as much."
+  []
+  (let [font-size (js/parseFloat (.-fontSize (js/getComputedStyle js/document.documentElement)))
+        ratio (if (pos? font-size) (/ 16 font-size) 1)]
+    {:width (* ratio js/window.innerWidth)
+     :height (* ratio js/window.innerHeight)}))
+
 (defn css-color
-  "The value of the color `k` of the palette, for a canvas, which does not read CSS variables."
-  [k]
+  "The value of the color `k` of the palette in the element `el`, for a canvas, which does not read CSS variables."
+  [el k]
   (let [css (color k)
-        style (js/getComputedStyle js/document.documentElement)
+        style (js/getComputedStyle el)
         set-value #(let [v (str/trim (.getPropertyValue style %))] (when (seq v) v))]
     (or (some set-value (re-seq #"--[\w-]+" css)) (re-find #"#\w+" css))))
 

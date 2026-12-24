@@ -1,4 +1,4 @@
-(ns auto-sim.three-machines-infinite-stock
+(ns auto-sim.three-machines-infinite-stock-test
   "Example of three routings, with no intermediate stock. Routings are drawn with the seed of the model (#37)."
   (:require
    #?(:clj [clojure.test :refer [deftest is]]

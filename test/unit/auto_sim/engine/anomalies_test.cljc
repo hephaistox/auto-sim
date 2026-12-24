@@ -70,6 +70,12 @@
       "What is built with something not built is not built")
   (is (nil? (sim-rc-consumption/compare-by-order nil)))
   (is (nil? (sim-engine/initial-snapshot {} nil {} [])))
+  (is (nil? (sim-engine/initial-snapshot {} 0 [:not-a-map] [])))
+  (is (nil? (sim-engine/initial-snapshot {} 0 {} [:not-an-event])))
+  (is (nil? (sim-engine/initial-snapshot {} 0 {} :not-a-vector)))
+  (is (= [::sim/bucket-wrong ::sim/state-wrong ::sim/future-events-wrong]
+         (mapv ::sim/id (sut/snapshot nil 12 :none)))
+      "Each wrong parameter is named")
   (is (nil? (sim-rc/define-resource valid-model nil nil :r {::sim/capacity -1})))
   (is (nil? (sim-rc/define-resource valid-model nil nil :r {::sim/renewable? nil})))
   (is (nil? (sim-sc/stop-bucket valid-model nil)))

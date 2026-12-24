@@ -39,8 +39,10 @@
 
 (deftest missing-recording-test
   (let [spoken (atom [])
+        playing (atom nil)
         restore! (fake-browser! spoken)]
-    (sut/speak! {:url "/missing.mp3"
+    (sut/speak! playing
+                {:url "/missing.mp3"
                  :text "Bonjour."
                  :lang :fr
                  :rate 1
@@ -52,6 +54,6 @@
                             (is (= ["Bonjour."] @spoken)
                                 "The browser's voice reads it once, not once per error")
                             (restore!)
-                            (sut/silence!)
+                            (sut/silence! playing)
                             (done))
                           50))))

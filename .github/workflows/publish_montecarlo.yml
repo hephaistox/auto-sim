@@ -1,46 +1,79 @@
-# Publishes the webjar com.github.hephaistox/demo-montecarlo of the Monte-Carlo demonstrator (#47) on GitHub Packages,
-# so the landing depends on a built jar (a git dependency would not run the JavaScript build).
-# Release: push a tag `demo-montecarlo-v<version>` (e.g. demo-montecarlo-v0.1.0), or run it by hand with a version.
-# A version is published once: GitHub Packages refuses to replace a released one.
-# The bundle (zip of public/demos/montecarlo) and the jar are also attached to the GitHub release of the tag.
+# Publishes a version of the Monte-Carlo demonstrator (#47): the webjar com.github.hephaistox/demo-montecarlo, on GitHub
+# Packages and on the GitHub release of its tag, with the bundle (zip of public/demos/montecarlo), so the landing takes a
+# built jar (a git dependency would not run the JavaScript build).
+# Started by hand only, from the Actions tab or by `gh workflow run publish_montecarlo.yml -f version=0.2.0-rc.1`: a
+# candidate <version>-rc.<n> first, once nothing blocks it on GitHub (socle:REQ-BIB-008); then the final version, on the
+# commit of its candidate and with the bundle of this one, once the landing serves the candidate in production
+# (socle:REQ-BIB-009). What is delivered is checked before: no fault known today, no unused dependency
+# (socle:REQ-SEC-014, socle:REQ-CHD-003). A published version never changes (socle:REQ-BIB-010).
 name: Publish demo-montecarlo
 on:
-  push:
-    tags: ['demo-montecarlo-v*']
   workflow_dispatch:
     inputs:
       version:
-        description: Version of the webjar, e.g. 0.1.0
+        description: Version of the demonstrator, e.g. 0.2.0-rc.1 then 0.2.0
         type: string
         required: true
+      commit:
+        description: Commit of main to publish, its last one by default; for a final version, the one of its candidate
+        type: string
+        default: main
+concurrency:
+  group: publish-montecarlo
+  cancel-in-progress: false
 jobs:
-  publish:
+  vulnerabilities:
     permissions:
-      contents: write   # the GitHub release of the tag, with the bundle attached
+      contents: read
+      actions: write
+    uses: ./.github/workflows/vulnerabilities.yml
+  publish:
+    needs: vulnerabilities
+    permissions:
+      contents: write   # the tag and its GitHub release, with the bundle attached
       packages: write
       actions: read     # the checks of the commit
+      # read to know nothing blocks it in the repository, before a candidate
+      issues: read
+      pull-requests: read
     runs-on: ubuntu-24.04
     env:
-      VERSION: ${{ inputs.version || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      COMMIT: ${{ inputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Version from the tag or the input
-        run: echo "VERSION=${VERSION#demo-montecarlo-v}" >> $GITHUB_ENV
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: The commit to publish, on main
+        run: |
+          git merge-base --is-ancestor "$COMMIT" origin/main || { echo "::error::$COMMIT is not on main"; exit 1; }
+          git checkout --quiet --detach "$COMMIT"
       - name: Checks of the commit
         # Only a commit every check has accepted is published (socle:REQ-CHD-002)
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          for w in commit_validation audit vulnerabilities; do
-            ok=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w.yml" -c "$GITHUB_SHA" -s success --json databaseId -q length)
-            [ "$ok" -gt 0 ] || { echo "::error::$w has not succeeded on $GITHUB_SHA"; exit 1; }
+          sha=$(git rev-parse HEAD)
+          for w in commit_validation vulnerabilities; do
+            last=$(gh run list -R "$GITHUB_REPOSITORY" -w "$w.yml" -c "$sha" -L 1 --json conclusion -q '.[0].conclusion')
+            [ "$last" = success ] || { echo "::error::$w has not succeeded on $sha"; exit 1; }
           done
       - name: Versions of the tools
         # Fixed in .github/tool-versions.env, out of the workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008)
         run: grep -E '^[A-Z0-9_]+=' .github/tool-versions.env >> "$GITHUB_ENV"
-      - name: Install java, and maven's settings for GitHub Packages
-        # server-id github, with GITHUB_ACTOR / GITHUB_TOKEN as credentials (setup-java's defaults)
+      - name: Cache clojure dependencies
+        # Restored before the first bb or clojure call, so a run does not depend on Maven Central and
+        # GitHub answering: both refuse robots with 429 at times (socle:REQ-CHD-011)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+            ~/.deps.clj
+          key: cljdeps-${{ github.workflow }}-${{ hashFiles('deps.edn', 'bb.edn') }}
+          restore-keys: cljdeps-${{ github.workflow }}-
+      - name: Install java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
@@ -56,42 +89,71 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - name: Install npm dependencies
-        run: npm ci
-      - name: Cache clojure dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.m2/repository
-            ~/.gitlibs
-            ~/.deps.clj
-          key: cljdeps-${{ github.workflow }}-${{ hashFiles('deps.edn', 'bb.edn') }}
-          restore-keys: cljdeps-${{ github.workflow }}-
-      - name: Build the webjar
-        run: bb webjar "$VERSION"
+      - name: What fetches from the network is tried again
+        # `retry <command>`: 30 then 60 s later (socle:REQ-CHD-011)
+        run: |
+          mkdir -p ~/.local/bin
+          cat > ~/.local/bin/retry <<'EOF'
+          #!/usr/bin/env bash
+          for attempt in 1 2 3; do
+            "$@" && exit 0
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::« $* » failed, run again in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
+          EOF
+          chmod +x ~/.local/bin/retry
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Dependencies
+        # Those of bb, of the build and of npm, at the versions of package-lock.json, before anything is decided
+        run: |
+          retry bb prepare
+          retry clojure -P -T:webjar
+          retry clojure -P -M:cljs-deps
+          retry npm ci --no-audit --no-fund
+      - name: No unused dependency delivered
+        run: bb deps-used
+      - name: The version can be published
+        run: |
+          set -o pipefail
+          bb montecarlo-publishable "$VERSION" | tee "$RUNNER_TEMP/publishable.txt"
+      - name: Webjar of a candidate, compiled here
+        if: contains(inputs.version, '-rc.')
+        run: |
+          bb webjar "$VERSION"
+          (cd target/webjar-classes && zip -qr "../demo-montecarlo-$VERSION.zip" public)
+      - name: Webjar of the final version, with the bundle of its candidate
+        if: ${{ !contains(inputs.version, '-rc.') }}
+        run: |
+          candidate=$(sed -n 's/^candidate=//p' "$RUNNER_TEMP/publishable.txt")
+          mkdir -p target
+          retry gh release download "demo-montecarlo-v$candidate" -R "$GITHUB_REPOSITORY" --clobber \
+            -p "demo-montecarlo-$candidate.zip" -O "target/demo-montecarlo-$VERSION.zip"
+          clojure -T:webjar jar :version "\"$VERSION\"" :from "\"target/demo-montecarlo-$VERSION.zip\""
+      - name: Tag and GitHub release, with the bundle
+        # The tag first: it is protected, and refuses a version published already. A release stays a draft until its jar is
+        # on GitHub Packages.
+        run: |
+          tag="demo-montecarlo-v$VERSION"
+          git tag "$tag" && git push origin "refs/tags/$tag"
+          kind=--latest=false
+          case "$VERSION" in *-rc.*) kind=--prerelease ;; esac
+          retry gh release create "$tag" "target/demo-montecarlo-$VERSION.zip" "target/demo-montecarlo-$VERSION.jar" \
+            --draft --verify-tag "$kind" --title "demo-montecarlo $VERSION" \
+            --notes "Monte-Carlo demonstrator: webjar com.github.hephaistox/demo-montecarlo $VERSION (GitHub Packages); the zip holds public/demos/montecarlo."
       - name: Publish on GitHub Packages
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: >
-          mvn --batch-mode deploy:deploy-file
-          -DrepositoryId=github
-          -Durl=https://maven.pkg.github.com/${{ github.repository }}
-          -Dfile=target/demo-montecarlo-$VERSION.jar
-          -DpomFile=target/webjar-classes/META-INF/maven/com.github.hephaistox/demo-montecarlo/pom.xml
-      - name: Attach the bundle to the GitHub release of the tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="demo-montecarlo-v$VERSION"
-          ZIP="target/demo-montecarlo-$VERSION.zip"
-          JAR="target/demo-montecarlo-$VERSION.jar"
-          # Same files as the jar: already cleaned by `bb webjar` (no cljs-runtime, .map or manifest.edn)
-          (cd target/webjar-classes && zip -qr "../../$ZIP" public)
-          # Run again (or the tag already has a release): the files are replaced
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP" "$JAR" --clobber
-          else
-            gh release create "$TAG" "$ZIP" "$JAR" \
-              --target "$GITHUB_SHA" --title "demo-montecarlo $VERSION" \
-              --notes "Monte-Carlo demonstrator: webjar com.github.hephaistox/demo-montecarlo $VERSION (GitHub Packages); the zip holds public/demos/montecarlo."
-          fi
+          retry clojure -T:webjar deploy :version "\"$VERSION\""
+          :url "\"https://maven.pkg.github.com/$GITHUB_REPOSITORY\""
+      - name: Publish the GitHub release
+        run: retry gh release edit "demo-montecarlo-v$VERSION" --draft=false
+  docs:
+    # The specifications and the API of what is delivered (socle:REQ-LIV-005)
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      tag: demo-montecarlo-v${{ inputs.version }}

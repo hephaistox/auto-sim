@@ -1,47 +1,100 @@
 (ns auto-sim.modal
-  "Modal window to show"
+  "The panel over a simulation: the iteration shown, and the details of the element selected.
+
+  The client holds what it shows and changes it when it is told; the panel only keeps, while the user types it, a text
+  which is no iteration."
   (:require
-   [auto-sim                :as-alias sim]
-   [auto-sim.ui.control-bar :refer [iteration-input]]
+   [auto-sim.ui.control-bar :as sim-bar]
+   [auto-sim.ui.opts        :refer [merge-opts]]
+   [auto-sim.ui.palette     :refer [color]]
    [clojure.string          :as str]
-   [re-frame.core           :refer [dispatch reg-event-db reg-sub subscribe]]))
+   [reagent.core            :as r]))
 
-(reg-sub ::sim/modal-close? (fn [db _] (get-in db [::sim/modal :close])))
+(def dic
+  "The texts of the panel, in French and English."
+  (merge sim-bar/dic
+         {:panel {:fr "Détails de la simulation"
+                  :en "Details of the simulation"}
+          :id {:fr "Identifiant"
+               :en "Id"}
+          :input {:fr "Entrées"
+                  :en "Input"}
+          :output {:fr "Sorties"
+                   :en "Output"}}))
 
-(reg-event-db ::sim/toggle-close-modal (fn [db _] (update-in db [::sim/modal :close] not)))
-
-(reg-sub ::sim/selected-id (fn [db _] (get-in db [::sim/modal :selected-id])))
-
-(reg-event-db ::sim/select (fn [db [_ id]] (assoc-in db [::sim/modal :selected-id] id)))
-
-(reg-event-db ::sim/unselect (fn [db _] (update db ::sim/modal dissoc :selected-id)))
-
-(defn opening-element
-  [opts]
-  [:div.w3-center (assoc opts :on-click #(dispatch [::sim/toggle-close-modal])) [:i.fa.fa-angleup]])
+(defn iteration-field
+  "The field of the number of the iteration shown; `on-iteration` is called with the one typed. A text which is no
+  iteration stays in the field, with what is expected. `opts`: `:lang`, `:en` by default, `:id`, the one of the field,
+  unique in the page, and `:style`."
+  [_opts _iteration _on-iteration]
+  (let [refused (r/atom nil)]
+    (fn [{:keys [lang]
+          :or {lang :en}
+          :as opts}
+         iteration
+         on-iteration]
+      [sim-bar/iteration-input
+       (assoc (select-keys opts [:id :style])
+              :tr #(get-in dic [% lang])
+              :refused @refused
+              :on-refused #(reset! refused %))
+       iteration
+       on-iteration])))
 
 (defn simulation-control-panel
-  "The iteration shown, and the element selected. `on-iteration` is called with the iteration typed."
-  [opts iteration on-iteration]
-  (let [modal-close? @(subscribe [::sim/modal-close?])]
-    [:div.w3-display-content.w3-small
-     opts
-     [:div.w3-center {:style {:border "0.3em"
-                              :background-color "#eee"
-                              :border-radius "1em"
-                              :cursor (if modal-close? "n-resize" "s-resize")}
-                      :on-click #(dispatch [::sim/toggle-close-modal])}
-      [:i.fa.fa-circle.w3-tiny]]
-     [:div.w3-row.w3-panel {:style {:display (if modal-close? "none" "block")}}
-      [:p.s1.w3-col "Iteration"]
-      [iteration-input {}
-       iteration
-       on-iteration]]
-     (when-let [{:keys [id input output]} @(subscribe [::sim/selected-id])]
-       [:div.w3-row.w3-panel {:style {:display (if modal-close? "none" "block")}}
-        [:p.s1.w3-col "Id"]
-        [:p.s3.w3-col id]
-        [:p.s1.w3-col "Input"]
-        [:p.s3.w3-col (str/join ", " input)]
-        [:p.s1.w3-col "Output"]
-        [:p.s3.w3-col (str/join ", " output)]])]))
+  "The panel, folded or not:
+
+  * `:open?`, and `:on-toggle`, called when the user folds or unfolds it;
+  * `:iteration`, and `:on-iteration`, called with the one typed;
+  * `:selected`, optional, the element selected, a map of its `:id`, and of the ids of its `:input` and `:output`;
+  * `:lang`, `:en` by default.
+
+  `opts` are the options of its hiccup element."
+  [opts
+   {:keys [open? on-toggle iteration on-iteration selected lang]
+    :or {lang :en}}]
+  (let [tr #(get-in dic [% lang])]
+    [:section
+     (merge-opts {:aria-label (tr :panel)
+                  :lang (name lang)
+                  :style {:color (color :text)
+                          :background (color :card)
+                          :border (str "1px solid " (color :line))
+                          :border-radius "10px"
+                          :padding "0.6rem 1rem"}}
+                 opts)
+     [:button {:type "button"
+               :aria-expanded (boolean open?)
+               :on-click (fn [_] (on-toggle))
+               :style {:display "flex"
+                       :justify-content "space-between"
+                       :gap "0.6rem"
+                       :width "100%"
+                       :min-height "28px"
+                       :padding 0
+                       :border "none"
+                       :background "none"
+                       :color "inherit"
+                       :font "inherit"
+                       :font-weight 600
+                       :cursor "pointer"}}
+      (tr :panel)
+      [:span {:aria-hidden true}
+       (if open? "▴" "▾")]]
+     (when open?
+       [:<>
+        [iteration-field {:lang lang
+                          :style {:margin-top "0.6rem"}}
+         iteration
+         on-iteration]
+        (when-let [{:keys [id input output]} selected]
+          (into
+           [:dl {:style {:display "grid"
+                         :grid-template-columns "auto 1fr"
+                         :gap "0.3rem 1rem"
+                         :margin "0.6rem 0 0"}}]
+           (mapcat (fn [[k text]] [[:dt {:style {:color (color :muted)}}
+                                    (tr k)]
+                                   [:dd {:style {:margin 0}}
+                                    text]]))
+           [[:id (str id)] [:input (str/join ", " input)] [:output (str/join ", " output)]]))])]))

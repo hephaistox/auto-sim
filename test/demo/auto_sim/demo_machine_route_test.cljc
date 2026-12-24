@@ -1,4 +1,4 @@
-(ns auto-sim.demo-machine-route
+(ns auto-sim.demo-machine-route-test
   (:require
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])

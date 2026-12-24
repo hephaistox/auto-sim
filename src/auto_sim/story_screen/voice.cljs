@@ -2,11 +2,11 @@
   "Reads a text aloud in the browser (#76): its recording, made by `bb voice`, else the speech synthesis of the browser
   when the file is missing. One text at a time: a new one silences the previous one.
 
-  A browser may refuse to play a sound before the visitor has touched the page (autoplay policy): the caller is told."
+  A browser may refuse to play a sound before the visitor has touched the page (autoplay policy): the caller is told.
+
+  `playing` is an atom of the caller, holding the recording being played, `nil` when there is none."
   (:require
    [clojure.string :as str]))
-
-(defonce ^:private audio (atom nil))
 
 (defn available? "Whether the browser plays recordings." [] (exists? js/Audio))
 
@@ -14,17 +14,17 @@
 
 (defn silence!
   "Stops the reading; its `on-end` is not called."
-  []
-  (let [a @audio]
-    (reset! audio nil)
+  [playing]
+  (let [a @playing]
+    (reset! playing nil)
     (some-> a
             .pause))
   (when (synthesis?) (.cancel js/window.speechSynthesis)))
 
 (defn set-rate!
   "Changes the pace of the recording being played."
-  [rate]
-  (some-> @audio
+  [playing rate]
+  (some-> @playing
           (set! -playbackRate rate)))
 
 (defn- rank
@@ -68,23 +68,24 @@
   `:on-end`. `:on-duration` is called with the seconds of the recording, at its normal pace, when they are known.
   `:on-refused` is called when the browser refuses to play it before the visitor has touched the page: its own voice
   would be refused as well, it is not tried."
-  [{:keys [url rate on-duration on-end on-refused]
+  [playing
+   {:keys [url rate on-duration on-end on-refused]
     :as reading}]
-  (silence!)
+  (silence! playing)
   (let [a (js/Audio. url)
         ;; Nothing is called for a reading silenced since. A missing file is told twice, by the error of the audio and by
         ;; the refused promise of play: the browser's voice reads it once, not twice, its second reading cut by the next
         ;; text when the first one ends.
-        fallback #(when (identical? a @audio) (reset! audio nil) (synthesize! reading))]
-    (reset! audio a)
+        fallback #(when (identical? a @playing) (reset! playing nil) (synthesize! reading))]
+    (reset! playing a)
     (set! (.-playbackRate a) rate)
     (set! (.-onloadedmetadata a)
-          #(when (and (identical? a @audio) (js/isFinite (.-duration a)))
+          #(when (and (identical? a @playing) (js/isFinite (.-duration a)))
              (on-duration (.-duration a))))
-    (set! (.-onended a) #(when (identical? a @audio) (on-end)))
+    (set! (.-onended a) #(when (identical? a @playing) (on-end)))
     (set! (.-onerror a) fallback)
     (some-> (.play a)
             (.catch (fn [e]
                       (if (= "NotAllowedError" (.-name e))
-                        (when (identical? a @audio) (reset! audio nil) (on-refused))
+                        (when (identical? a @playing) (reset! playing nil) (on-refused))
                         (fallback)))))))

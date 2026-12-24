@@ -1,4 +1,6 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "d69580fa3a9e33819c3fb27d0f86c60d9866fff1"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "6380265754945bcc9d98aed6be9169a00808c1dd"}}
+ :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
+             "maven-central" {:url "https://repo1.maven.org/maven2/"}}
  :paths []
  :tasks
  {:init (do
@@ -10,12 +12,15 @@
           ;; The path of a commit, read by claude-ship
           (def path
             {:kind :library
-             :checks ["Commit validation" "Vulnerabilities" "Dependencies up to date" "Audit"]
-             :texts "\\.(md|org)$|^docs/"
+             :checks ["Commit validation" "Vulnerabilities" "Dependencies up to date"]
              :release release-consumers}))
   :requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
   bp {:doc "Fast tests before pushing, run by claude-ship: the rest is tested on GitHub"
       :task (do (shell "bb format") (shell "bb lint") (shell "bb test"))}
+  browser-test
+  {:doc
+   "Tests in a real Chrome: the Monte-Carlo demonstrator, then every component of the portfolio"
+   :task (do (shell "bb montecarlo-check") (shell "bb portfolio-check"))}
   claude-release
   {:doc "Publish a version, candidate 1.2.3-rc.1 or final 1.2.3, by the Release workflow"
    :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
@@ -31,7 +36,7 @@
          :task (-> (task-clean/clean level1-header
                                      "."
                                      [".DS_Store"]
-                                     ["node_modules" ".cpcache" "target"]
+                                     ["node_modules" ".cpcache" ".shadow-cljs" "target"]
                                      (current-task))
                    exit)}
   clj-test {:doc "Test with clj"
@@ -54,8 +59,9 @@
   {:doc "Test with cljs"
    :requires [[auto-build.tasks.cljs-node-test :as build-cljs-node-test]
               [auto-build.echo :refer [level1-header]]]
-   :task (-> (build-cljs-node-test/cljs-node-test level1-header "." (current-task) ["ltest"])
-             exit)}
+   :task
+   (-> (build-cljs-node-test/cljs-node-test level1-header "." (current-task) ["ltest" "prop-test"])
+       exit)}
   copy {:doc "Copy files from source projects (as defined in ext_src.edn)"
         :requires [[auto-build.tasks.copy :as tc] [auto-build.echo :refer [level1-header]]]
         :task (tc/run level1-header "ext_src.edn")}
@@ -88,33 +94,38 @@
                        exit)}
   docs {:doc "Docs"
         :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
+        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" ":codox")
                   exit)}
-  format {:doc "Format"
+  format {:doc "Format source code: Clojure, JavaScript and shell scripts"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
-          :task (-> (task-format/format level1-header "." (current-task))
-                    exit)}
+          :task (let [code (task-format/format level1-header "." (current-task))]
+                  (when-not (zero? code) (exit code))
+                  (shell "node tools/scripts.mjs format"))}
   gha
   {:doc
    "Every test, exactly what the workflow « Commit validation » runs, part by part: a new one is added here"
    :requires [[auto-build.tasks.gha :as gha] [auto-build.echo :refer [level1-header]]]
-   :task (exit (gha/gha
-                level1-header
-                "."
-                [["tests"
-                  ["bb lint" "bb clj-test all -v" "bb cljs-node-test all -v" "bb deps-used"]]
-                 ["properties" ["bb prop-test"]]]))}
+   :task
+   (exit
+    (gha/gha
+     level1-header
+     "."
+     [["tests"
+       ["bb lint" "bb clj-test all -v" "bb cljs-node-test ltest -v" "bb deps-used" "bb resources"]]
+      ["properties" ["bb prop-test" "bb cljs-node-test prop-test -v"]]
+      ["browser" ["bb browser-test"]]]))}
   heph-info {:doc "Hephaistox project info"
              :extra-paths ["env/dev/resources"]
              :requires [[auto-build.tasks.heph-info :as heph-info]
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (heph-info/heph-info level1-header (current-task) ".")
                        exit)}
-  lint {:doc "Lint"
+  lint {:doc "Lint source code: Clojure, JavaScript and shell scripts"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
-        :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
-                  exit)}
+        :task (let [code (task-lint/lint level1-header ["src" "test" "env"] "." (current-task))]
+                (when-not (zero? code) (exit code))
+                (shell "node tools/scripts.mjs lint"))}
   montecarlo
   {:doc "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010 and opens it"
    :requires [[babashka.process :as p] [babashka.wait :as wait] [babashka.fs :as fs]]
@@ -133,6 +144,12 @@
    :task
    (shell
     "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json")}
+  montecarlo-publishable
+  {:doc
+   "Fail when a version of the Monte-Carlo demonstrator can't be published on this commit: candidate <v>-rc.<n> first, then <v> once the landing serves it"
+   :extra-paths ["env/montecarlo/build"]
+   :requires [[montecarlo-publishable]]
+   :task (exit (montecarlo-publishable/run (first *command-line-args*)))}
   montecarlo-release
   {:doc
    "Release bundle of the Monte-Carlo demonstrator in target/demo-montecarlo/public/demos/montecarlo/js"
@@ -154,23 +171,26 @@
            (wait/wait-for-port "localhost" 3002 {:timeout 60000})
            (p/shell (if (fs/which "open") "open" "xdg-open") "http://localhost:3002/")
            (deref watch))}
+  portfolio-check
+  {:doc "Every scene of the portfolio in a real Chrome: axe audit, light and dark, and its errors"
+   :requires [[babashka.fs :as fs]]
+   :task (do (fs/delete-tree "target/scenes")
+             (shell "npx shadow-cljs release scenes")
+             (shell "node test/browser/portfolio.mjs target/scenes target/portfolio-audit.json"))}
   prop-test
   {:doc
    "Property tests (test/prop), a part of gha run beside the other tests by the CI, and not by bp"
-   :task (shell "clojure"
-                "-Sdeps"
-                (pr-str '{:aliases
-                          {:test-prop
-                           {:extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}}
-                            :extra-paths ["test/prop"]
-                            :main-opts
-                            ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/prop"]}}})
-                "-M:clj-test-runner:test-prop")}
+   :task (shell "clojure -M:clj-test-runner:test-prop")}
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:repl] 7008)
                   exit)}
+  resources {:doc "Fail when an image is not listed with its licence in README.org"
+             :requires [[auto-build.tasks.resources :as build-resources]
+                        [auto-build.echo :refer [level1-header]]]
+             :task (-> (build-resources/resources level1-header "." {:dirs ["resources" "docs"]})
+                       exit)}
   socle
   {:doc
    "Requirements of the socle to classify in specs/socle.edn, with their text and the entry to write"
@@ -197,7 +217,11 @@
   vulns {:doc "Fail when a dependency has a published vulnerability of critical or high severity"
          :requires [[auto-build.tasks.vulns :as build-vulns]
                     [auto-build.echo :refer [level1-header]]]
-         :task (-> (build-vulns/vulns level1-header ".")
+         :task (-> (build-vulns/vulns level1-header
+                                      "."
+                                      ;; Kept among the tools, compiled in the bundle of the demonstrator
+                                      {:compiled {:clojure {:cljs-deps ["reagent/reagent"]}
+                                                  :npm ["react" "react-dom"]}})
                    exit)}
   webjar
   {:depends [montecarlo-release]

@@ -7,7 +7,8 @@
    [auto-sim              :as-alias sim]
    [auto-sim.engine.pilot :as sim-pilot]
    [auto-sim.ui.event     :refer [int-value]]
-   [auto-sim.ui.palette   :refer [color]]))
+   [auto-sim.ui.palette   :refer [color]]
+   [clojure.string        :as str]))
 
 (def dic
   "The texts of the bar, in French and English."
@@ -25,6 +26,14 @@
                   :en "Go to the end"}
    :iteration {:fr "Itération"
                :en "Iteration"}
+   :iteration-refused {:fr "n'est pas un numéro d'itération : écrivez un nombre entier, 0 ou plus."
+                       :en "is not an iteration number: write a whole number, 0 or more."}
+   :iteration-missing {:fr "Écrivez un numéro d'itération : un nombre entier, 0 ou plus."
+                       :en "Write an iteration number: a whole number, 0 or more."}
+   :fast-back {:fr "Reculer vite"
+               :en "Fast backward"}
+   :fast-step {:fr "Avancer vite"
+               :en "Fast forward"}
    :speed {:fr "Vitesse (événements par seconde)"
            :en "Speed (events per second)"}})
 
@@ -35,7 +44,21 @@
    :play "M4 3l9 5-9 5z"
    :pause "M4 3h3v10H4zM9 3h3v10H9z"
    :step "M4 3v10l7-5z"
-   :fast-forward "M3 3v10l7-5zM11 3h2v10h-2z"})
+   :fast-forward "M3 3v10l7-5zM11 3h2v10h-2z"
+   :fast-back "M8 3v10L2 8zM14 3v10L8 8z"
+   :fast-step "M2 3v10l6-5zM8 3v10l6-5z"})
+
+(defn icon
+  "The icon drawn by the SVG path `d`, `size` pixels wide, in the color of the text around it: the one of the user when
+  the browser forces the colors. It says nothing by itself: its button has a name."
+  [d size]
+  [:svg {:view-box "0 0 16 16"
+         :width size
+         :height size
+         :aria-hidden true
+         :focusable false}
+   [:path {:d d
+           :fill "currentColor"}]])
 
 (defn button
   "The button of icon `k`, told by `(tr k)`; `primary?` for the main one."
@@ -47,15 +70,12 @@
             :style {:margin "0 0.15rem"
                     :padding (if primary? "0.55rem 0.9rem" "0.45rem 0.6rem")
                     :border-radius "8px"
-                    :border (str "1px solid " (color (if primary? :accent :line)))
+                    :border (str "1px solid " (color (if primary? :accent :control-line)))
                     :background (color (if primary? :accent :card))
+                    :color (color (if primary? :on-accent :text))
                     :cursor (if disabled? "default" "pointer")
                     :opacity (if disabled? 0.4 1)}}
-   [:svg {:view-box "0 0 16 16"
-          :width (if primary? 20 16)
-          :height (if primary? 20 16)}
-    [:path {:d (icons k)
-            :fill (if primary? (color :on-accent) (color :text))}]]])
+   (icon (icons k) (if primary? 20 16))])
 
 (defn play-button
   "The button playing or pausing."
@@ -91,9 +111,9 @@
                           :color (color :text)}
                          style)}
    [:span {:style {:display "flex"
+                   :flex-wrap "wrap"
                    :justify-content "space-between"
-                   :gap "0.5rem"
-                   :white-space "nowrap"
+                   :gap "0 0.5rem"
                    :font-weight 600}}
     left
     right]
@@ -102,6 +122,7 @@
             :max max
             :value value
             :style {:width "100%"
+                    :min-height "24px"
                     :accent-color (color :accent)}
             :on-change (fn [e] (when-let [v (int-value e)] (on-change v)))}]])
 
@@ -122,15 +143,65 @@
                              style)}]
         children))
 
+(defn iteration-of
+  "The number of the iteration written in `text`, `nil` when it is none: a whole number, 0 or more."
+  [text]
+  (some->> (str text)
+           str/trim
+           (re-matches #"\d{1,15}")
+           parse-long))
+
 (defn iteration-input
-  "The number of the iteration shown; `on-change` is called with the one typed."
-  [opts iteration on-change]
-  [:input.w3-input.w3-border.w3-hover-grey.s3.w3-col
-   (assoc opts
-          :type "number"
-          :min "0"
-          :value iteration
-          :on-change (fn [e] (when-let [v (int-value e)] (on-change v))))])
+  "The number of the iteration shown, a field with its label; `on-change` is called with the one typed.
+
+  `:tr` gives the text of a key of [[dic]]; `:id` is the one of the field, unique in the page. A text which is no
+  iteration is refused: `:on-refused` is called with it, and the caller gives it back as `:refused` until another one is
+  typed, `nil` once it is accepted. The field shows it, with what is expected. `:style` is merged in the one of the group."
+  [{:keys [id tr refused on-refused style]
+    :or {id "sim-iteration"}}
+   iteration
+   on-change]
+  (let [error-id (str id "-error")]
+    [:div {:style (merge {:display "flex"
+                          :flex-wrap "wrap"
+                          :align-items "center"
+                          :gap "0.3rem 0.6rem"
+                          :color (color :text)}
+                         style)}
+     [:label {:for id}
+      (tr :iteration)]
+     [:input
+      {:id id
+       :type "text"
+       :input-mode "numeric"
+       :auto-complete "off"
+       :value (or refused (str iteration))
+       :aria-invalid (some? refused)
+       :aria-describedby (when refused error-id)
+       :style {:width "7em"
+               :min-height "28px"
+               :padding "0.2rem 0.5rem"
+               :font "inherit"
+               :color (color :text)
+               :background (color :card)
+               :border (str "1px solid " (color (if refused :red :control-line)))
+               :border-radius "6px"}
+       :on-change (fn [e]
+                    (let [text (-> e
+                                   .-target
+                                   .-value)
+                          iteration (iteration-of text)]
+                      (when on-refused (on-refused (when-not iteration text)))
+                      (when iteration (on-change iteration))))}]
+     ;; Always there: a change of its text is read by a screen reader, its arrival may not be
+     [:span {:id error-id
+             :role "alert"
+             :style {:flex "1 1 100%"
+                     :color (color :red)}}
+      (cond
+        (nil? refused) nil
+        (str/blank? refused) (tr :iteration-missing)
+        :else (str "« " refused " » " (tr :iteration-refused)))]]))
 
 ;; ********************************************************************************
 ;; A simulation piloted step by step

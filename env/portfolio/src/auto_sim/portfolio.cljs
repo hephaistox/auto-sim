@@ -32,8 +32,5 @@
 
 (defn init
   []
-  (ui/start! {:config
-              {:canvas-path "/canvas.html"
-               :css-paths
-               ["https://www.w3schools.com/w3css/4/w3.css"
-                "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"]}}))
+  (ui/start! {:config {:canvas-path "/canvas.html"
+                       :css-paths []}}))

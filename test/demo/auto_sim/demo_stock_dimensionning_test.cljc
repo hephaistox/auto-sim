@@ -1,4 +1,4 @@
-(ns auto-sim.demo-stock-dimensionning
+(ns auto-sim.demo-stock-dimensionning-test
   "Stock dimensionning models regular items getting in your workshop.
 
   We generate products in proportion of field quantities.

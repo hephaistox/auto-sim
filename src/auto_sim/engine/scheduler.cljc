@@ -185,10 +185,11 @@
 
   Starts at `iteration` `1` and date `bucket`, with no `past-events`.
 
-  Returns `nil` and logs a warning when `bucket` is not an integer. To check the whole model, see
+  Returns `nil` and logs a warning naming each wrong parameter: a date which is not an integer, a state which is not a
+  map or holds a wrong resource, future events which are not a vector of maps. To check the whole model, see
   `auto-sim.engine.anomalies/model`."
   [model bucket state future-events]
-  (when (sim-anomalies/none? (sim-anomalies/bucket bucket) `initial-snapshot)
+  (when (sim-anomalies/none? (sim-anomalies/snapshot bucket state future-events) `initial-snapshot)
     (assoc model
            ::sim/bucket bucket
            ::sim/future-events (vec future-events)

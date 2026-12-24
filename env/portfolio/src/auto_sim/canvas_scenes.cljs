@@ -1,22 +1,15 @@
 (ns auto-sim.canvas-scenes
   (:require
-   [auto-sim             :as-alias sim]
-   [auto-sim.canvas      :as sut]
-   [auto-sim.scene-utils :refer [show-edn]]
-   [auto-sim.ui.links    :refer [links]]
-   [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]
-   [re-frame.core        :refer [dispatch]]
-   [re-frame.db          :refer [app-db]]))
+   [auto-sim                 :as-alias sim]
+   [auto-sim.canvas          :as sut]
+   [auto-sim.scene-utils     :refer [show-edn]]
+   [auto-sim.ui.canvas-state :as sim-canvas]
+   [auto-sim.ui.links        :refer [links]]
+   [portfolio.reagent-18     :refer-macros [configure-scenes defscene]]
+   [reagent.core             :as r]))
 
 (configure-scenes {:title "Canvas"
                    :collection :drawing})
-
-(defn- focus-on
-  [m path]
-  (let [[a b] path]
-    (-> m
-        (select-keys [a])
-        (update a select-keys [b]))))
 
 (def sprites
   (->> {:source {:size-x 2
@@ -33,6 +26,12 @@
                   :img ::sim/product}}
        (map (fn [[k v]] [k (assoc v :sprite-id k)]))
        (into {})))
+
+(def ^:private labels
+  {:exemple-a "Machine 1"
+   :exemple-b "Product 1"
+   :exemple-c "Product 2"
+   :exemple-d "Product 3"})
 
 (def rendering-data
   (->> [{:render-id :exemple-a
@@ -53,7 +52,7 @@
          :y 10}]
        (mapv (fn [{:keys [sprite render-id x y]}]
                (let [{:keys [size-x size-y img]} (get sprites sprite)]
-                 [render-id {:render-id render-id
+                 [render-id {:label (labels render-id)
                              :img (:url (get links img))
                              :render-items-basis {:width size-x
                                                   :height size-y
@@ -61,33 +60,31 @@
                                                   :y y}}])))
        (into {})))
 
-(dispatch [::sut/set-render-items :canvas-1 rendering-data])
+(defn- card
+  [_pars]
+  (let [state (r/atom (sim-canvas/canvas rendering-data))]
+    (fn [{:keys [lang]
+          :as pars}]
+      [:div
+       [:div {:style {:display "flex"
+                      :flex-wrap "wrap"
+                      :gap "0.5rem"
+                      :padding "0.5rem 0"}}
+        [sut/bn-autofit state lang]
+        [sut/bn-drag-move state lang]]
+       [sut/layout {:style {:width "100%"
+                            :height "400px"}}
+        state
+        pars]
+       (show-edn (sim-canvas/selected @state))])))
 
 (defscene
- simulation-control-panel-multi-select
- "### Simulation control panel with multi select mode"
- [(fn [] [:div
-          [:div.w3-center
-           [:div.w3-bar.w3-padding-16 [sut/bn-autofit :canvas-1] [sut/bn-drag-move :canvas-1]]]
-          [sut/layout* {:style {:width "100%"
-                                :height "500px"}}
-           :canvas-1
-           {:multi-select-mode? true}]
-          (show-edn (focus-on @app-db [::sut/canvas :canvas-1]))])])
+ canvas-multi-select
+ "### Several elements selected together
+Each element is a button. Once the elements may be moved, drag them, use the arrow keys, or the four buttons."
+ [(fn [] [card {:lang :en
+                :multi-select-mode? true}])])
 
-#_(defscene simulation-control-panel-mono-select
-            "### Simulation control panel with mono select mode"
-            (fn [_ _]
-              (-> [:div
-                   [:button {:on-click (fn [_]
-                                         (dispatch-sync
-                                          [::sut/set-render-items :canvas-2 rendering-data]))}
-                    "Set data"]
-                   [:div.w3-center [:div.bar [sut/bn-autofit :canvas-1] [sut/bn-arrows :canvas-1]]]
-                   [sut/layout {:style {:width "1000px"
-                                        :height "500px"}}
-                    :canvas-2
-                    {:multi-select-mode? false}
-                    rendering-data]
-                   (show-edn (focus-on @app-db [::sut/canvas :canvas-2]))]
-                  reagent/as-element)))
+(defscene canvas-mono-select
+          "### One element selected at a time, in French"
+          [(fn [] [card {:lang :fr}])])

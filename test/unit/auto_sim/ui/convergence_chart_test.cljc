@@ -53,8 +53,8 @@
                                                             :ci [0 9]}]}
                                               opts)))]
     (is (empty? (elements :polygon (chart {}))) "No interval unless asked")
-    (is (= (inc (count (elements :line (chart {})))) (count (elements :line (chart {:target 3}))))
-        "The target, when it is known")
+    (is (= (+ 2 (count (elements :line (chart {})))) (count (elements :line (chart {:target 3}))))
+        "The target, when it is known, on the chart and in its legend")
     (is (= [264.0 10.0]
            (mapv second
                  (coords (first (elements :polyline

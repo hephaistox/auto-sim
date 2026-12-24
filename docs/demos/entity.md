@@ -1,181 +1,198 @@
-# Introduction
+# The entity demo
 
-This entity demo uses the `auto-sim.engine.scheduler` with the low level API. 
+This demo uses `auto-sim.engine.scheduler`, the low level API of the engine. Every `clojure` block below is run, in this
+order, by the test `auto-sim.doc-examples-test`, which compares the results written after `;; =>`. The same model, with
+more cases, is in [demo_entity_test.cljc](../../test/demo/auto_sim/demo_entity_test.cljc).
 
 # Problem presentation
 
-This demo is a simulation dealing with a basic production system:
-- The workshop consists of machines `m1` and `m2`.
-- Products are of two kind:
-  - The `blue` products are going through that steps
+A basic production system:
+
+- The workshop consists of machines `m1`, `m2` and `m3`.
+- Products are of two kinds:
+  - The `blue` products go through these steps
     - `1` minute on machine `m1`
     - `3` minutes on machine `m2`
-  - The `purple`  products are going through that steps
+  - The `purple` products go through these steps
     - `1` minute on machine `m3`
     - `3` minutes on machine `m1`
 
-# Implementation with `opt-sim`
-
-With `opt-sim`, one can build a simulation [model](model), build a [probability distribution](route-probability-distribution) to choose a route, create a [sorter](sorter) to organize future events and an [event registry](event-registry) to implement event types.
-
-## Model
-
-The `model` is a map used by the simulation engine to store useful informations like `::sim/state`, `::sim/future-events` and other informations. But it can also contain useful informations for your simulation model :
+# Implementation
 
 ```clojure
-(def model
-  #::{:routes {:blue [{:m :m1 :pt 1}
-                         {:m :m2 :pt 3}]
-                  :purple [{:m :m3 :pt 1}
-                           {:m :m1 :pt 3}]}
-         :seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"})
+(require '[auto-sim :as-alias sim]
+         '[auto-sim.alea :as sim-alea]
+         '[auto-sim.engine.event-ordering :as sim-ordering]
+         '[auto-sim.engine.event-queue :as sim-queue]
+         '[auto-sim.engine.scheduler :as sim-engine])
 ```
 
-For this demo, the map contains :
+## Data
 
-- `seed` is the seed for the pseudo random number generator (cf. [prng](https://hephaistox.github.io/auto-opti/index.html/auto-opti.prng.html)). It is useful to always obtain the same result with the same seed, and so to master the randomness of the simulation. 
-- `routes` is a map with:
-   - `key` the name of the kind of product.
-   - an ordered list of operations, each operation defined with:
-      - `m` the machine name.
-      - `pt` the processing time of this product on this machine.
-
-## Route probability distribution
-
-`route-prob-distribution` is a distribution law that determine the route of a new product. 
-
-The demo uses a probability distribution with a `xoroshiro` prng, initiated with the `model`'s seed. The probability distribution law is a cateogory disribution, returning one of the route name with an equal probability.
-
-So, this will return one of the route name:
 ```clojure
-(require '[auto-opti.distribution :as opt-distribution])
-(opt-distribution/draw route-prob-distribution)
-;; => :blue
+(def routes
+  {:blue [{:m :m1 :pt 1}
+          {:m :m2 :pt 3}]
+   :purple [{:m :m3 :pt 1}
+            {:m :m1 :pt 3}]})
 ```
 
-To create this distribution law, use the `opt-distribution/distribution` function (see [opti's documentation](https://hephaistox.github.io/auto-opti/index.html/auto-opti.distribution.html#var-distribution) for more details):
+- the key is the name of the kind of product,
+- the value is the ordered list of its operations, each one with `m`, the name of the machine, and `pt`, the processing
+  time of this product on this machine.
+
+## Route of a product
+
+The route of a new product is drawn from a categorical distribution, each route with the same probability. Its generator
+is created from a seed: the same seed gives the same draws, so the simulation is repeatable, on the JVM and in JavaScript.
+
 ```clojure
-(require '[auto-opti.prng :as opt-prng])
-(opt-distribution/distribution
-         {:prng (opt-prng/xoroshiro128 (::seed model))
-          :dstb-name :categorical
-          :params {:category-probabilities
-                     (update-vals (::sim/routes model) (constantly 0.5))}})
+(def route-distribution
+  (sim-alea/distribution #:auto-opti{:dstb-name :categorical
+                                     :category-probabilities (update-vals routes (constantly 0.5))}
+                         (sim-alea/prng #uuid "e85427c1-ed25-4ed4-9b11-52238d26826e")))
+
+(contains? routes (sim-alea/draw route-distribution))
+;; => true
 ```
 
-## Builds the model
-
-The discrete event engine expects the following data in the `model`, stored under keywords in `auto-sim` namespace :
-```clojure
-(require '[auto-sim :as-alias sim])
-```
-
-- `::sim/bucket` (defaulted to `0`) is the `bucket` time to start with.
-- `::sim/state` (defaulted to `{}`) is the initial state.
-- `::sim/future-events` the ordered list of events scheduled in the future and that are starting point of the simulation.
-- `::sim/iteration` (defaulted to `0`) 
-
-Note that this map is most generally richer with also :
-
-- all data you'd like to add for your own needs,
-- data necessary for other `auto-sim` features like entities, resources, machines, ...
-  
 ## Event registry
 
-The event registry associates an event type to an event
-- Event types are most often keywords
-- Event are function with the following signature
+The event registry associates a function to each type of event. The function is called with an `event-return`, the event
+and its date, the `bucket`, and returns the `event-return` updated:
+
+- `::sim/future-events`: the queue of the events to execute. Add an event with `auto-sim.engine.event-queue/plan`, remove
+  one with `cancel` or move it to another date with `postpone`.
+- `::sim/state`: the state of the simulation, a map of yours.
+
+Here, a product enters every 100 minutes, four in all, then goes through its operations:
 
 ```clojure
-(fn [event-return event bucket]
-    ;; returns the updated event-return
-)
+(def event-registry
+  {:init (fn [event-return _event bucket]
+           (let [entered (get-in event-return [::sim/state :entered] 0)
+                 route (get routes (sim-alea/draw route-distribution))]
+             (cond-> (-> event-return
+                         (assoc-in [::sim/state :entered] (inc entered))
+                         (update ::sim/future-events
+                                 sim-queue/plan
+                                 {::sim/type :process-operation
+                                  ::sim/bucket bucket
+                                  :remaining route}))
+               (< entered 3) (update ::sim/future-events
+                                     sim-queue/plan
+                                     {::sim/type :init
+                                      ::sim/bucket (+ bucket 100)}))))
+   :process-operation (fn [event-return {:keys [remaining]} bucket]
+                        (let [[{:keys [pt]} & others] remaining]
+                          (update event-return
+                                  ::sim/future-events
+                                  sim-queue/plan
+                                  (if pt
+                                    {::sim/type :process-operation
+                                     ::sim/bucket (+ bucket pt)
+                                     :remaining others}
+                                    {::sim/type :end
+                                     ::sim/bucket bucket}))))
+   :end (fn [event-return _event _bucket] (update-in event-return [::sim/state :done] (fnil inc 0)))})
 ```
-
-When the scheduler executes an event, the function receives an `event-return` and can update it:
-
-- `::sim/future-events`: the queue of the events to execute. The event execution can add an event with `auto-sim.engine.event-queue/plan`, so the scheduler will execute it in the future, remove one with `cancel` or move it to another date with `postpone`.
-- `::sim/state`: the state of the simulation, some mutable data.
-
-In the case of our demo, there are `3` event types:
-* `init` is the event type used to start with
 
 ## Sorter
 
-The scheduler uses the `::sim/sorter` to order the future events in the `future-events` queue: it compares two events. One way to create this function is to use `sim-ordering/sorter` helper. Each argument of the function compares two event, if a comparaison can't order two events, then the next argument is tested:
+`::sim/sorter` orders the future events. `sim-ordering/sorter` builds it from functions comparing two events: when one
+can't order them, the next one is asked. Here, the date first, then the type:
 
 ```clojure
-(sim-ordering/sorter (sim-ordering/fields ::sim-engine/bucket)
-                     (sim-ordering/types [:init :process-operation :end]))
+(def sorter
+  (sim-ordering/sorter (sim-ordering/fields ::sim/bucket)
+                       (sim-ordering/types [:init :process-operation :end])))
+```
+
+## Model, and execution
+
+The model is a map. It may hold data of yours beside what the engine reads. `initial-snapshot` gives it its first date,
+its first state and its first events:
+
+```clojure
+(def model
+  (sim-engine/initial-snapshot {::sim/sorter sorter
+                                ::sim/event-registry event-registry}
+                               0
+                               {}
+                               [{::sim/type :init
+                                 ::sim/bucket 0}]))
+
+(def result (sim-engine/run model))
+
+(::sim/state result)
+;; => {:entered 4 :done 4}
+
+(::sim/bucket result)
+;; => 304
 ```
 
 # Stopping criteria
 
-Stopping criterias describes how a simulation stops. The `::sim/stopping-criteria` is a vector of maps describing why a simulation execution is stopping. Most often, when a simulation meet a stopping criteria, the simulation stops immeditately but it happens that more than one criteria is met during the same last execution. The vector contains all of that errors.
+`::sim/stopping-criteria` is a vector of maps telling why the execution stopped, with a `::sim/id` and a `::sim/doc`. Several
+criteria may be met by the same last execution: the vector holds them all. No exception reaches the caller.
+
+```clojure
+(defn causes [model] (mapv ::sim/id (::sim/stopping-criteria (sim-engine/run model))))
+```
 
 ## No future events
-Some simulation model stops when there are no more future events to schedule, in that case a model will contain `::sim/no-future-events`:
+
 ```clojure
-{::sim/id ::sim/no-future-events, ::sim/doc ["No more future events to execute"]}
+(causes model)
+;; => [:auto-sim/no-future-events]
 ```
 
-## When simulation is raising an exception
-Let's assume the event execution raises an exception:
+## An event raises an exception
+
+The usual case is a computation on a `nil` number. The exception is under `::sim/exception`, the event under
+`::sim/current-event`:
 
 ```clojure
-{:init (fn [event-return _event bucket]
-           (throw (ex-info "Hey" {})))}
+(causes (assoc-in model
+          [::sim/event-registry :init]
+          (fn [_event-return _event _bucket] (throw (ex-info "Hey" {})))))
+;; => [:auto-sim/failed-event-execution]
 ```
 
-Then, this error will be reported:
+## An event tells an error
+
+An event returning `::sim/errors` stops the execution:
 
 ```clojure
-{::sim/id ::sim/failed-event-execution,
- ::sim/doc ["Internal error - failed execution of event"],
- ::sim/current-event {::sim/type :init, ::sim/bucket 0}, 
- ::sim/exception #error[clojure.lang.ExceptionInfo "Hey" "..."]}
- ```
-
-Please note the typical situation for this is to fail in event design and try to execute Math on `nil` integers which is most often raising exception in clojure.
-
-## Error
-Another reason to stop the simulation execution is an error documented during an event execution. Let's assume your event returns a `::sim/errors`, it will stop the execution automatically:
-
-```clojure
-(-> model-data
-    demo-model
-    (assoc-in [::sim/event-registry :init]
-        (fn [event-return _ _]
-           (-> event-return
-             (assoc ::sim/errors [{:foo :bar}]))))
-     sim-engine/run
-     )
+(causes (assoc-in model
+          [::sim/event-registry :init]
+          (fn [event-return _event _bucket] (assoc event-return ::sim/errors [{:foo :bar}]))))
+;; => [:auto-sim/error-happens]
 ```
 
 ## Causality
-If your event is not well designed and modify `bucket` wrongly, it may happen the
+
+An event can't plan another one in the past:
 
 ```clojure
-{::sim/id ::sim/causality-broken,
- ::sim/doc ["..."],
- ::sim/current-bucket 0,
- ::sim/event-bucket -1}
+(causes (assoc-in model
+          [::sim/event-registry :init]
+          (fn [event-return _event _bucket]
+            (update event-return ::sim/future-events sim-queue/plan {::sim/type :init
+                                                                     ::sim/bucket -1}))))
+;; => [:auto-sim/causality-broken]
 ```
 
-## Execution not found
-When the event type scheduled is not registered, `sim-engine/run` contains this error:
+## Type of event not found
 
 ```clojure
-{::sim/id = ::sim/execution-not-found
- ::sim/doc = ["...."]
- ::sim/event = {::sim/type :unkown-event-type}
- ::sim/possible-types = [:init :process-operation :end]
- ::sim/not-found-type = :unkown-event-type}
+(causes (update model ::sim/event-registry dissoc :init))
+;; => [:auto-sim/execution-not-found]
 ```
 
 ## Sorter not defined
-If model contains no `::sim-sorter`, `sim-engine/run` will return this error:
 
 ```clojure
-{::sim/id ::sim/missing-sorter, ::sim/doc ["Event sorter is not defined"]}
+(causes (dissoc model ::sim/sorter))
+;; => [:auto-sim/missing-sorter]
 ```

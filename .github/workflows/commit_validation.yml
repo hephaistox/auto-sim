@@ -2,13 +2,10 @@ name: Commit validation
 # Runs `bb gha`, and nothing else: a new check is added there, never here, so the same ones run on the developer's
 # computer (auto-build:REQ-QUA-013). Validated once per commit: a branch moved by a fast-forward keeps the validation of its commit.
 on:
-  # By hand: before a version, on a commit changing texts only. By « Dependencies » and « Dependabot merge » too, whose
-  # pushes trigger no workflow
+  # By « Dependencies » and « Dependabot merge », whose pushes trigger no workflow, and by hand
   workflow_dispatch:
   push:
     branches: ['**', '!gh-pages']
-    # Texts only: nothing to validate
-    paths-ignore: ['**.md', '**.org', 'docs/**']
 concurrency:
   # A new push stops the validation of the former one
   group: validation-${{ github.ref }}
@@ -21,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         # The parts of `bb gha`, side by side
-        part: [tests, properties]
+        part: [tests, properties, browser]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -89,8 +86,22 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - name: Install the npm packages at the versions of package-lock.json
-        # npx would otherwise fetch the latest shadow-cljs, not the one fixed (socle:REQ-CHD-012)
-        run: npm ci
+        # npx would otherwise fetch the latest shadow-cljs, not the one fixed (socle:REQ-CHD-012); a refused download is
+        # tried again 30 then 60 s later (socle:REQ-CHD-011)
+        run: |
+          for attempt in 1 2 3; do
+            npm ci --no-audit --no-fund && exit 0
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::The npm packages could not be fetched, tried again in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
+      - name: Install shellcheck
+        # For `bb lint`; the version of the runner is not fixed (socle:REQ-CHD-012)
+        if: matrix.part == 'tests'
+        run: bash tools/ci-tools.sh shellcheck
+      - name: Install Chrome
+        if: matrix.part == 'browser'
+        run: bash tools/ci-tools.sh chrome
       - name: bb gha ${{ matrix.part }}
         # A dependency source that refuses a download (429), fails (5xx) or does not answer is tried again, 30 then 60 s
         # later; a failing test is not (socle:REQ-CHD-011)
@@ -104,3 +115,10 @@ jobs:
             echo "::warning::A dependency source refused a download, run again in $((attempt * 30)) s"
             sleep $((attempt * 30))
           done
+      - name: Audit reports
+        if: always() && matrix.part == 'browser'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audits-${{ github.sha }}
+          path: target/*-audit.json
+          if-no-files-found: ignore

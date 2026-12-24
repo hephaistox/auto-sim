@@ -3,59 +3,35 @@
    [auto-sim.scene-utils :refer [show-edn]]
    [auto-sim.ui.speed    :refer [time-speed]]
    [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]
-   [re-frame.core        :refer [dispatch reg-event-db reg-sub subscribe]]
-   [re-frame.db          :refer [app-db]]))
+   [reagent.core         :as r]))
 
 (configure-scenes {:title "Speed"
                    :collection :pilot})
 
-(reg-event-db ::set-speed (fn [db [_ k val]] (assoc-in db [:speed k] val)))
-
-(reg-sub ::speed (fn [db [_ k]] (get-in db [:speed k])))
-
-(defn- focus-on
-  [m ks]
-  (-> m
-      (select-keys [:speed])
-      (update :speed select-keys [ks])))
+(defn- card
+  "A cursor among `speeds`, with the value it holds."
+  [_opts _speeds _default-value]
+  (let [speed (r/atom nil)]
+    (fn [opts speeds default-value] [:div
+                                     [time-speed opts speeds @speed #(reset! speed %) default-value]
+                                     (show-edn @speed)])))
 
 (defscene time-speed-card
           "### Time speed
 The default is 4"
-          [(fn [] [:div
-                   [time-speed {}
-                    [0.5 1 4]
-                    @(subscribe [::speed :first-card])
-                    #(dispatch [::set-speed :first-card %])
-                    4]
-                   [:br]
-                   @(subscribe [::speed :first-card])
-                   (show-edn (focus-on @app-db :first-card))])])
+          [(fn [] [card {}
+                   [0.5 1 4]
+                   4])])
 
-(defscene time-speed2-card
-          "If value doesn't exist, it is defaulted to the first value."
-          [(fn [] [:div
-                   [time-speed {}
-                    [0.5 1 4]
-                    @(subscribe [::speed :second-card])
-                    #(dispatch [::set-speed :second-card %])
-                    10]
-                   [:br]
-                   @(subscribe [::speed :second-card])
-                   (show-edn (focus-on @app-db :second-card))])])
+(defscene time-speed-fr-card
+          "### In French
+If the default value doesn't exist, it is defaulted to the first value."
+          [(fn [] [card {:lang :fr}
+                   [0.5 1 4]
+                   10])])
 
-(defscene time-speed3-card
-          "Share value but has no opts"
-          [(fn [] [:div
-                   [time-speed
-                    [0.5 1 8]
-                    @(subscribe [::speed :third-card])
-                    #(dispatch [::set-speed :third-card %])]
-                   (show-edn (focus-on @app-db :third-card))])])
-
-(defscene time-speed4-card
-          "Share value but has  opts"
-          [(fn [] [time-speed {:class "w3-card"}
+(defscene time-speed-label-card
+          "### Named by the client"
+          [(fn [] [card {:label "Speed of the machines"}
                    [0.5 1 8]
-                   @(subscribe [::speed :third-card])
-                   #(dispatch [::set-speed :third-card %])])])
+                   nil])])

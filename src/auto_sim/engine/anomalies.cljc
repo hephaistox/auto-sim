@@ -176,20 +176,25 @@
              ["The entity `%s` of the event `%s` is not created in the state" entity-id event]
              context)))))
 
-(defn- future-events
-  [{::sim/keys [future-events]
-    :as model}]
+(defn- events-anomalies
+  "The anomalies of `future-events`; `(event-anomalies event)` gives the ones of an event which is a map."
+  [future-events event-anomalies]
   (if-not (or (nil? future-events) (sequential? future-events) (sim-queue/queue? future-events))
     [(anomaly ::sim/future-events-wrong
               ["The future events should be a vector, or the queue of a snapshot, not `%s`"
                future-events]
               nil)]
     (mapcat #(if (map? %)
-               (future-event model %)
+               (event-anomalies %)
                [(anomaly ::sim/event-wrong
                          ["An event should be a map, not `%s`" %]
                          {::sim/event %})])
      (sim-queue/events future-events))))
+
+(defn- future-events
+  [{::sim/keys [future-events]
+    :as model}]
+  (events-anomalies future-events (partial future-event model)))
 
 (defn- stopping-definition-anomalies
   [stopping-definition]
@@ -217,6 +222,14 @@
                 nil)]
       :else (mapcat (fn [[resource-name definition]] (resource resource-name definition))
              resources))))
+
+(defn snapshot
+  "The anomalies of the parameters of `auto-sim.engine.scheduler/initial-snapshot`: the date, the state and the shape of
+  the future events. Their types and dates are checked by [[model]], once the event registry is there."
+  [date state future-events]
+  (vec (concat (bucket date)
+               (state-anomalies state)
+               (events-anomalies future-events (constantly nil)))))
 
 (defn model
   "The anomalies of `model`, the map given to `auto-sim.engine.scheduler/continue`: its event registry, its sorter,

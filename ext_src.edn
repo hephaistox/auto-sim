@@ -11,5 +11,7 @@
                                            ".github/workflows/deps_check.yml"
                                            ".github/tool-versions.env"
                                            ".github/workflows/docs.yml"]}
- ;; The accessibility audit of the sites, run on the release bundle of the Monte-Carlo demonstrator (bb montecarlo-check)
- com.github.hephaistox/auto-web {:files ["tools/audit.mjs" "tools/ci-tools.sh"]}}
+ ;; The accessibility audit of the sites, run in `bb browser-test`, the format and the lint of the scripts, and the
+ ;; installation of their tools by the chain
+ com.github.hephaistox/auto-web
+ {:files ["tools/audit.mjs" "tools/biome-base.json" "tools/ci-tools.sh" "tools/scripts.mjs"]}}

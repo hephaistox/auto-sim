@@ -1,17 +1,13 @@
-// auto-sim — Fiche produit (nouveau moteur)
-// Relu et validé par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
-// Réécriture du 2026-12-16 pour le NOUVEAU MOTEUR, cible depuis la relecture #27 et aujourd'hui sur main (src/auto_sim/engine/**,
-// production/**, ui/**, src/auto_sim/**). L'ancien moteur (simulation_engine/**, couche control avec ses verbes de
-// lecture, computation direct/chunk, prédicats, annuaires + fabriques, validation Malli, transformation/delta) n'existe
-// plus : aucune fonctionnalité ne le décrit comme existant.
+// auto-sim — Fiche produit
+// Relue et validée par le mainteneur le 2026-12-16 (hephaistox/auto-sim#27).
 // Règles de lecture :
 //   - statut delivered = « code présent sur main » ; la conformité spec↔code reste à vérifier au fil de l'usage
 //     (règle transverse hephaistox#35) ; les écarts connus sont notés « ÉCART » et citent leur issue ;
 //   - une histoire ou un critère encore absent du code commence par « À construire » et cite son issue (hephaistox/auto-sim) ;
 //   - toute affirmation cite sa source (issue, exigence, fichier) ; une question tranchée est une open-question en statut resolved ;
 //     les propositions sans source ont été validées par le propriétaire le 2026-12-16 (relecture du PRD, #27).
-// Identifiants conservés quand l'intention demeure (énoncé révisé) : specs/auto_sim.sysreq les cite en source.
-// Identifiants RETIRÉS avec l'ancien moteur, à ne pas réutiliser : US-008, US-009, US-022 et leurs critères
+// specs/auto_sim.sysreq cite ces identifiants en source : ils ne changent pas.
+// Identifiants à ne pas réutiliser : US-008, US-009, US-022 et leurs critères
 // (AC-008-01, AC-008-02, AC-009-01, AC-009-02, AC-022-01), AC-011-02, AC-011-03, AC-012-02, AC-020-03.
 // Vocabulaire : « réplication » (jamais « répétition »), « map » (jamais « carte »), « la LA ».
 // Sources : specs/auto_sim.sysreq, specs/auto_sim.domain, README.org, issues
@@ -32,11 +28,11 @@ product "auto-sim" {
     situation "Hephaistox outille la décision industrielle par l'optimisation et la simulation. auto-opti fournit les
                briques d'optimisation et renvoie explicitement le moteur de simulation à auto-sim (PRD auto-opti).
                Un premier usage est daté : une appli de simulation de network design pour l'appel d'offres de
-               février–avril 2027, précédée d'un démonstrateur Monte-Carlo (hephaistox#35). Le nouveau moteur, plus
-               simple que l'ancien, est la base retenue depuis le 2026-12-16 (#27)."
+               février–avril 2027, précédée d'un démonstrateur Monte-Carlo (hephaistox#35). La base retenue est un moteur
+               simple, fait de fonctions et de données (#27)."
     complication "Une simulation sert à décider : il faut pouvoir la rejouer à l'identique à graine fixée, côté serveur
                   comme dans le navigateur, et en lancer beaucoup de réplications pour mesurer la robustesse d'un
-                  résultat. Or l'audit du nouveau moteur relève des écarts qui faussent ou perdent un résultat (baisse et
+                  résultat. Or l'audit du moteur relève des écarts qui faussent ou perdent un résultat (baisse et
                   hausse de capacité d'une ressource, arrêt par date, erreurs perdues) et d'autres qui menacent la
                   reproductibilité (départage des événements simultanés, identifiants temporels) (#13, #22, #63). Le pilotage pas à pas, les réplications et les indicateurs n'existent pas encore dans le
                   noyau (#54, #39, #14) : chaque écran devrait les réécrire."
@@ -258,15 +254,15 @@ product "auto-sim" {
   // Preuves, objectifs, hypothèses
   // ---------------------------------------------------------------------------
 
-  evidence "Audit du nouveau moteur" {
+  evidence "Audit du moteur" {
     type domain-expertise
-    summary "30 écarts entre le nouveau moteur et l'intention ; deux faussent un résultat de ressource (#13, #22), un
+    summary "30 écarts entre le moteur et l'intention ; deux faussent un résultat de ressource (#13, #22), un
              menace la reproductibilité, deux perdent ou dépassent un résultat (corrigés par #63) ; cinq n'avaient ni
              issue ni décision, suivis depuis par #22, #37, #59 et #63."
     source-reference "#27, #28 (audit du 2026-12-16), relu dans le code pour les écarts de gravité haute"
     date 2026-12-16
     confidence strong
-    supports "Conformité du nouveau moteur"
+    supports "Conformité du moteur"
   }
 
   evidence "Plan global de l'opti-simulation" {
@@ -309,8 +305,8 @@ product "auto-sim" {
     }
   }
 
-  goal "Conformité du nouveau moteur" {
-    statement "Le code du nouveau moteur fait ce que disent ses spécifications : plus aucun écart qui fausse ou perd un
+  goal "Conformité du moteur" {
+    statement "Le code du moteur fait ce que disent ses spécifications : plus aucun écart qui fausse ou perd un
                résultat, et chaque écart restant est tranché ou suivi par une issue (hephaistox#35, #27, #28)"
     horizon short-term
     owner "Mainteneur d'auto-sim"
@@ -423,7 +419,7 @@ product "auto-sim" {
     priority must
     status delivered
     addresses "Faire dérouler un système dans le temps par des événements", "Construire un modèle de simulation, le vérifier et le valider"
-    advances "Conformité du nouveau moteur", "Reproductibilité d'une simulation"
+    advances "Conformité du moteur", "Reproductibilité d'une simulation"
     non-goals {
       "Construire ou configurer le modèle à la place du client : le modèle est une map qu'il fournit"
       "Lever une exception sur un cas limite : un cas limite est une cause d'arrêt documentée rendue au client"
@@ -475,7 +471,7 @@ product "auto-sim" {
     priority must
     status delivered
     addresses "Faire dérouler un système dans le temps par des événements"
-    advances "Conformité du nouveau moteur"
+    advances "Conformité du moteur"
     non-goals {
       "Distinguer « créé » de « vivant » : deux états métier seulement, vivant ou détruit"
       "Arrêter la simulation d'office sur une anomalie d'entité : l'anomalie est une donnée, l'arrêt un choix du modèle"
@@ -528,7 +524,7 @@ product "auto-sim" {
     priority must
     status delivered
     addresses "Modéliser la contention sur des moyens limités", "Faire dérouler un système dans le temps par des événements"
-    advances "Conformité du nouveau moteur", "Première appli de simulation : network design"
+    advances "Conformité du moteur", "Première appli de simulation : network design"
     non-goals {
       "Reprendre un travail préempté là où il s'était arrêté : hors périmètre (#13, confirmé le 2026-12-16)"
       "Gérer des objets identifiés stockés : c'est le rôle des stocks (FEAT-013), pas des ressources"
@@ -663,7 +659,7 @@ product "auto-sim" {
     priority wont
     status deferred
     addresses "Parcourir et montrer le déroulement d'une simulation"
-    advances "Conformité du nouveau moteur"
+    advances "Conformité du moteur"
     non-goals {
       "Remplacer les fonctions : si les prédicats reviennent, ce sont de simples fonctions, avec un annuaire seulement pour un choix en données"
     }
@@ -671,7 +667,7 @@ product "auto-sim" {
       US-011 "En tant que développeur, je veux exprimer une condition en données, afin de la choisir depuis une interface
               ou un scénario sauvegardé." {
         acceptance-criteria {
-          AC-011-01 "Différé : le nouveau moteur n'a plus de langage de requête ; le retour, la forme et l'échéance sont tranchés par la question « Prédicats, filtres de trace et différence d'états »"
+          AC-011-01 "Différé : le moteur n'a pas de langage de requête ; le retour, la forme et l'échéance sont tranchés par la question « Prédicats, filtres de trace et différence d'états »"
         }
       }
     }
@@ -704,7 +700,7 @@ product "auto-sim" {
       US-024 "En tant qu'assembleur, je veux le changement entre deux états, afin d'animer un changement et de tracer une
               évolution." {
         acceptance-criteria {
-          AC-024-01 "Différé : le calcul de différence entre états a disparu avec l'ancien moteur ; pas réécrit sans besoin concret (#48)"
+          AC-024-01 "Différé : pas de calcul de différence entre états sans besoin concret (#48)"
         }
       }
     }
@@ -720,7 +716,7 @@ product "auto-sim" {
     priority should
     status in-progress
     addresses "Faire dérouler un système dans le temps par des événements"
-    advances "Conformité du nouveau moteur"
+    advances "Conformité du moteur"
     non-goals {
       "Packager les blocs triviaux à écrire en Clojure (aiguillage, affectation, transfert) : auto-sim vise un modèle haut niveau"
     }
@@ -884,7 +880,7 @@ product "auto-sim" {
         acceptance-criteria {
           AC-041-01 "Barre de pilotage par itération, saisie directe d'itération, réglage de vitesse, sélecteur de date borné (livrés)"
           AC-041-02 "Réalisé (#54, #70) — La barre de pilotage appelle la couche de pilotage du noyau ; la boucle d'animation et la vitesse restent dans l'interface (#54)"
-          AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul canevas (canvas2 est retiré, #18)"
+          AC-041-03 "Canevas qui place, sélectionne, déplace et anime des éléments, et graphiques accessibles (livrés) ; un seul canevas (#18)"
           AC-041-04 "Les composants se testent sans navigateur quand ils n'ont pas de DOM (#17, #18)"
         }
       }
@@ -924,7 +920,7 @@ product "auto-sim" {
       US-047 "Partiel (#70 : une seule barre de pilotage) — En tant qu'assembleur, je veux un seul jeu de composants de pilotage,
               afin de ne pas choisir entre deux barres et deux canevas." {
         acceptance-criteria {
-          AC-047-01 "Partiel (barre re-frame et canvas2 retirés ; canevas, modale, animation et graphiques re-frame restent, #18) — Les anciens composants re-frame (barre de pilotage, canevas, modale, animation, graphiques) et leurs devcards sont remplacés par le lecteur ou retirés"
+          AC-047-01 "Réalisé (#99) — Barre de pilotage, canevas, modale, animation et graphiques sont des composants reagent dont l'état est au client, sans re-frame"
           AC-047-02 "Les spécifications sont à jour : FEAT-010, US-041, FEAT-014 et l'architecture"
         }
       }
@@ -1021,7 +1017,7 @@ product "auto-sim" {
     priority should
     status in-progress
     addresses "Construire un modèle de simulation, le vérifier et le valider"
-    advances "Conformité du nouveau moteur", "Reproductibilité d'une simulation"
+    advances "Conformité du moteur", "Reproductibilité d'une simulation"
     non-goals {
       "Fournir une interface générique « vérifier » ou « valider » : ce qu'on vérifie dépend trop du modèle ; la démarche est assemblée par le client"
     }
@@ -1215,7 +1211,7 @@ product "auto-sim" {
     statement "Chaque brique effectivement utilisée est confrontée à sa spécification au moment où on l'utilise ; audit
                quasi exhaustif pour auto-sim, sauf la préemption (hephaistox#35)"
     source organizational
-    constrains "Conformité du nouveau moteur"
+    constrains "Conformité du moteur"
   }
 
   // Source : landing/socle/socle_commun.sysreq (REQ-COD-001, REQ-SEC-014, REQ-LIV-001, REQ-LIV-003), sur le modèle de la
@@ -1258,7 +1254,7 @@ product "auto-sim" {
 
   open-question "Validation du modèle" {
     question "Faut-il réintroduire une validation de la map de modèle avant exécution, et sous quelle forme ?"
-    context "Le nouveau moteur ne valide plus rien : un modèle mal formé échoue à l'exécution ou silencieusement ; AC-001-02 et AC-031-02 en dépendent"
+    context "Le moteur ne valide pas le modèle à l'exécution : un modèle mal formé échoue à l'exécution ou silencieusement ; AC-001-02 et AC-031-02 en dépendent"
     owner "Anthony Caumond"
     deadline 2027-01-31
     status resolved
@@ -1268,7 +1264,7 @@ product "auto-sim" {
 
   open-question "Prédicats, filtres de trace et différence d'états" {
     question "Lesquels reviennent, sous forme de fonctions, et quand ?"
-    context "Absents du nouveau moteur ; le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité (#48)"
+    context "Absents du moteur ; le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité (#48)"
     owner "Anthony Caumond"
     deadline 2027-01-31
     status resolved
@@ -1341,12 +1337,12 @@ product "auto-sim" {
 
   release "R0 — Nouveau moteur sur main" {
     target-date "2026-12-16"
-    theme "Le nouveau moteur devient la cible et remplace l'ancien (#27, PR #52)"
+    theme "Un seul moteur, celui des spécifications (#27)"
     status shipped
     includes { "FEAT-001" "FEAT-002" "FEAT-003" "FEAT-007" "FEAT-009" "FEAT-010" }
     exit-criteria {
-      "Ancien moteur retiré ; dépendances Hephaistox déclarées et épinglées (#49)"
-      "Spécifications refaites sur le nouveau moteur et écarts suivis par des issues (#28)"
+      "Dépendances Hephaistox déclarées et épinglées (#49)"
+      "Spécifications alignées sur le moteur et écarts suivis par des issues (#28)"
     }
   }
 

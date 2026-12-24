@@ -13,12 +13,14 @@
   Every view keeps its place from the start: nothing moves when a view appears. Three layouts follow the width of the
   screen; on a narrow one, the view in focus is brought into sight. On a phone, the controls and the levels are folded.
 
-  The browser keeps where the visitor stopped, the voice, the settings and the level (`localStorage`). The address may
+  The browser keeps where the visitor stopped, the voice, the settings and the level (`localStorage`), once the visitor
+  has used a control: a page only opened writes nothing. The address may
   give the scene to start at, the level and no voice (`?scene=6&level=expert&voice=off`), which win over it.
 
   Styles are inline (CSP compatible), colors are CSS variables (`auto-sim.ui.palette`)."
   (:require
    ["react-dom"                   :as react-dom]
+   [auto-sim.engine.anomalies     :as sim-anomalies]
    [auto-sim.story                :as sim-story]
    [auto-sim.story-player         :as sim-player]
    [auto-sim.story-screen.browser :as sim-browser]
@@ -26,7 +28,7 @@
    [auto-sim.story-screen.reader  :as sim-reader]
    [auto-sim.story-screen.voice   :as sim-voice]
    [auto-sim.ui.control-bar       :as sim-bar]
-   [auto-sim.ui.palette           :refer [color]]
+   [auto-sim.ui.palette           :refer [color forced-colors visually-hidden]]
    [auto-sim.ui.story-views       :as sim-views]
    [clojure.string                :as str]
    [reagent.core                  :as r]))
@@ -113,7 +115,10 @@
         @state
         phone? (sim-views/phone? state-value)
         nb-scenes (sim-player/nb-scenes state-value)
-        tutorials [:label {:style {:color (color :text)
+        tutorials [:label {:style {:display "inline-flex"
+                                   :align-items "center"
+                                   :min-height "24px"
+                                   :color (color :text)
                                    :order (if phone? 2 0)
                                    :white-space "nowrap"}}
                    [:input {:type "checkbox"
@@ -122,7 +127,10 @@
                                                        (-> v
                                                            (update :tutorial? not)
                                                            close-menu)))
-                            :style {:margin-right "0.4rem"}}]
+                            :style {:width "24px"
+                                    :height "24px"
+                                    :margin "0 0.4rem 0 0"
+                                    :accent-color (color :accent)}}]
                    (tr :tutorials)]]
     [sim-bar/bar {:highlighted? (focus? state-value :controls)
                   :style (when phone? {:gap "0.6rem 0.4rem"})}
@@ -153,7 +161,7 @@
                  :on-click #(swap! state update :settings? not)
                  :style {:padding "0.4rem 0.6rem"
                          :border-radius "8px"
-                         :border (str "1px solid " (color :line))
+                         :border (str "1px solid " (color :control-line))
                          :background (if settings? (color :accent-soft) (color :card))
                          :color (color :text)
                          :font-size "1.3rem"
@@ -172,8 +180,11 @@
          " "
          [:select {:value (sim-player/pace state-value)
                    :style {:padding "0.3rem"
+                           :min-height "28px"
                            :border-radius "6px"
-                           :border (str "1px solid " (color :line))
+                           :border (str "1px solid " (color :control-line))
+                           :background (color :card)
+                           :color (color :text)
                            :font-size "0.95rem"}
                    :on-change #(do (sim-reader/set-pace! state
                                                          (js/parseFloat (.. % -target -value)))
@@ -200,6 +211,7 @@
                        :aria-expanded true
                        :style {:align-self "flex-end"
                                :margin-top "-0.6rem"
+                               :min-height "24px"
                                :padding "0.2rem 0.8rem"
                                :background "none"
                                :border "none"
@@ -306,6 +318,7 @@
                       :aria-label (tr :close)
                       :title (tr :close)
                       :style {:align-self "stretch"
+                              :min-width "24px"
                               :padding "0 0.3rem"
                               :background "none"
                               :border "none"
@@ -331,6 +344,8 @@
       (title lang)]
      [:p {:style {:font-size "1.2rem"
                   :line-height 1.65
+                  ;; 80 characters a line at most
+                  :max-width "33em"
                   :color (color :text)
                   :margin 0}}
       [sim-views/rich-text (sim-story/text story i level lang)]]]))
@@ -342,16 +357,16 @@
   [state _tr _scene]
   (let [scroller (atom nil)
         scene-id #(str "sim-scene-" %)
-        bring-into-sight! (fn [smooth?]
-                            (when-let [box @scroller]
-                              (when-let [el (.querySelector box
-                                                            (str "#" (scene-id (:scene @state))))]
-                                (.scrollTo box
-                                           #js {:top (+ (.-scrollTop box)
-                                                        (- (.-top (.getBoundingClientRect el))
-                                                           (.-top (.getBoundingClientRect box)))
-                                                        -24)
-                                                :behavior (if smooth? "smooth" "auto")}))))]
+        bring-into-sight!
+        (fn [smooth?]
+          (when-let [box @scroller]
+            (when-let [el (.querySelector box (str "#" (scene-id (:scene @state))))]
+              (.scrollTo box
+                         #js {:top (+ (.-scrollTop box)
+                                      (- (.-top (.getBoundingClientRect el))
+                                         (.-top (.getBoundingClientRect box)))
+                                      -24)
+                              :behavior (if smooth? (sim-browser/scroll-behavior) "auto")}))))]
     (r/create-class
      {:display-name "whole-story"
       :component-did-mount #(js/setTimeout (fn [] (bring-into-sight! false)) 300)
@@ -409,9 +424,22 @@
                [:h2 {:style {:font-size (if current? "1.4rem" "1.05rem")
                              :margin "0 0 0.4rem"
                              :color (color (if current? :text :muted))
-                             :transition "font-size 0.4s"}}
+                             :transition
+                             (if (sim-browser/reduced-motion?) "none" "font-size 0.4s")}}
                 (when tutorial? [:<> [sim-views/tutorial-tag tr] [:br]])
-                (title lang)]
+                (if current?
+                  (title lang)
+                  ;; The click goes to the section, which holds it: a button for the keyboard
+                  [:button {:type "button"
+                            :style {:min-height "24px"
+                                    :padding 0
+                                    :border "none"
+                                    :background "none"
+                                    :color "inherit"
+                                    :font "inherit"
+                                    :text-align "left"
+                                    :cursor "pointer"}}
+                   (title lang)])]
                [:p {:style {:font-size (if current? "1.15rem" "0.95rem")
                             :line-height 1.6
                             :color (color :text)
@@ -464,17 +492,16 @@
 ;; Screen
 ;; ********************************************************************************
 
-(defonce ^:private user-scrolled-at (atom 0))
-
 (defn- scroll-to-focus!
   "Brings into sight the view the scene reveals, else the first one it puts the focus on, when it is out of sight,
-  unless the user scrolled lately. `view-of` gives the view showing each part of the screen."
-  [view-of state-value]
+  unless the user scrolled lately: `scrolled-at` is an atom, when the user did for the last time. `view-of` gives the
+  view showing each part of the screen."
+  [view-of scrolled-at state-value]
   (let [{:keys [reveal focus]} (sim-player/scene state-value)]
-    (when (< 4000 (- (js/Date.now) @user-scrolled-at))
+    (when (< 4000 (- (js/Date.now) @scrolled-at))
       (when-let [k (or (some view-of reveal) (first (sort focus)))]
         (some-> (js/document.getElementById (sim-views/view-id k))
-                (.scrollIntoView #js {:behavior "smooth"
+                (.scrollIntoView #js {:behavior (sim-browser/scroll-behavior)
                                       :block "nearest"}))))))
 
 (defn- minutes
@@ -526,7 +553,7 @@
   [state
    {:keys [kind print? tr]}
    k
-   {:keys [label title revealed? content style]
+   {:keys [label title title-hidden? revealed? content style]
     :or {revealed? true}}]
   (let [{i :scene
          :as state-value}
@@ -537,6 +564,7 @@
                                 :k k
                                 :title (some-> title
                                                tr)
+                                :title-hidden? title-hidden?
                                 :still? (or print? (:jumping? state-value))
                                 :seen (cond
                                         (not revealed?) (if narrow? :gone :ghost)
@@ -554,6 +582,29 @@
        panel]
       panel)))
 
+(defn- announced
+  "What a screen reader tells of the play: the scene shown, then what `status` says of it, once its draws are over, never
+  at each one of them."
+  [state
+   {:keys [tr]
+    :as context}
+   status]
+  (let [{:keys [story lang playing? phase advancing?]
+         i :scene
+         :as state-value}
+        @state]
+    [:<>
+     [:div {:role "status"
+            :style visually-hidden}
+      (str (tr :scene)
+           " " (inc i)
+           " / " (sim-player/nb-scenes state-value)
+           " : " ((:title (sim-story/scene story i)) lang))]
+     (when status
+       [:div {:role "status"
+              :style visually-hidden}
+        (when-not (or advancing? (and playing? (not= :pause phase))) (status context))])]))
+
 (defn- close-on-click-outside!
   "Closes the controls and the levels of reading opened on a phone, when the visitor touches something else."
   [state menu? e]
@@ -562,6 +613,107 @@
     (when (and menu? (or (not (in? "#sim-controls")) (in? "#sim-controls button")))
       (swap! state close-menu))
     (when (and (:levels? @state) (not (in? "#sim-levels"))) (swap! state assoc :levels? false))))
+
+(defn- screen
+  "The [[story-screen]] of a valid story."
+  [{:keys [story pilot lang voice-dir storage-key view-of]
+    views-dic :dic}]
+  (let [scrolled-at (atom 0)
+        acted? (atom false)
+        state (r/atom {:story story
+                       :pilot pilot
+                       :voice-dir voice-dir
+                       :audio (atom nil)
+                       :on-scene (partial scroll-to-focus! view-of scrolled-at)
+                       :scene 0
+                       :level (:default-level story)
+                       :tutorial? true
+                       :phase :start
+                       :lang lang
+                       :pace 1
+                       :voice? true
+                       :width js/window.innerWidth
+                       :height js/window.innerHeight
+                       :forced-colors? (sim-browser/forced-colors?)
+                       :playing? false})
+        texts (merge dic views-dic)
+        on-resize #(swap! state merge (sim-browser/screen-size))
+        forced-colors-query (js/window.matchMedia (:forced-colors? sim-browser/media))
+        on-forced-colors #(swap! state assoc :forced-colors? (sim-browser/forced-colors?))
+        ;; The page is laid out for print before the browser prints it: rendered at once, in React's flushSync.
+        printing (fn [print?]
+                   (fn [] (react-dom/flushSync #(do (swap! state assoc :print? print?) (r/flush)))))
+        on-scroll #(reset! scrolled-at (js/Date.now))
+        on-choice #(reset! acted? true)
+        listeners {"resize" on-resize
+                   "beforeprint" (printing true)
+                   "afterprint" (printing false)
+                   "wheel" on-scroll
+                   "touchmove" on-scroll}]
+    (r/create-class
+     {:display-name "story-screen"
+      :component-did-mount (fn []
+                             (doseq [[e f] listeners] (js/window.addEventListener e f))
+                             (.addEventListener forced-colors-query "change" on-forced-colors)
+                             (on-resize)
+                             (restore! state storage-key)
+                             (add-watch state
+                                        ::save
+                                        (fn [_ _ old new]
+                                          (let [value (saved new)]
+                                            (when (and @acted? (not= (saved old) value))
+                                              (sim-browser/keep! storage-key value)))))
+                             (sim-reader/play! state))
+      :component-will-unmount (fn []
+                                (doseq [[e f] listeners] (js/window.removeEventListener e f))
+                                (.removeEventListener forced-colors-query "change" on-forced-colors)
+                                (remove-watch state ::save)
+                                (sim-reader/dispose! state))
+      :reagent-render
+      (fn [{:keys [views columns credits status]}]
+        (let [{i :scene
+               :keys [lang width print? menu? menu-closed forced-colors?]
+               :as state-value}
+              @state
+              tr #(get-in texts [% lang])
+              menu? (or menu? (and (focus? state-value :controls) (not= i menu-closed)))
+              context {:state state
+                       :tr tr
+                       :print? print?
+                       :kind (sim-views/layout-of width print?)
+                       :shown (sim-story/revealed story i)}
+              views (views context)]
+          [:div {:on-click-capture (fn [e]
+                                     (when (.closest (.-target e) "button, input, label, dialog")
+                                       (on-choice))
+                                     (close-on-click-outside! state menu? e))
+                 ;; The slider by the keyboard, and a question left by Escape
+                 :on-change-capture on-choice
+                 :on-cancel-capture on-choice
+                 :lang (name lang)
+                 :style (merge {:font-family "ui-sans-serif, system-ui, sans-serif"
+                                :color (color :text)
+                                :display "flex"
+                                :flex-direction "column"
+                                :position "relative"
+                                :gap "1rem"}
+                               (when forced-colors? forced-colors))}
+           ;; No title: the host page gives the titles.
+           (when ^boolean goog.DEBUG [lang-buttons state])
+           (when-not print?
+             [:<> [announced state context status] [question state tr] [controls state tr menu?]])
+           [sim-views/layout
+            (:kind context)
+            columns
+            (fn [k] ^{:key k} [view-panel state context k (views k)])
+            [story-box state tr]
+            [whole-story state tr i]]
+           (when credits
+             [:footer {:style {:font-size "0.75rem"
+                               :color (color :muted)
+                               :border-top (str "1px solid " (color :line))
+                               :padding-top "0.6rem"}}
+              (tr credits)])]))})))
 
 (defn story-screen
   "The screen telling a story, described by:
@@ -574,88 +726,16 @@
   * `:view-of`, the view showing each part of the screen the scenes reveal;
   * `:columns`, the places of its views, see `auto-sim.ui.story-views/layout`;
   * `:views`, a function returning its views by key, each one a map of its `:content`, its `:label`, shown when it is
-    folded, its `:title`, both keys of the texts, `:revealed?`, and `:style`, of the box around it. It is called with
+    folded, its `:title`, both keys of the texts, `:title-hidden?` when it is for the screen readers only, `:revealed?`,
+    and `:style`, of the box around it. It is called with
     a map of the `:state` (an atom, where the views may keep their own data), `:tr`, `:kind` of the layout, and `:shown`,
     the parts of the screen revealed;
+  * `:status`, optional, a function of the same map returning the sentence a screen reader tells once the draws of a
+    scene are over, what they gave;
   * `:credits`, optional, the key of the text under the screen.
 
-  It starts as soon as it is mounted."
-  [{:keys [story pilot lang voice-dir storage-key view-of]
-    views-dic :dic}]
-  (let [state (r/atom {:story story
-                       :pilot pilot
-                       :voice-dir voice-dir
-                       :on-scene (partial scroll-to-focus! view-of)
-                       :scene 0
-                       :level (:default-level story)
-                       :tutorial? true
-                       :phase :start
-                       :lang lang
-                       :pace 1
-                       :voice? true
-                       :width js/window.innerWidth
-                       :height js/window.innerHeight
-                       :playing? false})
-        texts (merge dic views-dic)
-        on-resize #(swap! state assoc :width js/window.innerWidth :height js/window.innerHeight)
-        ;; The page is laid out for print before the browser prints it: rendered at once, in React's flushSync.
-        printing (fn [print?]
-                   (fn [] (react-dom/flushSync #(do (swap! state assoc :print? print?) (r/flush)))))
-        on-scroll #(reset! user-scrolled-at (js/Date.now))
-        listeners {"resize" on-resize
-                   "beforeprint" (printing true)
-                   "afterprint" (printing false)
-                   "wheel" on-scroll
-                   "touchmove" on-scroll}]
-    (r/create-class
-     {:display-name "story-screen"
-      :component-did-mount (fn []
-                             (doseq [[e f] listeners] (js/window.addEventListener e f))
-                             (restore! state storage-key)
-                             (add-watch state
-                                        ::save
-                                        (fn [_ _ old new]
-                                          (let [value (saved new)]
-                                            (when (not= (saved old) value)
-                                              (sim-browser/keep! storage-key value)))))
-                             (sim-browser/keep! storage-key (saved @state))
-                             (sim-reader/play! state))
-      :component-will-unmount (fn []
-                                (doseq [[e f] listeners] (js/window.removeEventListener e f))
-                                (remove-watch state ::save)
-                                (sim-reader/dispose! state))
-      :reagent-render (fn [{:keys [views columns credits]}]
-                        (let [{i :scene
-                               :keys [lang width print? menu? menu-closed]
-                               :as state-value}
-                              @state
-                              tr #(get-in texts [% lang])
-                              menu? (or menu?
-                                        (and (focus? state-value :controls) (not= i menu-closed)))
-                              context {:state state
-                                       :tr tr
-                                       :print? print?
-                                       :kind (sim-views/layout-of width print?)
-                                       :shown (sim-story/revealed story i)}
-                              views (views context)]
-                          [:div {:on-click-capture #(close-on-click-outside! state menu? %)
-                                 :style {:font-family "ui-sans-serif, system-ui, sans-serif"
-                                         :color (color :text)
-                                         :display "flex"
-                                         :flex-direction "column"
-                                         :gap "1rem"}}
-                           ;; No title: the host page gives the titles.
-                           (when ^boolean goog.DEBUG [lang-buttons state])
-                           (when-not print? [:<> [question state tr] [controls state tr menu?]])
-                           [sim-views/layout
-                            (:kind context)
-                            columns
-                            (fn [k] ^{:key k} [view-panel state context k (views k)])
-                            [story-box state tr]
-                            [whole-story state tr i]]
-                           (when credits
-                             [:footer {:style {:font-size "0.75rem"
-                                               :color (color :muted)
-                                               :border-top (str "1px solid " (color :line))
-                                               :padding-top "0.6rem"}}
-                              (tr credits)])]))})))
+  It starts as soon as it is mounted. A story with anomalies (`auto-sim.story/anomalies`) is not shown: a warning names
+  them, once."
+  [{:keys [story]}]
+  (let [valid? (sim-anomalies/none? (sim-story/anomalies story) `story-screen)]
+    (fn [params] (when valid? [screen params]))))

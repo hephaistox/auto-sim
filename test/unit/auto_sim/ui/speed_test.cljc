@@ -25,9 +25,16 @@
   (let [rendered (fn [& args] (update (apply sut/time-speed args) 1 dissoc :on-change))]
     (is (= (rendered [0.5 1 4] nil identity 4) (rendered {} [0.5 1 4] nil identity 4)))
     (is (= (rendered [0.5 1 4] 1 identity) (rendered {} [0.5 1 4] 1 identity))))
-  (is (= "w3-light-grey w3-round-xlarge w3-card"
-         (:class (attrs (sut/time-speed {:class "w3-card"} [1] 1 identity))))
+  (is (= "w3-card" (:class (attrs (sut/time-speed {:class "w3-card"} [1] 1 identity))))
       "Options are merged"))
+
+(deftest name-test
+  (let [told (fn [opts]
+               ((juxt :aria-label :aria-valuetext :lang)
+                (attrs (sut/time-speed opts [0.5 1 4] 4 identity))))]
+    (is (= ["Speed" "4" "en"] (told {})) "The value is told, not its index")
+    (is (= ["Vitesse" "4" "fr"] (told {:lang :fr})))
+    (is (= ["Speed of the machines" "4" "en"] (told {:label "Speed of the machines"})))))
 
 (deftest on-change-test
   (let [chosen (fn [value]

@@ -3,7 +3,7 @@
   `auto-sim.story-player`.
 
   Every function takes `state`, an atom holding the state of the player, plus `:voice-dir`, where the recorded voice is
-  served, and `:on-scene`, optional, called with the state when the play or the visitor comes to a scene.
+  served, `:audio`, an atom of `nil` where the voice being played is kept, and `:on-scene`, optional, called with the state when the play or the visitor comes to a scene.
 
   One timer and one voice at most: each action stops the previous ones. Moving in the story keeps it playing if it
   plays, paused if it is paused (#79)."
@@ -49,7 +49,7 @@
   "Pauses the story: no timer, no voice. Going back to it reads its scene again."
   [state]
   (clear-timer! state)
-  (sim-voice/silence!)
+  (sim-voice/silence! (:audio @state))
   (swap! state assoc :playing? false :reading nil))
 
 (declare tick!)
@@ -72,6 +72,7 @@
     (when voice?
       (swap! state assoc :reading reading)
       (sim-voice/speak!
+       (:audio state-value)
        {:url (str voice-dir (sim-story/voice-file story level lang i))
         :text (sim-story/spoken story i level lang)
         :lang lang
@@ -149,13 +150,16 @@
   (go! state #(sim-player/start-of % i))
   (come-to-scene! state))
 
-(defn set-pace! [state pace] (swap! state assoc :pace pace) (sim-voice/set-rate! pace))
+(defn set-pace!
+  [state pace]
+  (swap! state assoc :pace pace)
+  (sim-voice/set-rate! (:audio @state) pace))
 
 (defn toggle-voice!
   "Turns the voice off at once, or on: a story playing reads its scene aloud from its start."
   [state]
   (if (:voice? @state)
-    (do (swap! state assoc :voice? false) (sim-voice/silence!))
+    (do (swap! state assoc :voice? false) (sim-voice/silence! (:audio @state)))
     (do (swap! state assoc :voice? true :voice-blocked? false)
         (when (:playing? @state) (play! state)))))
 

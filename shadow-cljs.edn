@@ -3,7 +3,7 @@
                          :target :browser-test
                          :test-dir "target/browser-test"}
           :ltest {:autorun true
-                  :ns-regexp "-test$"
+                  :ns-regexp "(?<!-prop)-test$"
                   :output-to "target/ltest.js"
                   :target :node-test}
           :montecarlo {:asset-path "/demos/montecarlo/js"
@@ -13,7 +13,15 @@
           :portfolio {:asset-path "/js"
                       :modules {:portfolio {:init-fn auto-sim.portfolio/init}}
                       :output-dir "target/portfolio/js"
-                      :target :browser}}
+                      :target :browser}
+          :prop-test {:autorun true
+                      :ns-regexp "-prop-test$"
+                      :output-to "target/prop-test.js"
+                      :target :node-test}
+          :scenes {:asset-path "/js"
+                   :modules {:scenes {:init-fn auto-sim.scenes-page/init}}
+                   :output-dir "target/scenes/js"
+                   :target :browser}}
  :deps {:aliases [:cljs-deps]}
  :dev-http {3002
             ["env/portfolio/resources" "target/portfolio" "resources/public" "classpath:public"]

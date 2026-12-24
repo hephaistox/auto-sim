@@ -2,7 +2,7 @@
   "The views of a screen telling a story over a simulation (#77): panels, layouts, text with emphasis, levels of
   reading. Hiccup only, styles inline (CSP compatible), nothing of the browser."
   (:require
-   [auto-sim.ui.palette :refer [color]]
+   [auto-sim.ui.palette :refer [color visually-hidden]]
    [clojure.string      :as str]))
 
 (def dic
@@ -45,27 +45,31 @@
   the width of the screen, it is not there at all.
   `seen` is `:shown`, `:ghost`, `:gone` or, on a narrow screen, `{:folded label :on-unfold f}`: a view the story does
   not look at shrinks to its label, so the one it looks at comes up under the text; a touch unfolds it.
+  `title`, its heading, is for the screen readers only when it is `title-hidden?`.
   `focus` is the set of the views in focus, `still?` removes the transitions: a printed page, or one shown at once."
-  [{:keys [focus seen k title still?]} & children]
+  [{:keys [focus seen k title title-hidden? still?]} & children]
   (if (map? seen)
     [:button {:on-click (:on-unfold seen)
+              :aria-expanded false
               :style {:display "flex"
                       :justify-content "space-between"
                       :width "100%"
                       :padding "0.6rem 1.2rem"
                       :background (color :card)
-                      :border (str "1px solid " (color :line))
+                      :border (str "1px solid " (color :control-line))
                       :border-radius "10px"
                       :color (color :muted)
                       :font-size "1rem"
                       :font-weight 600
                       :cursor "pointer"}}
      [:span (:folded seen)]
-     [:span "▾"]]
+     [:span {:aria-hidden true}
+      "▾"]]
     (let [visible? (= :shown seen)
           focused? (contains? focus k)
           faded? (and (seq focus) (not focused?))]
       (into [:section {:id (view-id k)
+                       :aria-labelledby (when title (str (view-id k) "-title"))
                        :inert (not visible?)
                        :aria-hidden (not visible?)
                        :style {:background (color :card)
@@ -81,11 +85,16 @@
                                :display (if (= :gone seen) "none" "block")
                                :transition
                                (if still? "none" "opacity 0.8s, filter 0.8s, box-shadow 0.6s")
+                               ;; Holds what is hidden in it
+                               :position "relative"
                                :min-width 0}}
              (when title
-               [:h2 {:style {:font-size "1.1rem"
-                             :margin "0 0 0.6rem"
-                             :color (color :text)}}
+               [:h2 {:id (str (view-id k) "-title")
+                     :style (if title-hidden?
+                              visually-hidden
+                              {:font-size "1.1rem"
+                               :margin "0 0 0.6rem"
+                               :color (color :text)})}
                 title])]
             children))))
 

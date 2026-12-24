@@ -149,7 +149,7 @@
                              :gap "0.8rem"
                              :padding "0.6rem 0.8rem"
                              :border-radius "8px"
-                             :border (str "1px solid " (color (if on? :accent :line)))
+                             :border (str "1px solid " (color (if on? :accent :control-line)))
                              :background (color (if on? :accent-soft :card))
                              :cursor "pointer"}}
              [:input {:type "radio"

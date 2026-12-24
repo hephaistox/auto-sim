@@ -89,6 +89,39 @@
     (is (:at-end? (sut/pilot-limits @state 3)))
     (is (not (:at-end? (sut/pilot-limits @state 4))))))
 
+(defn- last-input
+  [hiccup]
+  (->> hiccup
+       (tree-seq vector? seq)
+       (filter #(and (vector? %) (= :input (first %))))
+       last))
+
+(deftest iteration-of-test
+  (is (= [0 12 7] (mapv sut/iteration-of ["0" "12" " 7 "])))
+  (is (every? nil? (map sut/iteration-of ["" nil "-1" "2.5" "1e3" "abc" "12a"]))))
+
+(deftest iteration-refused-test
+  (let [refused (atom [])
+        chosen (atom [])
+        opts {:tr identity
+              :on-refused #(swap! refused conj %)}
+        shown (fn [opts]
+                (let [hiccup (sut/iteration-input opts 2 identity)]
+                  [(:value (second (last-input hiccup)))
+                   (:aria-invalid (second (last-input hiccup)))
+                   (peek (peek hiccup))]))
+        type! (fn [text]
+                ((:on-change (second (last-input
+                                      (sut/iteration-input opts 2 #(swap! chosen conj %)))))
+                 (Event. (Target. text))))]
+    (doseq [text ["4" "4x" ""]] (type! text))
+    (is (= [4] @chosen))
+    (is (= [nil "4x" ""] @refused) "Told until another one is accepted")
+    (is (= ["2" false nil] (shown opts)))
+    (is (= ["4x" true "« 4x » :iteration-refused"] (shown (assoc opts :refused "4x")))
+        "The text stays, with what is expected")
+    (is (= ["" true :iteration-missing] (shown (assoc opts :refused ""))))))
+
 (deftest inputs-test
   (let [chosen (atom [])
         choose #(swap! chosen conj %)
@@ -98,7 +131,7 @@
                                        choose
                                        "left"
                                        "right")
-        [_ input] (sut/iteration-input {} 2 choose)]
+        [_ input] (last-input (sut/iteration-input {:tr identity} 2 choose))]
     (is (= [0 9 2] ((juxt :min :max :value) cursor)))
     ((:on-change cursor) (Event. (Target. "7")))
     ((:on-change input) (Event. (Target. "4")))

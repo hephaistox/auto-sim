@@ -2,10 +2,10 @@
 #+author: Anthony CAUMOND
 # See full fledge org example here https://github.com/fniessen/refcard-org-mode/blob/master/README.org?plain=1
 
-[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/audit.yml][https://github.com/hephaistox/auto-sim/actions/workflows/audit.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/vulnerabilities.yml][https://github.com/hephaistox/auto-sim/actions/workflows/vulnerabilities.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/release.yml][https://github.com/hephaistox/auto-sim/actions/workflows/release.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml][https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml/badge.svg]]
+[[https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-sim/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/vulnerabilities.yml][https://github.com/hephaistox/auto-sim/actions/workflows/vulnerabilities.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-sim/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-sim/actions/workflows/dependencies.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/release.yml][https://github.com/hephaistox/auto-sim/actions/workflows/release.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/docs.yml][https://github.com/hephaistox/auto-sim/actions/workflows/docs.yml/badge.svg]] [[https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml][https://github.com/hephaistox/auto-sim/actions/workflows/publish_montecarlo.yml/badge.svg]]
 
 [[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-sim/discussions][https://img.shields.io/badge/discussions-blue.svg]]
-[[https://github.com/hephaistox/auto-sim/tree/main/specs][https://img.shields.io/badge/documentation-blue.svg]]
+[[https://hephaistox.github.io/auto-sim/][https://img.shields.io/badge/documentation-blue.svg]]
 
 `auto-sim` is about discrete event simulation.
 
@@ -22,7 +22,7 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - *Entities and resources*: dated entity life cycle; resources with capacity, queue and pluggable unqueueing and preemption policies.
 - *Production*: entities follow routings, operation after operation.
 - *Reproducible*: same seed, same results, on the JVM and in JavaScript; randomness and probability laws come from [[https://github.com/hephaistox/auto-opti][auto-opti]].
-- *Web rendering*: re-frame / reagent components to show and step through a simulation, kept apart from the engine.
+- *Web rendering*: reagent components to show and step through a simulation, kept apart from the engine; each one reads and changes an atom of the client, no state is kept elsewhere.
 - *Pilot*: pure functions to step, go back, advance to a date or an iteration, over a bounded history of snapshots.
 - *Replications*: one replication per seed drawn from a master seed, a free stopping rule, mean and confidence interval, convergence series.
 - *Monte-Carlo demonstrator*: the estimation of π, told step by step, in French and English; delivered drawing with auto-opti, checked against a version written from scratch.
@@ -33,12 +33,33 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - ~bb webjar~: builds the webjar ~com.github.hephaistox/demo-montecarlo~ of the demonstrator in ~target/~, its bundle under the resource path ~public/demos/montecarlo~.
 - ~bb try~: try by hand, the Monte-Carlo demonstrator.
 - ~bb bp~: fast tests before pushing, ~bb format~, ~bb lint~ and ~bb test~ (the Clojure tests).
-- ~bb gha~: every test, exactly what « Commit validation » runs; a new test is added to that task. Its two parts run side by side in the CI: ~tests~ (format, lint, Clojure and ClojureScript tests, no unused dependency) and ~properties~ (~bb prop-test~, the property tests of ~test/prop~, on the JVM).
-- ~bb montecarlo-check~: the release bundle of the demonstrator under the CSP of the landing, and its accessibility; « Audit » runs it on each push, beside « Commit validation ».
+- ~bb gha~: every test, exactly what « Commit validation » runs; a new test is added to that task. Its three parts run side by side in the CI, on every commit pushed, whatever its files: ~tests~ (format, lint, Clojure and ClojureScript tests, no unused dependency, every resource listed with its licence), ~properties~ (the property tests of ~test/prop~, on the JVM and on Node.js) and ~browser~ (~bb browser-test~). It needs [[https://www.shellcheck.net][shellcheck]] and Chrome on the computer.
+- ~bb browser-test~: in a headless Chrome, ~bb montecarlo-check~, the release bundle of the demonstrator under the CSP of the landing, its story, its display and its accessibility, then ~bb portfolio-check~, every component of the portfolio.
+- ~bb portfolio~: the portfolio of the components, on http://localhost:3002.
 - ~bb claude-ship -m "..."~: delivers the work, one commit, up to ~main~; ~bb claude-release -t <version>~ publishes a version.
+- « Publish demo-montecarlo », started by hand on GitHub, publishes a version of the demonstrator: a candidate ~<version>-rc.<n>~ first, then the final version, on the same commit and with the same bundle, once the landing serves the candidate in production.
 - ~bb vulns~, ~bb deps-used~, ~bb deps-check~, ~bb socle~: known vulnerabilities, unused dependencies, pins and conformity registry to the [[https://github.com/hephaistox/auto-socle][socle]] (~specs/socle.edn~).
+
+* Documentation
+The [[https://hephaistox.github.io/auto-sim/][documentation]] of a version, its API for Clojure and ClojureScript and its [[file:specs/][specifications]], is published with it, by « Documentation ». None has been published yet: until the next version, read the specifications here.
+
+* Use from a client
+The components need React, ~react~ and ~react-dom~, and ~reagent/reagent~, which the client gives, at the versions it chose; ~auto-sim.charts~ needs the global ~Chart~ of Chart.js. Their colors are the CSS variables of ~auto-sim.ui.palette~, light by default: a dark mode sets them, on the page or around the component.
+
+* Accessibility
+~bb browser-test~ checks the demonstrator, every scene at every reading level, and every component of the portfolio with axe-core, WCAG 2.2 A and AA, light and dark, at 1366 and 320 pixels; for the demonstrator, it measures too the text enlarged to 200 % or spaced out, the size of the targets, the length of the lines, the colors forced by the visitor, the motion reduced, and the way through it by the keyboard. *No screen reader has been tried*, neither NVDA, VoiceOver nor TalkBack: an automatic check sees only a part of the defects.
+
+* Resources
+Every image and every sound of the repository, with its provenance and its licence. ~bb resources~ fails on an image missing here, the tests on a recording which is not in the manifest of the voice.
+
+| File | Subject | Provenance | Licence |
+|------+---------+------------+---------|
+| =resources/public/simulation/machine.svg=, =resources/public/simulation/product.svg=, =resources/public/simulation/source.svg=, =resources/public/simulation/sink.svg= | Icons of the elements of a simulation | auto-sim, drawn for it | The one of auto-sim |
+| =docs/img/automaton_duck.png= | Imaginary interior of Vaucanson's digesting duck | /Scientific American/, 21 January 1899, engraving signed "A. Konby" (uncertain reading), see [[https://commons.wikimedia.org/wiki/File:Digesting_Duck.jpg][Wikimedia Commons]]; caption removed, resized | Public domain in the United States (copyright expired) |
+| =env/montecarlo/resources/demos/montecarlo/voice/fr/= | Voice of the demonstrator, in French | ~bb voice~, by [[https://github.com/OHF-Voice/piper1-gpl][Piper]], voice ~fr_FR-siwis-medium~, trained on [[https://datashare.ed.ac.uk/handle/10283/2353][SIWIS]] | CC BY 4.0, credited on the screen |
+| =env/montecarlo/resources/demos/montecarlo/voice/en/= | Voice of the demonstrator, in English | ~bb voice~, by Piper, voice ~en_US-ljspeech-high~, trained on [[https://keithito.com/LJ-Speech-Dataset/][LJ Speech]] | Public domain |
 
 * LICENCE
 Dual licensed: AGPL-3.0 (see [[LICENSE.md]]) or a commercial license from Hephaistox.
 
-Copyright © 2020-2024 Hephaistox
+Copyright © 2020-2026 Hephaistox

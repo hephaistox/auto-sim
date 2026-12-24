@@ -36,7 +36,7 @@
   [story]
   (-> (p/shell
        {:out :string}
-       "clojure" "-M"
+       "clojure" "-M:demonstrators"
        "-e" (format
              "(require 'auto-sim.story) (prn (auto-sim.story/voice-texts @(requiring-resolve '%s)))"
              story))

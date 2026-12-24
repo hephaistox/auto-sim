@@ -13,7 +13,7 @@
   [hiccup]
   (mapv #(get hiccup %) [2 3 5 6]))
 
-(defn- input "The attributes of the cursor." [hiccup] (get-in hiccup [4 1 1]))
+(defn- input "The attributes of the cursor." [hiccup] (get-in hiccup [4 3 1]))
 
 (defn- range-of [hiccup] ((juxt :min :value :max :disabled) (input hiccup)))
 
@@ -80,13 +80,22 @@
   (let [tp-data (dissoc tp-data :max)]
     (is (true? (last (range-of (sut/time-picker {} tp-data {:time 50} identity)))))
     (is (= [] (clicks #(sut/time-picker {} tp-data {:time 50} %) "70")) "Nothing is called")
-    (is (every? #(re-find #"w3-text-grey" (get-in % [1 :class]))
-                (buttons (sut/time-picker {} tp-data nil identity)))))
+    (is (every? #(get-in % [1 :disabled]) (buttons (sut/time-picker {} tp-data nil identity)))))
   (is (= [nil nil nil nil nil]
          (let [hiccup (sut/time-picker {} tp-data nil nil)]
            (conj (mapv #((get-in % [1 :on-click]) nil) (buttons hiccup))
                  ((:on-change (input hiccup)) (Event. (Target. "70"))))))
       "Without function to call"))
+
+(deftest names-test
+  (let [names (fn [opts]
+                (let [hiccup (sut/time-picker opts tp-data nil identity)]
+                  (conj (mapv #(get-in % [1 :aria-label]) (buttons hiccup))
+                        (get-in hiccup [4 2]))))]
+    (is (= ["Fast backward" "One step back" "One step forward" "Fast forward" "Time"] (names {})))
+    (is (= ["Reculer vite" "Un pas en arrière" "Un pas en avant" "Avancer vite" "Date"]
+           (names {:lang :fr})))
+    (is (= "Date of the order" (last (names {:label "Date of the order"}))))))
 
 (deftest call-forms-test
   (let [dynamic-data (dissoc tp-data :max)]

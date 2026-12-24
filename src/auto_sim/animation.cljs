@@ -1,12 +1,14 @@
 (ns auto-sim.animation
-  "Animation is moving render-element across time
+  "Moves an element across the time of a simulation: where it is at a date, and a clock making the date advance.
 
-  The uuid is ensuring only one thread of ::sim/iterate is happening. If a new start is made, the uuid will be different and the older iterate will automatically stop"
+  The clock is an atom of the client, a reagent one to be displayed, a map of the `:time` shown, of its `:speed`, in units of
+  time per second, 10 by default, and of `:playing?`, read by the client and changed by [[start!]] and [[stop!]]."
   (:require
-   [auto-sim      :as-alias sim]
-   [re-frame.core :refer [dispatch reg-event-db reg-event-fx]]))
+   [auto-sim.story-screen.browser :as sim-browser]))
 
 (defn trajectory
+  "Where an element is at the date `t`, going from `src` to `dst`, two maps of `:x`, `:y` and `:t`, in a straight line:
+  at its start before, at its end after."
   [t src dst]
   (let [{x-src :x
          y-src :y
@@ -15,36 +17,42 @@
         {x-dst :x
          y-dst :y
          t-dst :t}
-        dst
-        i (/ (- t t-src) (- t-dst t-src))]
+        dst]
     (cond
-      (< t t-src) src
-      (> t t-dst) dst
-      :else {:x (+ x-src (* i (- x-dst x-src)))
-             :y (+ y-src (* i (- y-dst y-src)))})))
+      (>= t t-dst) dst
+      (<= t t-src) src
+      :else (let [i (/ (- t t-src) (- t-dst t-src))]
+              {:x (+ x-src (* i (- x-dst x-src)))
+               :y (+ y-src (* i (- y-dst y-src)))}))))
 
-(reg-event-db ::sim/start
-              (fn [db [_ k refresh-interval]]
-                (let [uuid (random-uuid)]
-                  (dispatch [::sim/iterate k uuid refresh-interval])
-                  (update-in db
-                             [::sim/animation k]
-                             assoc
-                             :start-time (.now js/Date)
-                             :uuid uuid
-                             :refresh-inteval refresh-interval))))
+(def still-interval-ms
+  "The interval between two dates shown when the user asked for less motion: the elements then go from place to place
+  rather than slide."
+  1000)
 
-(reg-event-db ::sim/stop (fn [db [_ k]] (update-in db [::sim/animation k] dissoc :uuid)))
+(defn stop!
+  "Stops the clock, where it is."
+  [clock]
+  (some-> (:timer @clock)
+          js/clearInterval)
+  (swap! clock assoc :timer nil :playing? false))
 
-(reg-event-fx ::sim/iterate
-              (fn [{:keys [db]} [_ k uuid refresh-interval]]
-                (let [v (get-in db [::sim/animation k])]
-                  (when (= uuid (:uuid v))
-                    (let [{:keys [speed start-time]
-                           :or {speed 1}}
-                          v
-                          ms (* speed (- (.now js/Date) start-time))]
-                      {:db (assoc-in db [::sim/time-picker :animation :time] (/ ms 100))
-                       :fx [[:dispatch-later {:ms refresh-interval
-                                              :dispatch
-                                              [::sim/iterate k uuid refresh-interval]}]]})))))
+(defn start!
+  "Makes the time of the `clock` advance from where it is, shown every `interval-ms`; a clock started again has one timer
+  only."
+  [clock interval-ms]
+  (stop! clock)
+  (let [last-ms (atom (js/Date.now))
+        advance! (fn []
+                   (let [now (js/Date.now)
+                         elapsed (/ (- now @last-ms) 1000)]
+                     (reset! last-ms now)
+                     (swap! clock (fn [{:keys [speed]
+                                        :or {speed 10}
+                                        :as value}]
+                                    (update value :time (fnil + 0) (* speed elapsed))))))]
+    (swap! clock assoc
+      :playing? true
+      :timer (js/setInterval
+              advance!
+              (if (sim-browser/reduced-motion?) (max still-interval-ms interval-ms) interval-ms)))))

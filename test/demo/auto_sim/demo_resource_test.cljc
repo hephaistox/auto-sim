@@ -1,4 +1,4 @@
-(ns auto-sim.demo-resource
+(ns auto-sim.demo-resource-test
   (:require
    [auto-sim                                :as-alias sim]
    #?(:clj [clojure.test :refer [deftest is]]
