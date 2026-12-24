@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         # The parts of `bb gha`, side by side
-        part: [tests, properties, browser]
+        part: [tests, properties, security, display, accessibility, portfolio]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -100,7 +100,7 @@ jobs:
         if: matrix.part == 'tests'
         run: bash tools/ci-tools.sh shellcheck
       - name: Install Chrome
-        if: matrix.part == 'browser'
+        if: contains(fromJSON('["security", "display", "accessibility", "portfolio"]'), matrix.part)
         run: bash tools/ci-tools.sh chrome
       - name: bb gha ${{ matrix.part }}
         # A dependency source that refuses a download (429), fails (5xx) or does not answer is tried again, 30 then 60 s
@@ -116,9 +116,9 @@ jobs:
             sleep $((attempt * 30))
           done
       - name: Audit reports
-        if: always() && matrix.part == 'browser'
+        if: always() && contains(fromJSON('["accessibility", "portfolio"]'), matrix.part)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: audits-${{ github.sha }}
+          name: audits-${{ matrix.part }}-${{ github.sha }}
           path: target/*-audit.json
           if-no-files-found: ignore

@@ -2,7 +2,7 @@
 // du socle pour un démonstrateur intégré à la landing »): the exact Content-Security-Policy of the landing, a host page
 // with nothing inline, the bundle under /demos/montecarlo/.
 //
-//   node test/browser/montecarlo_landing.mjs <public-dir> [report.json] [--only=csp|story|display|a11y]
+//   node test/browser/montecarlo_landing.mjs <public-dir> [report.json] [--only=csp,story,display,a11y]
 //
 // <public-dir> holds demos/montecarlo/js/montecarlo.js, as `bb montecarlo-release` builds it.
 // 1. Security: headless Chrome opens every scene at every reading level, in French and in English, on a wide and on a
@@ -20,11 +20,16 @@ import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
-import { auditDefects, openPage, sleep } from "./chrome.mjs";
+import { auditDefects, onPages, openPage, sleep } from "./chrome.mjs";
 import { checkDisplay } from "./montecarlo_display.mjs";
 
 const args = process.argv.slice(2);
-const only = (args.find(a => a.startsWith("--only=")) || "").slice(7);
+const CHECKS = ["csp", "story", "display", "a11y"];
+const only = (args.find(a => a.startsWith("--only=")) || `--only=${CHECKS}`).slice(7).split(",");
+if (only.some(c => !CHECKS.includes(c))) {
+  console.error("Unknown check among", only.join(", "), "- known:", CHECKS.join(", "));
+  process.exit(2);
+}
 const [publicDir, reportFile = join(mkdtempSync(join(tmpdir(), "mc-")), "audit-report.json")] = args.filter(
   a => !a.startsWith("--"),
 );
@@ -139,47 +144,56 @@ const KEPT = `window.__csp = [];
       window.__csp.push(e.effectiveDirective + " blocked " + (e.blockedURI || "inline") + (e.sample ? " « " + e.sample + " »" : "")));
     window.__voices = [];
     window.Audio = new Proxy(window.Audio, { construct(T, a) { const v = new T(...a); window.__voices.push(v); return v; } });`;
-const openChrome = autoplay =>
-  openPage({ autoplay, source: KEPT, onError: message => problems.push(`${where}: ${message}`) });
+const openChrome = (autoplay, onError = message => problems.push(`${where}: ${message}`)) =>
+  openPage({ autoplay, source: KEPT, onError });
 
-// 1. Security
+// 1. Security, on four pages at once
+const visits = [
+  [1366, 768],
+  [360, 740],
+].flatMap(size =>
+  LANGS.flatMap(lang =>
+    LEVELS.flatMap(level => Array.from({ length: SCENES }, (_, i) => ({ size, lang, level, scene: i + 1 }))),
+  ),
+);
 let pages = 0;
-const { send, evaluate, kill } = await openChrome("no-user-gesture-required");
-for (const [width, height] of only && only !== "csp"
-  ? []
-  : [
-      [1366, 768],
-      [360, 740],
-    ]) {
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 600 });
-  for (const lang of LANGS) {
-    for (const level of LEVELS) {
-      for (let scene = 1; scene <= SCENES; scene++) {
-        where = `${lang} ${level} scene ${scene} ${width}px`;
-        await send("Page.navigate", { url: `${baseUrl}/${lang}.html?scene=${scene}&level=${level}` });
-        await sleep(700);
-        const shown = await evaluate("document.querySelector('#demo-montecarlo')?.childElementCount || 0");
-        if (!shown) problems.push(`${where}: the demonstrator shows nothing`);
-        for (const v of (await evaluate("window.__csp")) || []) problems.push(`${where}: CSP ${v}`);
-        pages++;
-      }
-    }
-  }
-}
+if (only.includes("csp"))
+  await onPages(
+    4,
+    visits,
+    async () => {
+      const worker = { at: "opening" };
+      return Object.assign(
+        worker,
+        await openChrome("no-user-gesture-required", message => problems.push(`${worker.at}: ${message}`)),
+      );
+    },
+    async (worker, { size: [width, height], lang, level, scene }) => {
+      worker.at = `${lang} ${level} scene ${scene} ${width}px`;
+      await worker.send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: width < 600,
+      });
+      await worker.send("Page.navigate", { url: `${baseUrl}/${lang}.html?scene=${scene}&level=${level}` });
+      await sleep(700);
+      const shown = await worker.evaluate("document.querySelector('#demo-montecarlo')?.childElementCount || 0");
+      if (!shown) problems.push(`${worker.at}: the demonstrator shows nothing`);
+      for (const v of (await worker.evaluate("window.__csp")) || []) problems.push(`${worker.at}: CSP ${v}`);
+      pages++;
+    },
+  );
 where = "reports";
 for (const r of reports) problems.push(`report sent to /csp-report: ${r.slice(0, 200)}`);
-kill();
 const unique = [...new Set(problems)];
-console.log(`Security: ${pages} pages under the policy of the landing, ${unique.length} problems`);
+if (only.includes("csp"))
+  console.log(`Security: ${pages} pages under the policy of the landing, ${unique.length} problems`);
 for (const p of unique.slice(0, 40)) console.log("  " + p);
-if (only === "csp") {
-  server.close();
-  process.exit(unique.length ? 1 : 0);
-}
 
 // 2. Story
 const failures = [];
-if (!only || only === "story") {
+if (only.includes("story")) {
   problems = [];
   let chrome;
   const check = (what, expected, actual) => {
@@ -423,28 +437,22 @@ if (!only || only === "story") {
   failures.push(...problems);
   console.log(`Story: ${failures.length} failures`);
   for (const f of failures) console.log("  " + f);
-  if (only === "story") {
-    server.close();
-    process.exit(failures.length ? 1 : 0);
-  }
 }
 
 // 3. Display
-const displayed = !only || only === "display" ? await checkDisplay({ baseUrl, scenes: SCENES }) : [];
-console.log(`Display: ${displayed.length} failures`);
+const displayed = only.includes("display") ? await checkDisplay({ baseUrl, scenes: SCENES }) : [];
+if (only.includes("display")) console.log(`Display: ${displayed.length} failures`);
 for (const f of displayed.slice(0, 40)) console.log("  " + f);
-if (only === "display") {
-  server.close();
-  process.exit(displayed.length ? 1 : 0);
-}
 
 // 4. Accessibility
 const a11yPages = LEVELS.flatMap(level =>
   Array.from({ length: SCENES }, (_, i) => `/fr.html?scene=${i + 1}&level=${level}&voice=off`),
 ).concat(LANGS.flatMap(lang => [`/${lang}.html`, `/${lang}.html?level=discovery`]));
-const defects = await auditDefects({ baseUrl, pages: ["/fr.html"], a11yPages, a11yWidths: [1366, 320] }, reportFile);
+const defects = only.includes("a11y")
+  ? await auditDefects({ baseUrl, pages: ["/fr.html"], a11yPages, a11yWidths: [1366, 320] }, reportFile)
+  : [];
 server.close();
-console.log(`Accessibility: ${defects.length} pages with defects (report: ${reportFile})`);
+if (only.includes("a11y")) console.log(`Accessibility: ${defects.length} pages with defects (report: ${reportFile})`);
 for (const d of defects.slice(0, 40)) console.log("  " + d);
 
 process.exit(unique.length || failures.length || displayed.length || defects.length ? 1 : 0);

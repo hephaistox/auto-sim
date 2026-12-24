@@ -41,7 +41,28 @@ const LONG_LINES = `(() => { ${VISIBLE}
     return [told(e), Math.max(0, ...lines.values())]; })
     .filter(([, n]) => n > 80).map(([t, n]) => t + ": " + n + " characters"); })()`;
 
+const SCREENS = [
+  ["320 px", 320, 640],
+  ["phone, portrait", 360, 740],
+  ["phone, landscape", 740, 360],
+  ["tablet", 820, 1180],
+  ["computer", 1366, 768],
+  ["computer, text enlarged to 200 %", 1366, 768, ENLARGED],
+  ["phone, text enlarged to 200 %", 360, 740, ENLARGED],
+  ["computer, text spaced out", 1366, 768, SPACED],
+  ["phone, text spaced out", 360, 740, SPACED],
+];
+
+// The screens shared out between three pages, and what the demonstrator answers in a fourth, all at once
 export async function checkDisplay({ baseUrl, scenes }) {
+  const found = await Promise.all([
+    ...[0, 1, 2].map(n => checkPage({ baseUrl, scenes, screens: SCREENS.filter((_, i) => i % 3 === n) })),
+    checkPage({ baseUrl, scenes, screens: [], answers: true }),
+  ]);
+  return [...new Set(found.flat())];
+}
+
+async function checkPage({ baseUrl, scenes, screens, answers = false }) {
   const failures = [];
   let where = "";
   const page = await openPage({ onError: m => failures.push(`${where}: ${m}`) });
@@ -78,17 +99,7 @@ export async function checkDisplay({ baseUrl, scenes }) {
   // Every scene, on each screen: nothing overflows (socle:REQ-AFF-007, socle:REQ-AFF-008), with a text enlarged
   // (socle:REQ-AFF-012) or spaced out (socle:REQ-ACC-013) too, no small target (socle:REQ-AFF-011), no long line
   // (socle:REQ-ACC-019)
-  for (const [name, width, height, css] of [
-    ["320 px", 320, 640],
-    ["phone, portrait", 360, 740],
-    ["phone, landscape", 740, 360],
-    ["tablet", 820, 1180],
-    ["computer", 1366, 768],
-    ["computer, text enlarged to 200 %", 1366, 768, ENLARGED],
-    ["phone, text enlarged to 200 %", 360, 740, ENLARGED],
-    ["computer, text spaced out", 1366, 768, SPACED],
-    ["phone, text spaced out", 360, 740, SPACED],
-  ]) {
+  for (const [name, width, height, css] of screens) {
     await screen(width, height);
     for (let scene = 1; scene <= scenes; scene++) {
       where = `${name}, scene ${scene}`;
@@ -97,6 +108,11 @@ export async function checkDisplay({ baseUrl, scenes }) {
       if (!css) none("targets under 24 px", await evaluate(SMALL_TARGETS));
       if (!css) none("long lines", await evaluate(LONG_LINES));
     }
+  }
+
+  if (!answers) {
+    page.kill();
+    return failures;
   }
 
   // Turned, the screen shows the same content (socle:REQ-AFF-008)
@@ -218,5 +234,5 @@ export async function checkDisplay({ baseUrl, scenes }) {
   await sleep(150);
   check("Escape closes it", (await evaluate(focused))?.expanded === "false");
   page.kill();
-  return [...new Set(failures)];
+  return failures;
 }

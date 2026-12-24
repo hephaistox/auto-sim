@@ -137,7 +137,7 @@ outils:
 chaineCI:
   - { etape: tests,          outil: "bb gha tests : format sans changement, bb lint, clj-test all (test-clj + test-demo), cljs-node-test ltest, bb deps-used, bb resources", bloque: oui, exigences: "REQ-NFR-009" }
   - { etape: proprietes,     outil: "bb gha properties, en parallèle : bb prop-test (JVM), cljs-node-test prop-test (Node.js)", bloque: oui, exigences: "REQ-NFR-009" }
-  - { etape: navigateur,     outil: "bb gha browser, en parallèle : bb browser-test (bb montecarlo-check, bb portfolio-check)", bloque: oui, exigences: "REQ-UI-015, REQ-UI-020" }
+  - { etape: navigateur,     outil: "bb gha security, display, accessibility et portfolio, en parallèle : bb browser-test (bb montecarlo-check, bb portfolio-check)", bloque: oui, exigences: "REQ-UI-015, REQ-UI-020" }
 # À côté, à chaque push : « Vulnerabilities » (bb vulns).
 # Avant push (bb bp) : format, lint, tests Clojure.
 

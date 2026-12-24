@@ -114,7 +114,10 @@
      [["tests"
        ["bb lint" "bb clj-test all -v" "bb cljs-node-test ltest -v" "bb deps-used" "bb resources"]]
       ["properties" ["bb prop-test" "bb cljs-node-test prop-test -v"]]
-      ["browser" ["bb browser-test"]]]))}
+      ["security" ["bb montecarlo-check csp,story"]]
+      ["display" ["bb montecarlo-check display"]]
+      ["accessibility" ["bb montecarlo-check a11y"]]
+      ["portfolio" ["bb portfolio-check"]]]))}
   heph-info {:doc "Hephaistox project info"
              :extra-paths ["env/dev/resources"]
              :requires [[auto-build.tasks.heph-info :as heph-info]
@@ -140,10 +143,12 @@
   montecarlo-check
   {:depends [montecarlo-release]
    :doc
-   "Release bundle of the Monte-Carlo demonstrator under the CSP of the landing (every scene and level) and axe audit"
+   "Release bundle of the Monte-Carlo demonstrator under the CSP of the landing (every scene and level) and axe audit; `bb montecarlo-check csp,story` for some of csp, story, display and a11y"
    :task
-   (shell
-    "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json")}
+   (apply
+    shell
+    "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json"
+    (when-let [checks (first *command-line-args*)] [(str "--only=" checks)]))}
   montecarlo-publishable
   {:doc
    "Fail when a version of the Monte-Carlo demonstrator can't be published on this commit: candidate <v>-rc.<n> first, then <v> once the landing serves it"

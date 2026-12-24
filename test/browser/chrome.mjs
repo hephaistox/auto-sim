@@ -21,17 +21,18 @@ function chromePath() {
 // Opens a page. `onError` is called with each uncaught error, error of the console and failed request; `source` is run
 // at the start of each document; `autoplay` is the policy for the sounds.
 export async function openPage({ onError, source = "", autoplay = "no-user-gesture-required" }) {
-  const port = 9800 + Math.floor(Math.random() * 150);
+  // The port is chosen by Chrome, which writes it in its profile: several open at once
+  const profile = mkdtempSync(join(tmpdir(), "sim-chrome-"));
   const chrome = spawn(
     chromePath(),
     [
       "--headless=new",
-      `--remote-debugging-port=${port}`,
+      "--remote-debugging-port=0",
       "--no-sandbox",
       "--hide-scrollbars",
       "--mute-audio",
       `--autoplay-policy=${autoplay}`,
-      `--user-data-dir=${mkdtempSync(join(tmpdir(), "sim-chrome-"))}`,
+      `--user-data-dir=${profile}`,
       "about:blank",
     ],
     { stdio: "ignore" },
@@ -39,6 +40,7 @@ export async function openPage({ onError, source = "", autoplay = "no-user-gestu
   let targets;
   for (let i = 0; i < 100 && !targets; i++) {
     try {
+      const port = readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
       targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
     } catch {
       await sleep(200);
@@ -96,6 +98,19 @@ export async function openPage({ onError, source = "", autoplay = "no-user-gestu
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode });
   };
   return { send, evaluate, press, kill: () => chrome.kill() };
+}
+
+// Runs `work` on each of `jobs`, on a page of its own for each of `n` workers: `openWorker` opens one, and gives what `work`
+// receives before the job.
+export async function onPages(n, jobs, openWorker, work) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      const worker = await openWorker();
+      while (next < jobs.length) await work(worker, jobs[next++]);
+      worker.kill();
+    }),
+  );
 }
 
 // The pages of the `config` of tools/audit.mjs with an accessibility defect, told; the report goes in `reportFile`.
