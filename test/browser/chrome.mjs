@@ -7,6 +7,12 @@ import { join } from "node:path";
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Waits until the expression is true in the page, at most 15 s: a busy machine takes long to run the script of a page just
+// opened. The check which follows tells what is missing.
+export async function until(evaluate, expression) {
+  for (let i = 0; i < 150 && !(await evaluate(`Boolean(${expression})`)); i++) await sleep(100);
+}
+
 function chromePath() {
   return [
     process.env.CHROME,

@@ -20,7 +20,7 @@ import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
-import { auditDefects, onPages, openPage, sleep } from "./chrome.mjs";
+import { auditDefects, onPages, openPage, sleep, until } from "./chrome.mjs";
 import { checkDisplay } from "./montecarlo_display.mjs";
 
 const args = process.argv.slice(2);
@@ -177,6 +177,7 @@ if (only.includes("csp"))
         mobile: width < 600,
       });
       await worker.send("Page.navigate", { url: `${baseUrl}/${lang}.html?scene=${scene}&level=${level}` });
+      await until(worker.evaluate, "document.querySelector('#demo-montecarlo')?.childElementCount");
       await sleep(700);
       const shown = await worker.evaluate("document.querySelector('#demo-montecarlo')?.childElementCount || 0");
       if (!shown) problems.push(`${worker.at}: the demonstrator shows nothing`);
@@ -218,6 +219,7 @@ if (only.includes("story")) {
       await sleep(50);
     if (fresh) await chrome.evaluate("localStorage.clear()");
     await chrome.send("Page.navigate", { url: `${baseUrl}/${path}` });
+    await until(chrome.evaluate, "document.querySelector('#demo-montecarlo')?.childElementCount");
     await sleep(1200);
   };
   // What the visitor sees and hears: the question asked, whether the story plays, its scene (from 1), the voices heard

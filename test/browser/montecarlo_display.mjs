@@ -1,6 +1,6 @@
 // How the Monte-Carlo demonstrator looks and answers, beyond what axe-core reads: called by montecarlo_landing.mjs, in
 // the page of the landing. Each check names its requirement of the socle.
-import { openPage, sleep } from "./chrome.mjs";
+import { openPage, sleep, until } from "./chrome.mjs";
 
 // Spacings a visitor may ask (WCAG 1.4.12)
 const SPACED = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
@@ -79,6 +79,7 @@ async function checkPage({ baseUrl, scenes, screens, answers = false }) {
     });
   const open = async (path, css) => {
     await send("Page.navigate", { url: `${baseUrl}/${path}` });
+    await until(evaluate, "document.querySelector('#demo-montecarlo')?.childElementCount");
     await sleep(600);
     if (css) {
       // A sheet built by the script: the policy of the landing refuses a <style>

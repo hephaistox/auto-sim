@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
-import { auditDefects, openPage, sleep } from "./chrome.mjs";
+import { auditDefects, openPage, sleep, until } from "./chrome.mjs";
 
 const [dir, reportFile = join(mkdtempSync(join(tmpdir(), "portfolio-")), "report.json")] = process.argv.slice(2);
 if (!dir || !existsSync(join(dir, "js/scenes.js"))) {
@@ -69,6 +69,7 @@ const check = (what, expected, actual) => {
 const open = async scene => {
   where = scene || "list";
   await send("Page.navigate", { url: `${baseUrl}/${scene ? `?scene=${scene}` : ""}` });
+  await until(evaluate, scene ? "document.getElementById('scene')?.childElementCount" : "window.simScenes");
   await sleep(500);
 };
 await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
