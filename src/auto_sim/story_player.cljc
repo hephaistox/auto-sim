@@ -9,6 +9,7 @@
   * `:scene`, the index of the scene shown;
   * `:phase`, where the play of the scene is: `:start`, `:drawn` (its first point is drawn, time to look at what it
     reveals), `:looked` (to be read), `:read` (being read) and `:pause` (read, the silence before the next one);
+  * `:step-by-step?`, the play stops at the end of each scene, until the visitor asks for the next one;
   * `:playing?`; `:pace`, 1 by default, the story told faster or slower;
   * `:level` and `:lang`, the text told; `:tutorial?`, whether the tutorial scenes are shown;
   * `:voice?`, whether the scenes are read aloud; `:heard?`, the voice ended; `:voice-blocked?`, the browser refused to
@@ -89,6 +90,28 @@
         in? #(< -1 % (nb-scenes state))
         from-i (fn [d] (first (filter seen? (take-while in? (iterate #(+ % d) i)))))]
     (or (from-i dir) (from-i (- dir)) i)))
+
+(defn seen-scenes
+  "The indexes of the scenes the visitor sees, in order."
+  [state]
+  (filterv #(= % (shown-scene state % 1)) (range (nb-scenes state))))
+
+(defn next-scene
+  "The index of the next scene the visitor sees, `nil` at the last one."
+  [{i :scene
+    :as state}]
+  (first (filter #(> % i) (seen-scenes state))))
+
+(defn previous-scene
+  "The index of the previous scene the visitor sees, `nil` at the first one."
+  [{i :scene
+    :as state}]
+  (last (filter #(< % i) (seen-scenes state))))
+
+(defn told?
+  "True when the scene shown is told, and the story waits for the visitor to go on."
+  [{:keys [phase playing?]}]
+  (and (= :pause phase) (not playing?)))
 
 (defn at-start?
   "True at the very start of the story."
@@ -245,10 +268,9 @@
   * `:wait`, the milliseconds before the next tick;
   * `:read`, read the scene aloud, then tick;
   * `:scene`, a new scene is shown: bring it into sight, then tick;
-  * `:end`, the story is told: stop;
+  * `:end`, the story is told, or its scene when the visitor goes on `:step-by-step?`: stop;
   * `:ask`, wait for the answer of the visitor to the [[question]], then play."
-  [{:keys [phase voice? heard? read-end after? advancing?]
-    i :scene
+  [{:keys [phase voice? heard? read-end after? advancing? step-by-step?]
     :as state}
    now]
   (let [{[_ to] :draws
@@ -280,9 +302,10 @@
                                now)
                         (and draws-after (not after?)) [state {:wait 200}]
                         (< (n-shown state) to) (draw state to now)
-                        read? [(assoc state :phase :pause) {:wait (in-pace pause-ms)}]
+                        read? [(assoc state :phase :pause)
+                               (if step-by-step? {:end true} {:wait (in-pace pause-ms)})]
                         :else [state {:wait 200}]))
-              :pause (let [j (if (< i (dec (nb-scenes state))) (shown-scene state (inc i) 1) i)]
-                       (if (> j i)
+              :pause (let [j (when-not step-by-step? (next-scene state))]
+                       (if j
                          [(assoc state :scene j :phase :start) {:scene true}]
                          [state {:end true}]))))))

@@ -904,7 +904,7 @@ product "auto-sim" {
       US-044 "Réalisé (#75, #76, #77) — En tant qu'assembleur, je veux un lecteur web qui raconte un récit sur
               une simulation pilotée, afin de ne fournir que mon modèle, mes scènes et mes vues." {
         acceptance-criteria {
-          AC-044-01 "Le lecteur porte la lecture d'une scène (regarder, lire, jouer les tirages, pause), la voix enregistrée et la synthèse du navigateur en repli, le minuteur, le rythme, le curseur des scènes, la barre de commande, les niveaux, le récit complet, la mise en page en trois colonnes, le focus, les vues fantômes ou repliées, le localStorage et l'impression"
+          AC-044-01 "Le lecteur porte la lecture d'une scène (regarder, lire, jouer les tirages, pause), la voix enregistrée et la synthèse du navigateur en repli, le minuteur, le rythme, le curseur des scènes, les étapes et leurs boutons, la barre de commande repliable, les niveaux, la mise en page en trois colonnes, le focus, les vues fantômes ou repliées, le localStorage et l'impression"
           AC-044-02 "Il reçoit une configuration : modèle, nombre de tirages, scènes, vues (id, titre, rendu), correspondance des parties révélées aux vues, dictionnaire, dossier de la voix, élément cible, clé de stockage"
           AC-044-03 "Il ne connaît ni π ni aucune scène ; ses couleurs sont des variables CSS neutres, avec la palette actuelle par défaut"
           AC-044-04 "La boucle chaude reste l'avance du pilotage du noyau : le lecteur n'ajoute aucun coût mesurable"

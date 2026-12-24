@@ -254,33 +254,33 @@
                :en "Second draw: distance to the center above one, it is a failure, in red."}}}}
    {:id :controls
     :tutorial? true
-    :title {:fr "La barre de progression"
-            :en "The progress bar"}
+    :title {:fr "À votre rythme"
+            :en "At your own pace"}
     :text
     {:fr
-     "La **barre** en haut montre où en est l'histoire. Faites-la **glisser** pour aller où vous voulez, avancez ou reculez **d'un tirage** avec ◀ et ▶, revenez au début avec ⏮, ou mettez en **pause**. Le texte suit l'endroit où vous êtes. Sur grand écran, un clic sur une scène du récit y mène."
+     "**Suivant** passe à l'étape d'après, **Précédent** revient en arrière ; les flèches du clavier aussi. Sur grand écran, un clic sur la **barre des étapes** mène où vous voulez. Pour aller plus loin, une **barre** apparaît en bas de l'écran : avancer d'**un seul tirage**, faire glisser le curseur, changer le rythme. Elle se replie ensuite en un onglet **⚙**, au même endroit."
      :en
-     "The **bar** at the top shows where the story is. **Drag** it to go anywhere, step **one draw** forward or back with ◀ and ▶, go back to the start with ⏮, or **pause**. The text follows where you are. On a wide screen, a click on a scene of the story goes to it."}
+     "**Next** goes to the following step, **Previous** goes back; so do the arrows of the keyboard. On a wide screen, a click on the **bar of the steps** takes you anywhere. To go further, a **bar** appears at the bottom of the screen: move by **a single draw**, drag the slider, change the pace. It then folds to a **⚙** tab, at the same place."}
     :reveal #{}
     :focus #{:controls}
     :draws [2 2]
     :say
     {:fr
-     "La barre en haut montre où en est l'histoire. Faites-la glisser pour aller où vous voulez, avancez ou reculez d'un tirage avec les flèches, revenez au début avec le premier bouton, ou mettez en pause. Le texte suit l'endroit où vous êtes. Sur grand écran, un clic sur une scène du récit y mène."
+     "Suivant passe à l'étape d'après, Précédent revient en arrière ; les flèches du clavier aussi. Sur grand écran, un clic sur la barre des étapes mène où vous voulez. Pour aller plus loin, une barre apparaît en bas de l'écran : avancer d'un seul tirage, faire glisser le curseur, changer le rythme. Elle se replie ensuite en un onglet, au même endroit."
      :en
-     "The bar at the top shows where the story is. Drag it to go anywhere, step one draw forward or back with the arrows, go back to the start with the first button, or pause. The text follows where you are. On a wide screen, a click on a scene of the story goes to it."}
+     "Next goes to the following step, Previous goes back; so do the arrows of the keyboard. On a wide screen, a click on the bar of the steps takes you anywhere. To go further, a bar appears at the bottom of the screen: move by a single draw, drag the slider, change the pace. It then folds to a tab, at the same place."}
     :levels
     {:expert
      {:text
       {:fr
-       "Sous le récit tourne une **simulation à événements discrets** : à chaque date, un événement lance une **fléchette**, et un **indicateur** compte les vertes et les rouges. La barre **pilote** cette simulation : ▶ exécute l'événement suivant, ◀ revient à l'état précédent, gardé en mémoire, et glisser rejoue la simulation jusqu'à la date choisie. La fléchette d'une date est tirée avec sa propre graine, dérivée de la graine maîtresse : tout est **reproductible**."
+       "Sous le récit tourne une **simulation à événements discrets** : à chaque date, un événement lance une **fléchette**, et un **indicateur** compte les vertes et les rouges. La barre en bas de l'écran, qui se replie en un onglet **⚙**, la **pilote** : ▶ exécute l'événement suivant, ◀ revient à l'état précédent, gardé en mémoire, et glisser rejoue la simulation jusqu'à la date choisie. La fléchette d'une date est tirée avec sa propre graine, dérivée de la graine maîtresse : tout est **reproductible**."
        :en
-       "Under the story runs a **discrete-event simulation**: at each date, an event throws a **dart**, and an **indicator** counts the green and red ones. The bar **drives** this simulation: ▶ executes the next event, ◀ goes back to the previous state, kept in memory, and dragging replays the simulation up to the chosen date. The dart of a date is drawn with its own seed, derived from the master seed: everything is **reproducible**."}
+       "Under the story runs a **discrete-event simulation**: at each date, an event throws a **dart**, and an **indicator** counts the green and red ones. The bar at the bottom of the screen, which folds to a **⚙** tab, **drives** it: ▶ executes the next event, ◀ goes back to the previous state, kept in memory, and dragging replays the simulation up to the chosen date. The dart of a date is drawn with its own seed, derived from the master seed: everything is **reproducible**."}
       :say
       {:fr
-       "Sous le récit tourne une simulation à événements discrets : à chaque date, un événement lance une fléchette, et un indicateur compte les vertes et les rouges. La barre pilote cette simulation : la flèche de droite exécute l'événement suivant, celle de gauche revient à l'état précédent, gardé en mémoire, et glisser rejoue la simulation jusqu'à la date choisie. La fléchette d'une date est tirée avec sa propre graine, dérivée de la graine maîtresse : tout est reproductible."
+       "Sous le récit tourne une simulation à événements discrets : à chaque date, un événement lance une fléchette, et un indicateur compte les vertes et les rouges. La barre en bas de l'écran, qui se replie en un onglet, la pilote : la flèche de droite exécute l'événement suivant, celle de gauche revient à l'état précédent, gardé en mémoire, et glisser rejoue la simulation jusqu'à la date choisie. La fléchette d'une date est tirée avec sa propre graine, dérivée de la graine maîtresse : tout est reproductible."
        :en
-       "Under the story runs a discrete-event simulation: at each date, an event throws a dart, and an indicator counts the green and red ones. The bar drives this simulation: the right arrow executes the next event, the left one goes back to the previous state, kept in memory, and dragging replays the simulation up to the chosen date. The dart of a date is drawn with its own seed, derived from the master seed: everything is reproducible."}}}}
+       "Under the story runs a discrete-event simulation: at each date, an event throws a dart, and an indicator counts the green and red ones. The bar at the bottom of the screen, which folds to a tab, drives it: the right arrow executes the next event, the left one goes back to the previous state, kept in memory, and dragging replays the simulation up to the chosen date. The dart of a date is drawn with its own seed, derived from the master seed: everything is reproducible."}}}}
    {:id :few-draws
     :title {:fr "Quelques tirages"
             :en "A few draws"}

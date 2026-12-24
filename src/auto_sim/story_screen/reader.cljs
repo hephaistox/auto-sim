@@ -150,18 +150,44 @@
   (go! state #(sim-player/start-of % i))
   (come-to-scene! state))
 
+(defn tell-scene!
+  "Moves to the start of the scene `i` and tells it, even if the story was paused or waiting for the visitor."
+  [state i]
+  (swap! state assoc :playing? true)
+  (go-to-scene! state i))
+
+(defn go-on!
+  "Plays the story: the next scene when the one shown is told, else the one shown."
+  [state]
+  (let [state-value @state
+        next-scene (sim-player/next-scene state-value)]
+    (if (and (sim-player/told? state-value) next-scene)
+      (tell-scene! state next-scene)
+      (play! state))))
+
+(defn toggle-auto!
+  "The scenes follow one another by themselves, or wait for the visitor at the end of each one."
+  [state]
+  (swap! state update :step-by-step? not)
+  (when (and (not (:step-by-step? @state)) (sim-player/told? @state)) (go-on! state)))
+
 (defn set-pace!
   [state pace]
   (swap! state assoc :pace pace)
   (sim-voice/set-rate! (:audio @state) pace))
 
 (defn toggle-voice!
-  "Turns the voice off at once, or on: a story playing reads its scene aloud from its start."
+  "Turns the voice off at once, or on: a story playing, or waiting at the end of a scene, reads it aloud from its
+  start."
   [state]
   (if (:voice? @state)
     (do (swap! state assoc :voice? false) (sim-voice/silence! (:audio @state)))
-    (do (swap! state assoc :voice? true :voice-blocked? false)
-        (when (:playing? @state) (play! state)))))
+    (let [told? (sim-player/told? @state)]
+      (swap! state merge
+        {:voice? true
+         :voice-blocked? false}
+        (when told? {:phase :looked}))
+      (when (or told? (:playing? @state)) (play! state)))))
 
 (defn set-text!
   "Changes the text told, a map of `:level` or `:lang`: a story playing reads its scene again in this one."

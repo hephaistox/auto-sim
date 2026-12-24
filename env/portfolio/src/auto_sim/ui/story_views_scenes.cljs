@@ -129,8 +129,8 @@ Its face alone; a touch shows the three levels, a choice folds them again."
  [(fn [] [picking true])])
 
 (def ^:private columns
-  {:wide [[:drawing :chart] [:table :counter]]
-   :medium [[:chart] [:drawing :table :counter]]
+  {:wide [[:drawing] [:table :counter] [:chart]]
+   :medium [[:drawing :chart] [:table :counter]]
    :narrow [[:drawing :table :counter :chart]]})
 
 (defn- view
@@ -151,24 +151,17 @@ Its face alone; a touch shows the three levels, a choice folds them again."
 (defn- layout
   [kind width]
   [:div {:style {:width width}}
-   [sim-views/layout
-    kind
-    columns
-    view
-    [story-box "The text of the scene"]
-    [story-box "The whole story"]]])
+   [sim-views/layout kind columns view [story-box "The text of the scene"] false]])
 
-(defscene
- layout-wide
- "### Wide layout, 1300 px and more
-Two columns of views, beside the whole story, which stays in sight."
- [layout :wide "1300px"])
+(defscene layout-wide
+          "### Wide layout, 1300 px and more
+Three columns of views, under the text of the scene."
+          [layout :wide "1300px"])
 
-(defscene
- layout-medium
- "### Medium layout, from 800 px
-Two columns, the first one under the text of the scene, so that no side stays empty."
- [layout :medium "900px"])
+(defscene layout-medium
+          "### Medium layout, from 800 px
+Two columns of views, under the text of the scene."
+          [layout :medium "900px"])
 
 (defscene
  layout-narrow

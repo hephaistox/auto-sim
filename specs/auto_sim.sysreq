@@ -855,8 +855,26 @@ requirements "Rendu web" scoped-to RenduWeb {
      choisi est gardé si le visiteur ferme la question (Échap ou clic autour), un double clic sur un niveau y répond, et
      toute question se comporte ainsi ; puis lire le récit à voix haute ; si le navigateur refuse la voix, attendre que le
      visiteur l'active ou continue sans elle, sans jamais poser deux questions à la fois ; et quand le visiteur se déplace
-     dans le récit, continuer la lecture depuis cet endroit si elle était en cours, rester en pause sinon, avec une voix
-     et un minuteur au plus."
+     par les commandes détaillées, continuer la lecture depuis cet endroit si elle était en cours, rester en pause sinon,
+     avec une voix et un minuteur au plus."
+    priority should
+
+  REQ-UI-023 "Récit au rythme du visiteur" : event-driven
+    depends-on REQ-UI-018
+    source "src/auto_sim/ui/story_guide.cljc, story_player.cljc:next-scene, src/auto_sim/story_screen.cljs:guide ; test: story_guide_test.cljc, story_player_test.cljc:step-by-step-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    :: "Les visiteurs ne savaient pas comment avancer : un bouton principal, à côté du texte, dit la suite"
+    "Quand une scène est dite, auto-sim doit attendre le visiteur et mettre en avant le bouton de la scène suivante, sauf
+     s'il a choisi de les enchaîner ; ce bouton, celui de la scène précédente, les flèches du clavier et, si la largeur
+     le permet, la barre des étapes doivent dire la scène choisie depuis son début, même en pause."
+    priority should
+
+  REQ-UI-024 "Commandes détaillées repliables" : state-driven
+    depends-on REQ-UI-018
+    source "src/auto_sim/story_screen.cljs:bar-shown?, bar-told?, bottom ; test: test/browser/montecarlo_landing.mjs (partie Story)"
+    :: "La barre n'est là que quand on en parle ; repliée, elle se rouvre au même endroit"
+    "Tant qu'une scène présente les commandes détaillées ou que le visiteur les a ouvertes, auto-sim doit les montrer en
+     bas de l'écran ; dès cette scène, il doit garder au même endroit un onglet qui les replie et les rouvre, aux visites
+     suivantes aussi."
     priority should
 
   REQ-UI-022 "Rien d'écrit sans geste du visiteur" : unwanted

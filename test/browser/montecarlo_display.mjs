@@ -149,7 +149,7 @@ async function checkPage({ baseUrl, scenes, screens, answers = false }) {
   await media({ "prefers-reduced-motion": "reduce" });
   await open("fr.html?scene=1&level=school&voice=off");
   for (const scene of [2, 3]) {
-    await evaluate(`document.getElementById("sim-scene-${scene}").click()`);
+    await evaluate(`document.querySelector('button[aria-label^="${scene + 1}. "]').click()`);
     await sleep(150);
     none(
       `something moves going to scene ${scene + 1}`,
@@ -164,7 +164,7 @@ async function checkPage({ baseUrl, scenes, screens, answers = false }) {
   where = "keyboard";
   await open("fr.html?scene=14&level=school&voice=off");
   // Paused: the draws stay where they are
-  await evaluate(`[...document.querySelectorAll("button")].find(b => b.title === "Pause")?.click()`);
+  await evaluate(`[...document.querySelectorAll("button")].find(b => /Pause$/.test(b.textContent))?.click()`);
   await sleep(300);
   await evaluate("document.activeElement.blur(); window.scrollTo(0, 0)");
   const focused = `(() => { ${VISIBLE} const e = document.activeElement; if (!e || e === document.body) return null;

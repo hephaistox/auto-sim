@@ -18,6 +18,7 @@
    [auto-sim.story-screen.browser  :as sim-browser]
    [auto-sim.ui.convergence-chart  :refer [convergence-chart]]
    [auto-sim.ui.palette            :refer [color]]
+   [auto-sim.ui.story-views        :as sim-views]
    [reagent.core                   :as r]
    [reagent.dom.client             :as rdc]))
 
@@ -598,9 +599,10 @@
              " / " k
              " = " (sim-browser/fmt lang mean 4)))]]))
 
-(def ^:private counter-room
-  "Room kept under a draw reached by the keyboard: the counter, which stays at the bottom of the screen, must not hide it."
-  "21rem")
+(def ^:private sticky-room
+  "Room kept around a draw reached by the keyboard: the text of the story, which stays on top of the screen, and the bar
+  at its bottom must not hide it."
+  "20rem 0 9rem")
 
 (defn- last-draws
   "The 10 last draws, newest first, hover linked with the drawing; a row hovered, or its number reached by the keyboard,
@@ -613,7 +615,9 @@
         tell! (fn [i row]
                 (swap! state assoc :hover i :row-top (+ (.-offsetTop row) (.-offsetHeight row))))
         hush! (fn [& _] (swap! state assoc :hover nil :row-top nil))
-        padding "0.35em clamp(1px, calc(2cqi - 4px), 0.3em)"
+        ;; Higher on a phone: two draws are never touched together, even half under the buttons of the story (WCAG 2.5.8)
+        padding (str (if (sim-views/phone? @state) "0.65em" "0.4em")
+                     " clamp(1px, calc(2cqi - 4px), 0.3em)")
         th {:text-align "right"
             :padding padding
             :white-space "nowrap"
@@ -665,7 +669,7 @@
                      :aria-expanded (boolean (and row-top (= hover i)))
                      :title (tr :draw-details)
                      :on-focus #(let [button (.-currentTarget %)]
-                                  ;; The browser leaves it where it is when the counter hides it
+                                  ;; The browser leaves it where it is when the story or the bar hides it
                                   (.scrollIntoView button #js {:block "nearest"})
                                   (tell! i (.closest button "tr")))
                      :on-blur hush!
@@ -674,7 +678,7 @@
                                   (tell! i (.closest (.-currentTarget %) "tr")))
                      :style {:min-width "24px"
                              :min-height "24px"
-                             :scroll-margin-bottom counter-room
+                             :scroll-margin sticky-room
                              :padding 0
                              :border "none"
                              :background "none"
@@ -732,8 +736,8 @@
 
 (def ^:private columns
   "The estimation is always under the table, whose totals it uses."
-  {:wide [[:drawing :chart] [:table :counter]]
-   :medium [[:chart] [:drawing :table :counter]]
+  {:wide [[:drawing] [:table :counter] [:chart]]
+   :medium [[:drawing :chart] [:table :counter]]
    :narrow [[:drawing :table :counter :chart]]})
 
 (defn- views
@@ -741,8 +745,7 @@
   [{:keys [state tr kind shown]}]
   (let [{:keys [pilot lang height scene]} @state
         {:keys [points greens]} (draws-of (sim-pilot/current pilot))
-        wide? (= :wide kind)
-        rows (if wide? (max 5 (min 40 (js/Math.floor (/ (- height 510) 30.5)))) 10)]
+        rows (if (not= :narrow kind) (max 3 (min 12 (js/Math.floor (/ (- height 820) 26)))) 10)]
     {:drawing {:label :drawing-title
                :title :drawing-title
                :title-hidden? true
@@ -753,10 +756,6 @@
                :title :counter-title
                :title-hidden? true
                :revealed? (:counter shown)
-               :style (when wide?
-                        {:position "sticky"
-                         :bottom "1rem"
-                         :z-index 1})
                :content [counter lang tr greens]}
      :table {:label :last-draws
              :title :last-draws

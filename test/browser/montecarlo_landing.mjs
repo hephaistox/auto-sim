@@ -226,8 +226,8 @@ if (only.includes("story")) {
     const texts = [...document.querySelectorAll("#demo-montecarlo span")].map(s => s.textContent);
     return { question: document.querySelector("dialog[open] h2")?.textContent ?? null,
       dialogs: document.querySelectorAll("dialog").length,
-      playing: !!document.querySelector('button[title="Pause"]'),
-      scene: Number(texts.map(t => t.match(/(?:Scène|Scene) (\\d+) \\/ /)).find(Boolean)?.[1]),
+      playing: [...document.querySelectorAll("button")].some(b => /Pause$/.test(b.textContent)),
+      scene: Number(texts.map(t => t.match(/^(?:Étape|Step) (\\d+) (?:sur|of) /)).find(Boolean)?.[1]),
       voices: window.__voices.filter(v => !v.paused && !v.ended).length,
       level: localStorage.getItem("auto-sim.demo.montecarlo")?.match(/:chosen-level :([a-z]+)/)?.[1] ?? null };
   })()`);
@@ -261,6 +261,11 @@ if (only.includes("story")) {
   };
   const button = text =>
     `[...document.querySelectorAll("button")].find(b => b.title === "${text}" || b.textContent === "${text}")`;
+  // The buttons of the guide, by their text, which goes with an icon or the title of the next step
+  const guide = text => `[...document.querySelectorAll("button")].find(b => b.textContent.includes("${text}"))`;
+  // The slider of the story, not the one of a view
+  const slider = `[...document.querySelectorAll('input[type="range"]')].find(e => !e.closest('[id^="sim-view-"]'))`;
+  const step = n => `document.querySelector('button[aria-label^="${n}. "]')`;
   const pick = (o, ...keys) => Object.fromEntries(keys.map(k => [k, o[k]]));
 
   chrome = await openChrome("no-user-gesture-required");
@@ -358,22 +363,30 @@ if (only.includes("story")) {
     await seen(),
   );
   check("nothing is written by the story playing", 0, await chrome.evaluate("localStorage.length"));
-  await click(button("Un pas en avant"), 3);
+  await click(guide("Suivant"), 3);
   await sleep(900);
   check(
-    "forward, 3 quick clicks",
+    "next, 3 quick clicks",
     { playing: true, scene: 4, voices: 1 },
     pick(await seen(), "playing", "scene", "voices"),
   );
   check("the browser keeps the level, once the visitor acted", "school", (await seen()).level);
-  await click(button("Un pas en arrière"));
+  await click(guide("Précédent"));
   await sleep(900);
-  check("backward", { playing: true, scene: 3 }, pick(await seen(), "playing", "scene"));
-  await click(`document.getElementById("sim-scene-8")`);
+  check("previous", { playing: true, scene: 3 }, pick(await seen(), "playing", "scene"));
+  await key("ArrowRight", "ArrowRight", 39);
   await sleep(900);
-  check("another paragraph", { playing: true, scene: 9, voices: 1 }, pick(await seen(), "playing", "scene", "voices"));
+  check("the right arrow", { playing: true, scene: 4, voices: 1 }, pick(await seen(), "playing", "scene", "voices"));
+  await key("ArrowLeft", "ArrowLeft", 37);
+  await sleep(900);
+  check("the left arrow", { playing: true, scene: 3 }, pick(await seen(), "playing", "scene"));
+  await click(step(9));
+  await sleep(900);
+  check("another step", { playing: true, scene: 9, voices: 1 }, pick(await seen(), "playing", "scene", "voices"));
   check("it is read", true, (await chrome.evaluate("window.__voices.at(-1).src")).endsWith("/fr/school/few-draws.mp3"));
-  await click(`document.querySelector('input[type="range"]')`);
+  await click(button("Commandes détaillées"));
+  await sleep(300);
+  await click(slider);
   await sleep(900);
   check("the slider", { playing: true, voices: 1 }, pick(await seen(), "playing", "voices"));
   await click(button("Retour au début"));
@@ -381,16 +394,123 @@ if (only.includes("story")) {
   check("back to the start", { playing: true, scene: 1, voices: 1 }, pick(await seen(), "playing", "scene", "voices"));
 
   where = "moving while paused";
-  await click(button("Pause"));
+  await click(guide("Pause"));
   await click(button("Un pas en avant"), 2);
   await sleep(900);
-  check("forward", { playing: false, scene: 3, voices: 0 }, pick(await seen(), "playing", "scene", "voices"));
-  await click(`document.getElementById("sim-scene-8")`);
+  check(
+    "the detailed controls leave it paused",
+    { playing: false, scene: 3, voices: 0 },
+    pick(await seen(), "playing", "scene", "voices"),
+  );
+  await click(guide("Reprendre"));
+  // The circle is looked at for 1 s before it is read
+  await sleep(2000);
+  check("played from there", { playing: true, scene: 3, voices: 1 }, pick(await seen(), "playing", "scene", "voices"));
+  await click(guide("Pause"));
+  await click(guide("Suivant"));
   await sleep(900);
-  check("another paragraph", { playing: false, scene: 9, voices: 0 }, pick(await seen(), "playing", "scene", "voices"));
-  await click(button("Lecture"));
+  check(
+    "the next step is told",
+    { playing: true, scene: 4, voices: 1 },
+    pick(await seen(), "playing", "scene", "voices"),
+  );
+
+  where = "step by step";
+  // The square, the shortest scene of the level, without the voice: 1 s to look at it, then the time to read it
+  await open("fr.html?scene=2&level=school&voice=off", { fresh: true });
+  await sleep(10000);
+  check("told, the story waits", { playing: false, scene: 2 }, pick(await seen(), "playing", "scene"));
+  check("its scene may be told again", true, await chrome.evaluate(`!!${guide("Revoir")}`));
+  await click(`document.querySelector('#sim-story input[type="checkbox"]')`);
   await sleep(900);
-  check("played from there", { playing: true, scene: 9, voices: 1 }, pick(await seen(), "playing", "scene", "voices"));
+  check("asked to go on by itself, it does", { playing: true, scene: 3 }, pick(await seen(), "playing", "scene"));
+
+  where = "bar of the detailed controls";
+  const bar = () =>
+    chrome.evaluate(`(() => { const e = ${slider}; if (!e) return "none";
+    const b = e.getBoundingClientRect(); return b.top > innerHeight / 2 && b.bottom <= innerHeight ? "bottom" : "elsewhere"; })()`);
+  await open("fr.html?scene=7&level=school&voice=off", { fresh: true });
+  check("not there before the scene telling about it", "none", await bar());
+  check("nor its tab", false, await chrome.evaluate(`!!${button("Commandes détaillées")}`));
+  await click(guide("Suivant"));
+  await sleep(900);
+  check("there with its scene", "bottom", await bar());
+  await click(guide("Suivant"));
+  await sleep(900);
+  check("gone after it", "none", await bar());
+  await click(button("Commandes détaillées"));
+  await sleep(300);
+  check("asked for", "bottom", await bar());
+  await click(guide("Suivant"));
+  await sleep(900);
+  check("asked for, it stays", "bottom", await bar());
+  await click(guide("Précédent"), 2);
+  await sleep(900);
+  await click(button("Commandes détaillées"));
+  await sleep(300);
+  check("closed, even during its scene", "none", await bar());
+  const tab = () => chrome.evaluate(`!!${button("Commandes détaillées")}`);
+  await click(guide("Précédent"), 3);
+  await sleep(900);
+  check("back before its scene, its tab stays", true, await tab());
+  await open("fr.html?scene=2&level=school&voice=off", {});
+  check("at the next visit too", true, await tab());
+  // A visitor who left the bar open, before its tab was kept
+  await open("fr.html?scene=2&level=school&voice=off", { fresh: true });
+  await chrome.send("Page.navigate", { url: `${baseUrl}/blank.html` });
+  await sleep(500);
+  await chrome.evaluate(`localStorage.setItem("auto-sim.demo.montecarlo", "{:scene 1, :n 0, :settings? true}")`);
+  await open("fr.html?scene=2&level=school&voice=off", {});
+  check("left open, it is open", "bottom", await bar());
+  await click(button("Commandes détaillées"));
+  await sleep(300);
+  check("closed", "none", await bar());
+  await click(button("Commandes détaillées"));
+  await sleep(300);
+  check("and opened again", "bottom", await bar());
+
+  where = "hover";
+  await open("fr.html?scene=17&level=discovery&voice=off", { height: 1100 });
+  // High enough for the table to show 7 rows; the hover is checked once the half million of draws is computed
+  for (
+    let i = 0;
+    i < 150 && (await chrome.evaluate("document.querySelector('#demo-montecarlo tbody td')?.textContent")) !== "500000";
+    i++
+  )
+    await sleep(200);
+  await click(guide("Pause"));
+  await sleep(500);
+  // The mouse moved over the element found by the expression, or out of the demonstrator when there is none
+  const move = async element => {
+    const p =
+      await chrome.evaluate(`(() => { const e = ${element}; if (!e) return { x: 2, y: 2 }; e.scrollIntoView({ block: "nearest" });
+      const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+    await chrome.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...p });
+    await sleep(300);
+  };
+  // The points ringed on the drawing, the rows highlighted in the table (from 0, the newest), whether a draw is told
+  const hovered = () =>
+    chrome.evaluate(`(() => ({
+    ringed: [...document.querySelectorAll("#demo-montecarlo svg circle")].filter(c => c.getAttribute("r") === "0.06").length,
+    rows: [...document.querySelectorAll("#demo-montecarlo tbody tr")].flatMap((r, i) => /accent-soft/.test(r.style.background) ? [i] : []),
+    told: [...document.querySelectorAll("#demo-montecarlo div")].some(d => /^Fléchette n° \\d+À /.test(d.textContent)) }))()`);
+  await move(`document.querySelectorAll("#demo-montecarlo tbody tr")[2]`);
+  check(
+    "a row hovered: its point ringed, the row highlighted, its draw told",
+    { ringed: 1, rows: [2], told: true },
+    await hovered(),
+  );
+  await move("null");
+  check("left: nothing hovered", { ringed: 0, rows: [], told: false }, await hovered());
+  // The recent points but the last one, bigger, from the oldest: the 4th is the 7th newest
+  await move(
+    `[...document.querySelectorAll("#demo-montecarlo svg circle")].filter(c => c.getAttribute("r") === "0.03")[3]`,
+  );
+  check(
+    "a recent point hovered: ringed, its row highlighted",
+    { ringed: 1, rows: [6] },
+    pick(await hovered(), "ringed", "rows"),
+  );
   chrome.kill();
 
   chrome = await openChrome("document-user-activation-required");

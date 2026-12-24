@@ -79,7 +79,7 @@
                                :box-shadow (if focused? "0 6px 24px rgba(44, 62, 80, 0.16)" "none")
                                ;; A view not shown yet is a silhouette, out of reach (inert, hidden from assistive
                                ;; technologies); a view out of focus loses its colors, not its contrast (WCAG AA).
-                               :opacity (if visible? 1 0.25)
+                               :opacity (if visible? 1 0.12)
                                :filter (if (and visible? faded?) "grayscale(1)" "none")
                                :pointer-events (if visible? "auto" "none")
                                :display (if (= :gone seen) "none" "block")
@@ -236,9 +236,9 @@
 ;; Layout
 ;; ********************************************************************************
 
-(def wide-px "The width from which the views take two columns beside the whole story." 1300)
+(def wide-px "The width from which the views take three columns." 1300)
 
-(def medium-px "The width from which the views are beside the story." 800)
+(def medium-px "The width from which the views take two columns." 800)
 
 (defn layout-of
   "The layout of a screen `width` pixels wide, or of a printed page: `:wide`, `:medium` or `:narrow`."
@@ -250,44 +250,28 @@
     :else :narrow))
 
 (defn layout
-  "The screen for its `kind`, see [[layout-of]]. `columns` tells where each view is, a map from the kind to its columns,
-  vectors of keys of `views`:
-
-  * `:wide`, two columns, beside the `whole` story, which stays in sight;
-  * `:medium`, two columns, the first one under the `story`, so that no side stays empty;
-  * `:narrow`, one column, under the `story`.
+  "The screen for its `kind`, see [[layout-of]]: the `story` on top, on the whole width, where the reading starts, and the
+  views under it. `columns` tells where each view is, a map from the kind to its columns, vectors of keys of `views`.
+  With `sticky?`, the story stays in sight when the page goes down.
 
   Every view keeps its place from the start."
-  [kind columns views story whole]
+  [kind columns views story sticky?]
   (let [column {:display "flex"
                 :flex-direction "column"
                 :gap "1rem"
-                :min-width 0}
-        row {:display "flex"
-             :gap "1rem"
-             :align-items "flex-start"}
-        [col-1 col-2] (get columns kind)]
-    (case kind
-      :wide [:div {:style row}
-             (into [:div {:style (assoc column :flex "1 1 0")}]
-                   (map views)
-                   col-1)
-             (into [:div {:style (assoc column :flex "1 1 0")}]
-                   (map views)
-                   col-2)
-             [:div {:style {:position "sticky"
-                            :top "1rem"
-                            :flex "0 0 420px"}}
-              whole]]
-      :medium [:div {:style row}
-               (into [:div {:style (assoc column :flex "0 0 380px")}
-                      story]
-                     (map views)
-                     col-1)
-               (into [:div {:style (assoc column :flex "1 1 0")}]
-                     (map views)
-                     col-2)]
-      :narrow (into [:div {:style column}
-                     story]
-                    (map views)
-                    col-1))))
+                :min-width 0}]
+    [:div {:style column}
+     [:div {:id "sim-story"
+            :style (when sticky?
+                     {:position "sticky"
+                      :top 0
+                      :z-index 2})}
+      story]
+     (into [:div {:style {:display "flex"
+                          :gap "1rem"
+                          :align-items "flex-start"}}]
+           (map (fn [ks]
+                  (into [:div {:style (assoc column :flex "1 1 0")}]
+                        (map views)
+                        ks)))
+           (get columns kind))]))

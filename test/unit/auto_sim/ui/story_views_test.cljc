@@ -17,15 +17,15 @@
                  :medium [[:b] [:a :c]]
                  :narrow [[:a :b :c]]}
         order (fn [kind]
-                (filterv #{:story :whole :view-a :view-b :view-c}
+                (filterv #{:story :view-a :view-b :view-c}
                          (flatten (sut/layout kind
                                               columns
                                               {:a :view-a
                                                :b :view-b
                                                :c :view-c}
                                               :story
-                                              :whole))))]
-    (is (= [:view-a :view-b :view-c :whole] (order :wide)))
+                                              true))))]
+    (is (= [:story :view-a :view-b :view-c] (order :wide)) "The story first, on every screen")
     (is (= [:story :view-b :view-a :view-c] (order :medium)))
     (is (= [:story :view-a :view-b :view-c] (order :narrow)))))
 

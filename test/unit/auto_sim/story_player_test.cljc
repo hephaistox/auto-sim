@@ -163,6 +163,21 @@
   (is (= [0 1 3 4] (dedupe (map (comp :scene :state) (playing (assoc start :tutorial? false)))))
       "Without the tutorials"))
 
+(deftest step-by-step-test
+  (let [start (assoc start :step-by-step? true)
+        told (assoc (:state (last (playing (sut/play start)))) :playing? false)]
+    (is (= [0 0] (where told)) "The play stops at the end of the scene")
+    (is (sut/told? told) "waiting for the visitor")
+    (is (not (sut/told? (sut/play start))))
+    (is (not (sut/told? start)) "Not told yet")
+    (is (= [4 111] (where (:state (last (playing (sut/play (assoc told :step-by-step? false)))))))
+        "The scenes follow one another again"))
+  (is (= [[nil 1] [0 2] [1 3] [3 nil]]
+         (mapv #((juxt sut/previous-scene sut/next-scene) (at % 111)) [0 1 2 4])))
+  (let [without-tutorial (assoc (at 1 1) :tutorial? false)]
+    (is (= [0 1 3 4] (sut/seen-scenes without-tutorial)))
+    (is (= 3 (sut/next-scene without-tutorial)) "A tutorial left out")))
+
 (deftest draws-after-test
   (let [steps (playing (sut/play (at 4 101)))
         drawing (filter #(< 101 (sut/n-shown (:state %)) 111) steps)]

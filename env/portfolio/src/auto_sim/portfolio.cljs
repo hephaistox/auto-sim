@@ -13,6 +13,7 @@
    [auto-sim.story-screen.dialog-scenes]
    [auto-sim.ui.convergence-chart-scenes]
    [auto-sim.ui.speed-scenes]
+   [auto-sim.ui.story-guide-scenes]
    [auto-sim.ui.story-views-scenes]
    [auto-sim.ui.time-picker-scenes]
    [portfolio.data :as data]
