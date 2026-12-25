@@ -59,7 +59,7 @@
   [k]
   (.get (js/URLSearchParams. js/window.location.search) (name k)))
 
-;; In EDN, and not by `auto-web.local-storage`, whose JSON loses the keywords. The browser may refuse its storage
+;; In EDN, and not by `auto-core.web.local-storage`, whose JSON loses the keywords. The browser may refuse its storage
 ;; (private browsing, blocked cookies): nothing is kept then.
 
 (defn keep!

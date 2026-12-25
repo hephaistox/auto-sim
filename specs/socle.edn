@@ -198,14 +198,14 @@
     :statut :ecart
     :issue 97
     :raison
-    "story_screen/browser.cljs garde l'état du récit en EDN (keep!, kept) : auto-web.local-storage écrit en JSON, qui rend un mot-clé en texte ; à porter vers auto-web"
+    "story_screen/browser.cljs garde l'état du récit en EDN (keep!, kept) : auto-core.web.local-storage écrit en JSON, qui rend un mot-clé en texte ; à porter vers auto-core"
     :le "2026-12-24"
     :lu "4f6a0b3f1c7b"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
     :statut :tenue
     :preuve
-    "Seule fonction concernée : le stockage local de story_screen/browser.cljs, suivi par hephaistox/auto-sim#97, qui dit pourquoi et vers auto-web ; relecture du 2026-12-24 de src/ face à auto-core, auto-opti et auto-web"
+    "Seule fonction concernée : le stockage local de story_screen/browser.cljs, suivi par hephaistox/auto-sim#97, qui dit pourquoi et vers auto-core ; relecture du 2026-12-24 de src/ face à auto-core et auto-opti"
     :le "2026-12-24"
     :lu "638070d39d9a"}
    "REQ-DPT-001"

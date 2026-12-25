@@ -11,7 +11,7 @@
 //    visitor moves in the story, one voice at most.
 // 3. Display (montecarlo_display.mjs): widths, orientations, text enlarged or spaced out, sizes of the targets, colors
 //    forced by the visitor, less motion, and everything by the keyboard.
-// 4. Accessibility: tools/audit.mjs (copied from auto-web) runs axe-core on every scene at every level, in light and
+// 4. Accessibility: tools/audit.mjs (copied from auto-core) runs axe-core on every scene at every level, in light and
 //    dark mode, at 1366 and 320 px; any defect fails the run. Its sobriety measures are reported, not judged: the
 //    thresholds of the landing pages are not those of a demonstrator. The scenes are opened without the voice, which
 //    Chrome refuses there; the two questions asked before the story are audited too.

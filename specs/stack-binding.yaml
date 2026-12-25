@@ -119,7 +119,7 @@ outillage:
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
   repl:             { lib: "auto-build.repl.entry-point (via bb.edn)", portee: "alias :repl, port 7007" }
   outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn, contrôlé par bb deps-check" }
-  fichiersPartages: { source: "ext_src.edn", contenu: ".zprintrc, docs/img/automaton_duck.png, workflows dependencies.yml, dependabot_merge.yml, deps_check.yml, vulnerabilities.yml, release.yml et docs.yml d'auto-build ; tools/audit.mjs, ci-tools.sh, scripts.mjs et biome-base.json d'auto-web (bb copy)" }
+  fichiersPartages: { source: "ext_src.edn", contenu: ".zprintrc, docs/img/automaton_duck.png, workflows dependencies.yml, dependabot_merge.yml, deps_check.yml, vulnerabilities.yml, release.yml et docs.yml d'auto-build ; tools/audit.mjs, ci-tools.sh, scripts.mjs et biome-base.json d'auto-core (bb copy)" }
 
 buildsCljs:
   ltest:       { cible: node-test, nsRegexp: "(?<!-prop)-test$", sortie: target/ltest.js, autorun: true, tache: "bb cljs-node-test" }
