@@ -181,7 +181,7 @@
     :raison
     "Avant d'arriver sur la branche d'intégration, chaque commit passe bb deps-used, qui refuse une dépendance livrée inutile, et, s'il touche aux dépendances, bb vulns, qui cherche les failles"
     :le "2026-12-26"
-    :lu "1fbac5849d2b"}
+    :lu "1b914ac9a056"}
    "REQ-CHD-011"
    {:titre "Téléchargements qui résistent aux refus passagers"
     :statut :tenue
@@ -437,7 +437,7 @@
     :raison
     "Le projet n'est installé nulle part : il s'utilise depuis son dépôt, ou comme bibliothèque"
     :le "2026-12-26"
-    :lu "57f618a398f6"}
+    :lu "061c83ce2c40"}
    "REQ-LIV-002"
    {:titre "Pas d'asset inutilisé"
     :statut :sans-objet
