@@ -181,9 +181,9 @@
     :lu "6b8f306d7edd"}
    "REQ-CHD-019"
    {:titre "Programmes d'exécution fixés et suivis"
-    :statut :sans-objet
-    :raison
-    "Le projet est une bibliothèque : il s'exécute dans le programme de celui qui l'utilise, et n'appelle aucun programme installé à part"
+    :statut :tenue
+    :preuve
+    "Les programmes dont le projet a besoin pour s'exécuter sont fixés dans .github/tool-versions.env ; bb deps les tient à jour, bb vulns cherche leurs failles. git et gh, pour les projets qui les lancent, sont ceux de la machine"
     :le "2026-12-26"
     :lu "b7c45b640560"}
    "REQ-COD-001"
