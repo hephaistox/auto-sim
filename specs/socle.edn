@@ -874,11 +874,12 @@
    {:titre "Code chargé utile"
     :statut :ecart
     :issue 99
-    :le "2026-12-24"
+    :le "2026-12-26"
     :detail
     "34 % du code du démonstrateur utilisé à l'ouverture, mesuré par bb montecarlo-check le 2026-12-24, pour 70 % demandés : le reste est surtout React, reagent et les bibliothèques de ClojureScript ; l'atteindre demande de changer de rendu"
-    :raison "Chaque page utilise au moins 70 % du code qu'elle charge"
-    :lu "a9409072ff01"}
+    :raison
+    "Chaque page utilise au moins 70 % du code qu'elle charge, mesuré sur la version de production, JavaScript compilé et minifié"
+    :lu "16e85663647a"}
    "REQ-SWB-006"
    {:titre "Données affichées comme du texte"
     :statut :tenue
