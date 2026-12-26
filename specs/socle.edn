@@ -349,7 +349,7 @@
     :raison
     "Bibliothèque ou outil : livrer, c'est amener un commit vérifié sur main, sa branche d'intégration ; il s'essaie sur sa branche"
     :le "2026-12-26"
-    :lu "5e902df1f594"}
+    :lu "1cb4ed8643c8"}
    "REQ-DPT-011"
    {:titre "Ni test ni autre environnement livré"
     :statut :tenue
@@ -431,15 +431,36 @@
     "bb resources, dans bb gha, échoue quand une image, une police ou un son du dépôt n'est pas dans la liste des ressources"
     :le "2026-12-26"
     :lu "45ff8d52dc11"}
+   "REQ-LIV-001"
+   {:titre "Pas de sources ni de fichiers de développement"
+    :statut :sans-objet
+    :raison
+    "Le projet n'est installé nulle part : il s'utilise depuis son dépôt, ou comme bibliothèque"
+    :le "2026-12-26"
+    :lu "57f618a398f6"}
+   "REQ-LIV-002"
+   {:titre "Pas d'asset inutilisé"
+    :statut :sans-objet
+    :raison
+    "Le projet n'est installé nulle part : il s'utilise depuis son dépôt, ou comme bibliothèque"
+    :le "2026-12-26"
+    :lu "d0f81abbccd1"}
    "REQ-LIV-003"
    {:titre "Pas de dépendance inutile livrée"
     :statut :tenue
     :preuve
     "deps.edn ne livre qu'auto-core et auto-opti, tous deux utilisés : bb deps-used, dans bb gha et release.yml ; le pom du démonstrateur n'a aucune dépendance"
     :raison
-    "bb deps-used, dans bb gha, échoue sur une dépendance livrée que le code n'utilise pas ; les outils de développement et de test ne sont pas livrés"
+    "Rien d'inutile à l'exécution n'est livré : ni dépendance que le code n'utilise pas, ni outil de développement ou de test"
     :le "2026-12-26"
     :lu "f33eb56854c2"}
+   "REQ-LIV-004"
+   {:titre "Pas de fonction de test en production"
+    :statut :sans-objet
+    :raison
+    "Le projet n'est installé nulle part : il s'utilise depuis son dépôt, ou comme bibliothèque"
+    :le "2026-12-26"
+    :lu "e451ce07ced2"}
    "REQ-LIV-005"
    {:titre "Spécifications publiées à chaque livraison"
     :statut :tenue
