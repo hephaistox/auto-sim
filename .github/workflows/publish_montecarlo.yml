@@ -149,11 +149,3 @@ jobs:
           :url "\"https://maven.pkg.github.com/$GITHUB_REPOSITORY\""
       - name: Publish the GitHub release
         run: retry gh release edit "demo-montecarlo-v$VERSION" --draft=false
-  docs:
-    # The specifications and the API of what is delivered (socle:REQ-LIV-005)
-    needs: publish
-    permissions:
-      contents: write
-    uses: ./.github/workflows/docs.yml
-    with:
-      tag: demo-montecarlo-v${{ inputs.version }}
