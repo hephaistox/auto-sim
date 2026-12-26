@@ -127,14 +127,14 @@
    {:titre "Livraison par la chaîne seulement"
     :statut :tenue
     :preuve
-    "Un workflow de GitHub est seul à publier une version, à partir d'un commit de main ; lancée ailleurs, la publication est refusée"
+    "Bibliothèque : livrer, c'est publier une version. Seul un workflow de GitHub peut le faire, à partir d'un commit de main ; la même commande lancée sur un poste est refusée"
     :le "2026-12-26"
     :lu "f7e5948b63a2"}
    "REQ-CHD-002"
    {:titre "Tests réussis avant de livrer"
     :statut :tenue
     :preuve
-    "Une version n'est publiée que si la dernière « Commit validation » de son commit a réussi ; absente, en cours ou en échec, la publication est refusée"
+    "Bibliothèque : une version n'est publiée que si la dernière validation de son commit a réussi ; absente, en cours ou en échec, la publication est refusée"
     :le "2026-12-26"
     :lu "1bbdf77db2cd"}
    "REQ-CHD-003"
@@ -162,7 +162,7 @@
    {:titre "Essai avant la livraison"
     :statut :tenue
     :preuve
-    "Une version finale n'est publiée que sur le commit déjà essayé comme version candidate, sans modification"
+    "Bibliothèque : une version finale n'est publiée que sur le commit déjà essayé comme version candidate, sans modification"
     :le "2026-12-26"
     :lu "0b89558cbd60"}
    "REQ-CHD-016"
