@@ -54,24 +54,23 @@
     :le "2026-12-23"
     :lu "563840e4dd12"}
    "REQ-BIB-008"
-   {:titre "Version candidate publiée seulement quand rien ne la bloque dans le dépôt"
+   {:titre "Version publiée seulement quand rien ne la bloque dans le dépôt"
     :statut :tenue
     :preuve
-    "bb deploy, dans release.yml, refuse une candidate selon candidate-findings (auto-build, candidate-findings-test) ; le label « bloquant » existe"
+    "bb deploy, dans release.yml, refuse une version selon version-findings (auto-build, version-findings-test) ; le label « bloquant » existe"
     :raison
     "La publication est refusée tant qu'il reste une branche en trop, une pull request, une issue « bloquant » ou un workflow en échec"
-    :le "2026-12-23"
-    :lu "3983a8b6527e"}
+    :le "2026-12-26"
+    :lu "045032e0e573"}
    "REQ-BIB-009"
-   {:titre
-    "Version finale publiée seulement quand tous les consommateurs internes ont validé sa version candidate"
+   {:titre "Version publiée seulement quand tous les consommateurs internes ont validé son commit"
     :statut :tenue
     :preuve
     "bb.edn, release-consumers, lu par bb deploy : version finale sur le commit d'une candidate, épinglé et validé par auto-network-design sur son main (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
     :raison
     "La publication est refusée tant qu'un des projets attendus n'a pas validé ce commit sur son main"
-    :le "2026-12-24"
-    :lu "77e617ad9a26"}
+    :le "2026-12-26"
+    :lu "a41eb5385104"}
    "REQ-BIB-010"
    {:titre "Version égale à un commit validé"
     :statut :tenue
@@ -79,8 +78,8 @@
     "bb deploy refuse un commit hors de main, non poussé, ou dont « Commit validation » n'a pas réussi"
     :raison
     "La publication est refusée si le commit n'est pas sur main ou si « Commit validation » n'a pas réussi sur lui"
-    :le "2026-12-23"
-    :lu "e23da9fb82b6"}
+    :le "2026-12-26"
+    :lu "3571237e6251"}
    "REQ-BIB-011"
    {:titre "Version publiée immuable"
     :statut :tenue
@@ -133,8 +132,8 @@
     "bb.edn, release-consumers : auto-network-design, seul projet de l'organisation qui épingle auto-sim (deps.edn relus le 2026-12-24) ; bb tidy cherche un consommateur non déclaré ; la landing, qui sert le démonstrateur, est attendue par montecarlo-publishable"
     :raison
     "bb.edn liste les projets qui utilisent la bibliothèque, et dit pourquoi l'un d'eux n'est pas attendu ; un oubli est signalé"
-    :le "2026-12-24"
-    :lu "b6f1afd48da4"}}
+    :le "2026-12-26"
+    :lu "34c241dc31b4"}}
   "socle_bibliotheque_web.sysreq"
   {"REQ-BWB-001"
    {:titre "Chaque fonctionnalité visible dans un catalogue"
@@ -248,12 +247,12 @@
    {:titre "Bibliothèques de l'organisation d'abord"
     :statut :ecart
     :issue 97
-    :le "2026-12-24"
+    :le "2026-12-26"
     :detail
     "story_screen/browser.cljs garde l'état du récit en EDN (keep!, kept) : auto-web.local-storage écrit en JSON, qui rend un mot-clé en texte ; à porter vers auto-web"
     :raison
     "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
-    :lu "4f6a0b3f1c7b"}
+    :lu "98139dc91bd3"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
     :statut :tenue
