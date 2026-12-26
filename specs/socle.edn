@@ -705,9 +705,10 @@
     :statut :tenue
     :preuve
     "ui/control_bar.cljc/iteration-input dans son étiquette, curseur de ui/time_picker.cljc nommé (tests control_bar_test.cljc/inputs-test et time_picker_test.cljc/names-test)"
-    :raison "Chaque champ a une étiquette toujours visible"
-    :le "2026-12-24"
-    :lu "a870753aef40"}
+    :raison
+    "Chaque champ a une étiquette toujours visible ; dans l'en-tête, celles du mode et de la langue sont lues par les liseurs d'écran sans être affichées"
+    :le "2026-12-26"
+    :lu "3541a774003a"}
    "REQ-ACC-010"
    {:titre "Erreurs de saisie"
     :statut :tenue
