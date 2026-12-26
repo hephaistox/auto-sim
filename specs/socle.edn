@@ -208,7 +208,7 @@
     :raison
     "Bibliothèque ou outil : un commit est vérifié sur sa branche, à jour de main, et arrive sur main sans modification"
     :le "2026-12-26"
-    :lu "d79e7ec0c3d0"}
+    :lu "e8034ad20dae"}
    "REQ-CHD-016"
    {:titre "Droits minimaux de la chaîne"
     :statut :tenue
@@ -764,12 +764,15 @@
     :raison "Aucune action de l'utilisateur n'est limitée dans le temps"
     :le "2026-12-23"
     :lu "c49a76b5d2d6"}
-   "REQ-ACC-017" {:titre "Médias"
-                  :statut :sans-objet
-                  :detail "Aucune vidéo livrée ; le récit à voix haute est écrit à l'écran"
-                  :raison "Le projet ne diffuse aucune vidéo à lui"
-                  :le "2026-12-23"
-                  :lu "8a1ce5b32c9c"}
+   "REQ-ACC-017"
+   {:titre "Médias"
+    :statut :tenue
+    :preuve
+    "La voix du démonstrateur lit le texte du récit, écrit à l'écran (src/auto_sim/story_screen.cljs, env/voice/voice.clj) ; aucune vidéo livrée"
+    :raison
+    "Chaque vidéo ou son a son équivalent : sous-titres et audiodescription, description en texte si la vidéo est muette, texte écrit si c'est un son seul"
+    :le "2026-12-26"
+    :lu "73b7237981a9"}
    "REQ-ACC-018"
    {:titre "Animations réduites"
     :statut :tenue
