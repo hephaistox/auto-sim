@@ -148,15 +148,15 @@
    {:titre "Téléchargements qui résistent aux refus passagers"
     :statut :tenue
     :preuve
-    "commit_validation.yml : trois essais, après 30 puis 60 s, de bb prepare, fd, npm ci et bb gha ; publish_montecarlo.yml : retry, de même ; tools/ci-tools.sh, fetch : après 10, 20, 40 puis 80 s ; miroir de Maven Central dans deps.edn et bb.edn"
-    :le "2026-12-24"
+    "Les téléchargements de la chaîne sont réessayés après un délai croissant, et les dépendances gardées en cache d'un passage à l'autre ; bb.edn déclare un miroir de Maven Central, l'original en secours"
+    :le "2026-12-26"
     :lu "36779601f262"}
    "REQ-CHD-012"
    {:titre "Outils de la chaîne à version fixée"
     :statut :tenue
     :preuve
-    ".github/tool-versions.env, lu par les workflows et tools/ci-tools.sh ; package-lock.json par npm ci ; publication du webjar par slipset/deps-deploy, fixé dans deps.edn ; étapes tierces fixées par leur commit"
-    :le "2026-12-24"
+    "Chaque outil de la chaîne est installé à la version fixée dans .github/tool-versions.env ; les étapes tierces des workflows sont fixées par leur commit, et les paquets npm, s'il y en a, par leur fichier de verrouillage"
+    :le "2026-12-26"
     :lu "ecb4dae8731a"}
    "REQ-CHD-015"
    {:titre "Essai avant la livraison"
@@ -169,22 +169,22 @@
    {:titre "Droits minimaux de la chaîne"
     :statut :tenue
     :preuve
-    "Jeton du dépôt en lecture seule par défaut, lu par l'API de GitHub le 2026-12-24 ; chaque job des workflows déclare ses droits"
-    :le "2026-12-24"
+    "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut (lu par l'API de GitHub le 2026-12-26) ; les workflows déclarent les droits de leurs tâches"
+    :le "2026-12-26"
     :lu "07a60e6388bc"}
    "REQ-CHD-018"
    {:titre "Outil téléchargé contrôlé par son empreinte"
     :statut :tenue
     :preuve
-    "tools/ci-tools.sh, fetch (sha256sum -c), pour Chrome et shellcheck, et l'étape « Install fd » de commit_validation.yml et dependencies.yml : empreintes de .github/tool-versions.env ; npm ci contrôle celles de package-lock.json"
-    :le "2026-12-24"
+    "Chaque outil que la chaîne télécharge comme fichier est comparé par sha256sum -c à son empreinte, fixée dans .github/tool-versions.env, avant d'être installé"
+    :le "2026-12-26"
     :lu "6b8f306d7edd"}
    "REQ-CHD-019"
    {:titre "Programmes d'exécution fixés et suivis"
     :statut :sans-objet
     :raison
-    "auto-sim n'appelle aucun programme installé à part : son code tourne dans la JVM, Node.js ou le navigateur du client ; Piper et lame ne servent qu'à enregistrer la voix, sur le poste"
-    :le "2026-12-24"
+    "Le projet est une bibliothèque : il s'exécute dans le programme de celui qui l'utilise, et n'appelle aucun programme installé à part"
+    :le "2026-12-26"
     :lu "b7c45b640560"}
    "REQ-COD-001"
    {:titre "Code sans historique des modifications"
@@ -212,8 +212,8 @@
    {:titre "Chaque changement vérifié"
     :statut :tenue
     :preuve
-    "commit_validation.yml, à chaque push, quels que soient les fichiers : bb gha, dont bb lint sur src, test et env (clj-kondo) et par tools/scripts.mjs sur le JavaScript, les feuilles de style et les scripts shell (Biome, shfmt, shellcheck), et tous les tests"
-    :le "2026-12-24"
+    "À chaque envoi sur une branche de travail, quels que soient les fichiers touchés, commit_validation.yml lance bb gha : formatage, lint et tous les tests automatisés"
+    :le "2026-12-26"
     :lu "c420d42bb2b5"}
    "REQ-DPT-002" {:titre "Licence déclarée"
                   :statut :tenue
@@ -309,8 +309,8 @@
    {:titre "Une seule tâche pour les contrôles"
     :statut :tenue
     :preuve
-    ".github/workflows/commit_validation.yml ne lance que bb gha, en trois parties (tests, properties, browser), la même tâche que sur le poste (test gha-test/gha-test d'auto-build)"
-    :le "2026-12-24"
+    "commit_validation.yml ne lance que bb gha, la même tâche que sur le poste : formatage, lint et tests automatisés"
+    :le "2026-12-26"
     :lu "ff3966f5d923"}
    "REQ-DPT-016"
    {:titre "Socle cité, jamais copié"
