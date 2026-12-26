@@ -143,7 +143,7 @@
     :raison
     "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
     :le "2026-12-26"
-    :lu "825b87d00ae6"}
+    :lu "2732cb04d742"}
    "REQ-SWB-021"
    {:titre "Composant livré à d'autres projets"
     :statut :tenue
