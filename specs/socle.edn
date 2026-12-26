@@ -135,7 +135,7 @@
    {:titre "Tests réussis avant de livrer"
     :statut :tenue
     :preuve
-    "Bibliothèque ou outil : bb claude-ship et les mises à jour automatiques n'avancent main que sur un commit dont les contrôles ont réussi"
+    "La chaîne ne livre qu'un commit dont tous les contrôles ont réussi ; si l'un d'eux échoue, manque ou n'est pas terminé, elle s'arrête"
     :le "2026-12-26"
     :lu "d2f2a204e566"}
    "REQ-CHD-003"
