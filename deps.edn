@@ -41,7 +41,7 @@
                   slipset/deps-deploy {:mvn/version "0.2.5"}}
            :ns-default webjar
            :paths ["env/montecarlo/build"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "e119aac6b13ce891989702f89eea6ea6a76b7d0c"
+ :deps {com.github.hephaistox/auto-core {:git/sha "5702af6160f4f624c93155d77b3e36c5a29b32f8"
                                          :hephaistox/dir "../auto_core"}
         com.github.hephaistox/auto-opti {:git/sha "80ede310eb84bd85128dff2db41f193bc3f08ee0"
                                          :hephaistox/dir "../auto_opti"}}

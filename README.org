@@ -31,17 +31,17 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 * Commands
 - ~bb montecarlo~: compiles the Monte-Carlo demonstrator, serves it on http://localhost:3010 and opens it.
 - ~bb webjar~: builds the webjar ~com.github.hephaistox/demo-montecarlo~ of the demonstrator in ~target/~, its bundle under the resource path ~public/demos/montecarlo~.
-- ~bb try~: try by hand, the Monte-Carlo demonstrator.
+- ~bb local~: try by hand, the Monte-Carlo demonstrator.
 - ~bb bp~: fast tests before pushing, ~bb format~, ~bb lint~ and ~bb test~ (the Clojure tests).
 - ~bb gha~: every test, exactly what « Commit validation » runs; a new test is added to that task. Its parts run side by side in the CI, on every commit pushed, whatever its files: ~tests~ (format, lint, Clojure and ClojureScript tests, no unused dependency, every resource listed with its licence), ~properties~ (the property tests of ~test/prop~, on the JVM and on Node.js) then those of ~bb browser-test~: ~security~, ~display~ and ~accessibility~ of the demonstrator, and ~portfolio~. It needs [[https://www.shellcheck.net][shellcheck]] and Chrome on the computer.
 - ~bb browser-test~: in a headless Chrome, ~bb montecarlo-check~, the release bundle of the demonstrator under the CSP of the landing, its story, its display and its accessibility, then ~bb portfolio-check~, every component of the portfolio.
 - ~bb portfolio~: the portfolio of the components, on http://localhost:3002.
-- ~bb claude-ship -m "..."~: delivers the work, one commit, up to ~main~; ~bb claude-release -t <version>~ publishes a version.
+- ~bb la -m "..."~: delivers the work, one commit, checked on a branch, then ~main~ moves to it, a release candidate; ~bb prod <version>~ tags the commit of ~main~ as a version, once tried.
 - ~bb claude-release-montecarlo <version>~: starts « Publish demo-montecarlo » on GitHub and follows it, to publish a version of the demonstrator: a candidate ~<version>-rc.<n>~ first, then the final version, on the same commit and with the same bundle, once the landing serves the candidate in production.
 - ~bb vulns~, ~bb deps-used~, ~bb deps-check~, ~bb socle~: known vulnerabilities, unused dependencies, pins and conformity registry to the [[https://github.com/hephaistox/auto-socle][socle]] (~specs/socle.edn~).
 
 * Documentation
-The [[https://hephaistox.github.io/auto-sim/][documentation]] of a version, its API for Clojure and ClojureScript and its [[file:specs/][specifications]], is published with it, by « Documentation ». None has been published yet: until the next version, read the specifications here.
+The [[https://hephaistox.github.io/auto-sim/][documentation]], the API for Clojure and ClojureScript and the [[file:specs/][specifications]], follows ~main~: « Documentation » publishes it for each commit validated there.
 
 * Use from a client
 The components need React, ~react~ and ~react-dom~, and ~reagent/reagent~, which the client gives, at the versions it chose; ~auto-sim.charts~ needs the global ~Chart~ of Chart.js. Their colors are the CSS variables of ~auto-sim.ui.palette~, light by default: a dark mode sets them, on the page or around the component.

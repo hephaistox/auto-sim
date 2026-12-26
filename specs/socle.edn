@@ -66,7 +66,7 @@
    {:titre "Version publiée seulement quand tous les consommateurs internes ont validé son commit"
     :statut :tenue
     :preuve
-    "bb.edn, release-consumers, lu par bb deploy : version finale sur le commit d'une candidate, épinglé et validé par auto-network-design sur son main (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
+    "bb.edn, release-consumers, lu par bb prod, puis par bb deploy : version sur un commit de main, épinglé et validé par auto-network-design sur son main (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
     :raison
     "La publication est refusée tant qu'un des projets attendus n'a pas validé ce commit sur son main"
     :le "2026-12-26"
@@ -90,13 +90,12 @@
     :lu "1fc5cc4e45cd"}
    "REQ-BIB-012"
    {:titre "Documentation de l'API de chaque version"
-    :statut :ecart
-    :issue 109
-    :le "2026-12-26"
-    :detail
-    ".github/workflows/docs.yml, appelé par release.yml : bb docs avec les alias :codox (clj, cljc) et :codox-cljs (cljs) de deps.edn, essayés le 2026-12-24 : pages de canvas, charts, modal et story-screen comprises"
+    :statut :tenue
+    :preuve
+    "docs.yml, lancé à part après une « Commit validation » réussie sur main : bb docs publie sur gh-pages l'API et les spécifications de ce commit, sans que rien ne l'attende (test docs-git-test/docs-git-test d'auto-build)"
     :raison
     "La documentation est publiée pour chaque commit validé qui arrive sur main, à part : rien ne l'attend"
+    :le "2026-12-26"
     :lu "bd4ee0f38b4b"}
    "REQ-BIB-013"
    {:titre "Moteur de journalisation au choix du projet"
@@ -204,7 +203,7 @@
    {:titre "Essai avant la livraison"
     :statut :tenue
     :preuve
-    "Bibliothèque : bb deploy exige une candidate sur le même commit ; démonstrateur : montecarlo-publishable refuse une version finale sans candidate, ou que la landing ne sert pas (test montecarlo_version_test.clj/final-test), et le commit doit être sur main"
+    "Bibliothèque : chaque commit de main est une version candidate, dont bb prod ne fait une version qu'une fois épinglée et validée par ses consommateurs ; démonstrateur : montecarlo-publishable refuse une version finale sans candidate, ou que la landing ne sert pas (test montecarlo_version_test.clj/final-test), et le commit doit être sur main"
     :raison
     "Bibliothèque ou outil : un commit est vérifié sur sa branche, à jour de main, et arrive sur main sans modification"
     :le "2026-12-26"
@@ -345,7 +344,7 @@
    {:titre "Termes du socle lus selon la nature du projet"
     :statut :tenue
     :preuve
-    "specs/socle.edn adopte socle_bibliotheque_web.sysreq : livrer est publier une version finale (release.yml), la branche d'intégration est main, l'étape d'essai la version candidate ; de même pour le démonstrateur (REQ-NFR-011)"
+    "specs/socle.edn adopte socle_bibliotheque_web.sysreq : la branche d'intégration est main, où arrive un commit vérifié sur sa branche ; bb prod en fait une version (release.yml) ; le démonstrateur se publie à part, candidate d'abord (REQ-NFR-011)"
     :raison
     "Bibliothèque ou outil : livrer, c'est amener un commit vérifié sur main, sa branche d'intégration ; il s'essaie sur sa branche"
     :le "2026-12-26"
@@ -510,7 +509,7 @@
    {:titre "Parcours de livraison commun"
     :statut :tenue
     :preuve
-    "Comparaison du 2026-12-24 avec la section « Bibliothèques » de la page : bb try, bb bp (format, lint, test), bb claude-ship qui pousse un commit sur main, « Commit validation » qui ne lance que bb gha, à chaque commit, « Vulnerabilities », « Dependencies up to date », bb claude-release par release.yml, main non réécrit et étiquettes immuables par les règles GitHub, consommateur attendu sur son main"
+    "Comparaison du 2026-12-24 avec la section « Bibliothèques » de la page : bb local, bb bp (format, lint, test), bb la qui vérifie un commit sur sa branche, puis avance main, « Commit validation » qui ne lance que bb gha, à chaque commit, « Vulnerabilities », « Dependencies up to date », bb prod par release.yml, main non réécrit et étiquettes immuables par les règles GitHub, consommateur attendu sur son main"
     :raison
     "Le projet suit les étapes que la page décrit pour sa nature, avec les commandes communes d'auto-build"
     :le "2026-12-24"
@@ -611,7 +610,7 @@
     :preuve
     "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, sans alerte (lu par l'API le 2026-12-24)"
     :raison
-    "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb claude-ship, et par GitHub quand le dépôt est public"
+    "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb la, et par GitHub quand le dépôt est public"
     :le "2026-12-24"
     :lu "8fb0e5bc3d27"}
    "REQ-SEC-014"
