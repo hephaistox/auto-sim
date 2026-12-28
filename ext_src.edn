@@ -11,7 +11,7 @@
                                            ".github/workflows/deps_check.yml"
                                            ".github/tool-versions.env"
                                            ".github/workflows/docs.yml"]}
- ;; The accessibility audit of the sites, run in `bb browser-test`, the format and the lint of the scripts, and the
- ;; installation of their tools by the chain
- com.github.hephaistox/auto-core
- {:files ["tools/audit.mjs" "tools/biome-base.json" "tools/ci-tools.sh" "tools/scripts.mjs"]}}
+ ;; The accessibility audit of the sites, run in `bb browser-test`, and the installation of the tools by the chain.
+ ;; tools/scripts.mjs and tools/biome-base.json, which auto-core no longer has, belong to this project until auto-build
+ ;; formats and lints its scripts (#107)
+ com.github.hephaistox/auto-core {:files ["tools/audit.mjs" "tools/ci-tools.sh"]}}
