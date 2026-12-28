@@ -207,17 +207,16 @@
   "socle_depot.sysreq"
   {"REQ-CHD-001"
    {:titre "Livraison par la chaîne seulement"
-    :statut :ecart
-    :issue 108
-    :le "2026-12-26"
-    :lu "f7e5948b63a2"
+    :statut :tenue
+    :preuve
+    "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : main n'accepte qu'un commit que les six parties de « Commit validation », tests, properties, security, display, accessibility et portfolio, ont accepté ; .github/workflows/release.yml, seul à publier une version de la bibliothèque : bb deploy refuse hors de la chaîne (test deploy-test/version-refusals-test d'auto-build) ; publish_montecarlo.yml, le démonstrateur"
+    :le "2026-12-29"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "223633d4455b"}
-    :detail
-    "release.yml, seul à publier la bibliothèque (bb deploy refuse hors de GitHub Actions), et publish_montecarlo.yml, sur étiquette ou à la demande, pour le démonstrateur"
     :raison
-    "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"}
+    "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
+    :lu "f7e5948b63a2"}
    "REQ-CHD-002"
    {:titre "Tests réussis avant de livrer"
     :statut :tenue
@@ -353,7 +352,7 @@
    {:titre "Chaque changement vérifié"
     :statut :tenue
     :preuve
-    "commit_validation.yml, à chaque push, quels que soient les fichiers : bb gha, dont bb lint sur src, test et env (clj-kondo) et par tools/scripts.mjs sur le JavaScript, les feuilles de style et les scripts shell (Biome, shfmt, shellcheck), et tous les tests"
+    "commit_validation.yml, à chaque push, quels que soient les fichiers : bb gha, dont bb lint, le lint d'auto-build, sur le Clojure de src, test et env (clj-kondo), et sur le JavaScript, les feuilles de style, les pages et les scripts shell de .github, env, resources/public/simulation, test et tools (Biome, html-validate, shellcheck), et tous les tests"
     :le "2026-12-26"
     :avis {:verdict :accord
            :le "2026-12-27"
@@ -444,17 +443,16 @@
     :lu "e9140f6a603f"}
    "REQ-DPT-009"
    {:titre "Branche d'intégration protégée"
-    :statut :ecart
-    :issue 108
-    :le "2026-12-26"
-    :lu "c348861d803a"
+    :statut :tenue
+    :preuve
+    "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : ni suppression, ni réécriture, ni commit que les six parties de « Commit validation », tests, properties, security, display, accessibility et portfolio, n'ont pas accepté, relue le 2026-12-29"
+    :le "2026-12-29"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "beeb282fb46b"}
-    :detail
-    "Règle « Main » du dépôt : suppression et réécriture refusées, historique linéaire, sans exception ; une fusion n'y livre pas la bibliothèque"
     :raison
-    "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"}
+    "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
+    :lu "c348861d803a"}
    "REQ-DPT-010"
    {:titre "Termes du socle lus selon la nature du projet"
     :statut :tenue

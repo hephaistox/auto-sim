@@ -9,6 +9,8 @@
           (def release-consumers
             {:coordinate "com.github.hephaistox/auto-sim"
              :consumers ["hephaistox/auto-network-design"]})
+          ;; What is formatted and linted besides the Clojure code
+          (def web {:paths [".github" "env" "resources/public/simulation" "test" "tools"]})
           ;; The path of a commit, read by la and prod
           (def path
             {:kind :library
@@ -94,12 +96,10 @@
    :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
    :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" ":codox")
              exit)}
-  format {:doc "Format source code: Clojure, JavaScript and shell scripts"
+  format {:doc "Format source code: Clojure, JavaScript, style sheets, pages and shell scripts"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
-          :task (let [code (task-format/format level1-header "." (current-task))]
-                  (when-not (zero? code) (exit code))
-                  (shell "node tools/scripts.mjs format"))}
+          :task (exit (task-format/format level1-header "." (current-task) web))}
   gha
   {:doc
    "Every test, exactly what the workflow « Commit validation » runs, part by part: a new one is added here"
@@ -119,11 +119,9 @@
   la {:doc "Deliver the work: tested, validated on a branch, then on main, a release candidate"
       :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
       :task (exit (ship/ship level1-header "." path))}
-  lint {:doc "Lint source code: Clojure, JavaScript and shell scripts"
+  lint {:doc "Lint source code: Clojure, JavaScript, style sheets, pages and shell scripts"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
-        :task (let [code (task-lint/lint level1-header ["src" "test" "env"] "." (current-task))]
-                (when-not (zero? code) (exit code))
-                (shell "node tools/scripts.mjs lint"))}
+        :task (exit (task-lint/lint level1-header ["src" "test" "env"] "." (current-task) web))}
   local {:doc
          "Try by hand, before delivering: the Monte-Carlo demonstrator, on http://localhost:3010"
          :task (shell "bb montecarlo")}
