@@ -1173,6 +1173,7 @@ product "auto-sim" {
     threatens "Démonstrateur Monte-Carlo montrable", "FEAT-014"
   }
 
+  // avis : accord 2026-12-27 a151890ec80a
   constraint "Noyau portable, rendu à part" {
     statement "Le noyau est en Clojure portable (cljc), agnostique du rendu ; le rendu web en ClojureScript est posé à
                côté, dans le même projet. Le noyau n'écrit aucun code propre à une plateforme (REQ-NFR-008)"
@@ -1180,6 +1181,7 @@ product "auto-sim" {
     constrains "FEAT-001", "FEAT-009", "FEAT-010"
   }
 
+  // avis : accord 2026-12-27 29f2907e2251
   constraint "Aléa, exécution et statistiques chez auto-opti" {
     statement "L'aléa, les lois, l'exécution des réplications et les tb-var viennent d'auto-opti ; auto-sim dépend
                d'auto-opti, jamais l'inverse (#38, #39, #14)"
@@ -1187,6 +1189,7 @@ product "auto-sim" {
     constrains "FEAT-004", "FEAT-008", "FEAT-009", "FEAT-012"
   }
 
+  // avis : accord 2026-12-27 f7b3402668be
   constraint "Bibliothèque, pas framework" {
     statement "auto-sim est une bibliothèque de fonctions appelées par le client, qui assemble et contrôle ; aucune
                décision non demandée"
@@ -1194,6 +1197,7 @@ product "auto-sim" {
     constrains "FEAT-001", "FEAT-006", "FEAT-011"
   }
 
+  // avis : accord 2026-12-27 8e4d3bda046c
   constraint "Fonctions dans le moteur, annuaire en bordure" {
     statement "Les mécanismes du moteur sont de simples fonctions ; un annuaire nommé n'est ajouté que là où un choix doit
                s'exprimer en données, et quand le besoin se présente"
@@ -1201,12 +1205,14 @@ product "auto-sim" {
     constrains "FEAT-001", "FEAT-003", "FEAT-005", "FEAT-006"
   }
 
+  // avis : accord 2026-12-27 c4d8de74e782
   constraint "Double licence et consommation par commit" {
     statement "Double licence AGPL-3.0 et commerciale ; plus de publication Clojars, consommation par :git/sha"
     source organizational
     constrains "FEAT-014", "FEAT-015"
   }
 
+  // avis : accord 2026-12-27 2e3e5ef62d2b
   constraint "Conformité vérifiée au fil de l'usage" {
     statement "Chaque brique effectivement utilisée est confrontée à sa spécification au moment où on l'utilise ; audit
                quasi exhaustif pour auto-sim, sauf la préemption (hephaistox#35)"
@@ -1216,6 +1222,7 @@ product "auto-sim" {
 
   // Source : landing/socle/socle_commun.sysreq (REQ-COD-001, REQ-SEC-014, REQ-LIV-001, REQ-LIV-003), sur le modèle de la
   // contrainte de même nom des PRD d'auto-core et d'auto-opti
+  // avis : accord 2026-12-27 ca52b36d6bad
   constraint "Règles du socle applicables à une bibliothèque" {
     statement "Le code ne décrit pas l'historique de ses modifications (REQ-COD-001) et aucune dépendance ne présente de
                vulnérabilité publiée critique ou haute (REQ-SEC-014). Transposées à une bibliothèque, les règles de livraison minimale valent pour ce
@@ -1228,6 +1235,7 @@ product "auto-sim" {
 
   // Source : landing/socle/socle_commun.sysreq (Accessibilité, Affichage, Traceurs) et socle_web.sysreq (Sobriété,
   // Sécurité web) ; #47 ; hephaistox#35 (pas de script inline, pas de style injecté, même origine)
+  // avis : accord 2026-12-27 72b9fc6b52d9
   constraint "Règles web du socle pour un démonstrateur intégré à la landing" {
     statement "Un démonstrateur servi par la landing est une partie de la landing : il respecte ses règles d'accessibilité
                (REQ-ACC-*), d'affichage clair et sombre et sur toutes largeurs (REQ-AFF-*), de traceurs (REQ-TRC-*), de
@@ -1242,6 +1250,7 @@ product "auto-sim" {
   // Questions ouvertes ; une question tranchée garde sa décision dans resolution
   // ---------------------------------------------------------------------------
 
+  // avis : accord 2026-12-27 f3b3a0bca4ad
   open-question "Ordre des simultanés entre JVM et JS" {
     question "Faut-il remplacer le départage par hash par un numéro de séquence, naturel avec la file à priorités d'auto-core ?"
     context "Le hash diffère entre clj et cljs, ce qui contredit REQ-NFR-001 ; la réponse conditionne la reproductibilité du démonstrateur π"
@@ -1252,6 +1261,7 @@ product "auto-sim" {
     resolution "Oui : numéro de séquence attribué à la pose dans la file ; identifiants d'entités et de consommations par compteur (#63, #21)"
   }
 
+  // avis : accord 2026-12-27 19ce74cc36a3
   open-question "Validation du modèle" {
     question "Faut-il réintroduire une validation de la map de modèle avant exécution, et sous quelle forme ?"
     context "Le moteur ne valide pas le modèle à l'exécution : un modèle mal formé échoue à l'exécution ou silencieusement ; AC-001-02 et AC-031-02 en dépendent"
@@ -1262,6 +1272,7 @@ product "auto-sim" {
     resolution "Pas de Malli : une vérification optionnelle rend les anomalies en données (#59) ; les erreurs de configuration suivent l'option C d'auto-opti, nil + avertissement journalisé (#61)"
   }
 
+  // avis : accord 2026-12-27 f2d9a055b663
   open-question "Prédicats, filtres de trace et différence d'états" {
     question "Lesquels reviennent, sous forme de fonctions, et quand ?"
     context "Absents du moteur ; le focus et le filtrage déclaratif du démonstrateur sont le premier besoin cité (#48)"
@@ -1272,6 +1283,7 @@ product "auto-sim" {
     resolution "Aucun en R1 ; les filtres de trace reviennent en fonctions quand le focus du démonstrateur en a besoin (#48, R2) ; prédicats et différence d'états ne sont pas réécrits sans besoin concret (#48)"
   }
 
+  // avis : accord 2026-12-27 49cf9f64c577
   open-question "Gammes : port « opérations possibles »" {
     question "Où vit le port « opérations possibles » des gammes (auto-sim hors noyau ou auto-js) ?"
     context "La représentation est tranchée (#37) : description et tirage d'un côté, exécution de l'autre ; le port n'existe pas encore (#16)"
@@ -1282,6 +1294,7 @@ product "auto-sim" {
     resolution "Dans auto-sim, famille production, hors noyau ; construit en R2 avec le network design (#16)"
   }
 
+  // avis : accord 2026-12-27 7fca45815fa3
   open-question "Reprise d'une activité interrompue" {
     question "La reprise avec temps restant demandée par #13 entre-t-elle dans le périmètre, contre la décision qui la met dehors ?"
     context "#13 prévoyait reprise, redémarrage ou abandon au choix du modèle ; la décision retient seulement la reprise de zéro, après la phase 1"
@@ -1292,6 +1305,7 @@ product "auto-sim" {
     resolution "Non : pas de reprise avec le temps restant ; l'activité interrompue recommence de zéro ou est abandonnée (#13, confirmé le 2026-12-16 ; #13 mise à jour)"
   }
 
+  // avis : accord 2026-12-27 ea68eb76670a
   open-question "Libération ciblée ou par priorité" {
     question "Une libération doit-elle rendre les consommations de l'entité qui libère, ou les plus prioritaires comme aujourd'hui ?"
     context "La libération ciblée existe mais n'est appelée que par son test"
@@ -1302,6 +1316,7 @@ product "auto-sim" {
     resolution "Ciblée : une libération rend les consommations de l'entité qui libère (#22)"
   }
 
+  // avis : accord 2026-12-27 3d893711cc3b
   open-question "Livraison des démonstrateurs à la landing" {
     question "La landing reçoit-elle le bundle par copie dans sa target au build (hephaistox#35) ou par un jar de ressources publié sur GitHub Packages (#47) ?"
     context "Le mode de livraison a changé d'un document à l'autre ; le jar demande un jeton en local et en CI ; l'intégration elle-même est hors phase 1 (#47)"
@@ -1312,6 +1327,7 @@ product "auto-sim" {
     resolution "Un jar de ressources publié sur GitHub Packages, que la landing déclare en dépendance et sert depuis le classpath (#47)"
   }
 
+  // avis : accord 2026-12-27 b9f3e9a281ee
   open-question "Canevas à garder et interface dans le jar" {
     question "Quel canevas garder, et l'interface sans DOM reste-t-elle dans le jar du noyau ou en sort-elle ?"
     context "Le second canevas n'est requis nulle part et son interpolation est fausse ; l'interface livrée dans le jar dépendait d'auto-web, non déclaré"
@@ -1322,6 +1338,7 @@ product "auto-sim" {
     resolution "On garde canvas, canvas2 est supprimé (#18) ; l'interface sans DOM ne requiert plus auto-web depuis 0a31163 et reste dans le jar"
   }
 
+  // avis : accord 2026-12-27 969e155cb7e5
   open-question "Projet extérieur : servi ou exclu" {
     question "Le projet extérieur à Hephaistox est-il exclu tant que l'API bouge, ou reste-t-il secondaire comme dans la fiche précédente ?"
     context "Aucun utilisateur externe aujourd'hui ; la bibliothèque est publique"

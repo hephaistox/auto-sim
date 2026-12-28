@@ -184,8 +184,9 @@
     :preuve
     "bb portfolio-check, dans bb gha à chaque push : les 41 scènes du portfolio, chaque composant dans ses états, clair et sombre, s'ouvrent dans Chrome sans erreur (test/browser/portfolio.mjs)"
     :le "2026-12-28"
-    :avis {:verdict :accord
-           :le "2026-12-26"
+    :avis {:commentaire "auto-network-design, auto-opti devrait tenir cette règle"
+           :verdict :accord
+           :le "2026-12-28"
            :lu "5bf56a993eb7"}
     :raison
     "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
@@ -198,8 +199,8 @@
     "bb montecarlo-check, dans bb gha à chaque push : le démonstrateur, à chaque scène et niveau, sous la politique de la landing, sans violation ; zip de demo-montecarlo-v0.1.6 téléchargeable sans jeton"
     :le "2026-12-28"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "f95e62c5d98a"}
+           :le "2026-12-28"
+           :lu "63051e6fe414"}
     :raison
     "Chaque composant destiné à un autre projet est livré prêt à servir, dans une version nommée qui se télécharge sans jeton"
     :lu "3c2ecdc824d0"}}
@@ -211,7 +212,7 @@
     :le "2026-12-26"
     :lu "f7e5948b63a2"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "223633d4455b"}
     :detail
     "release.yml, seul à publier la bibliothèque (bb deploy refuse hors de GitHub Actions), et publish_montecarlo.yml, sur étiquette ou à la demande, pour le démonstrateur"
@@ -236,7 +237,7 @@
     "release.yml et publish_montecarlo.yml exigent le job vulnerabilities, lancé au moment de publier, et bb deps-used ; bb vulns juge comme livrés reagent, react et react-dom, compilés dans le démonstrateur (:compiled de bb.edn)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "8d095db45102"}
     :raison
     "Avant d'arriver sur la branche d'intégration, chaque commit passe bb deps-used, qui refuse une dépendance livrée inutile, et, s'il touche aux dépendances, bb vulns, qui cherche les failles"
@@ -248,7 +249,7 @@
     "commit_validation.yml : trois essais, après 30 puis 60 s, de bb prepare, fd, npm ci et bb gha ; publish_montecarlo.yml : retry, de même ; tools/ci-tools.sh, fetch : après 10, 20, 40 puis 80 s ; miroir de Maven Central dans deps.edn et bb.edn"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "2a5a2f60d550"}
     :raison
     "Les téléchargements de la chaîne sont réessayés après un délai croissant, et les dépendances gardées en cache d'un passage à l'autre ; bb.edn déclare un miroir de Maven Central, l'original en secours"
@@ -284,7 +285,7 @@
     "Jeton du dépôt en lecture seule par défaut, lu par l'API de GitHub le 2026-12-24 ; chaque job des workflows déclare ses droits"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "881e2053ec66"}
     :raison
     "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut ; les workflows déclarent les droits de leurs tâches"
@@ -330,7 +331,7 @@
     :le "2026-12-26"
     :lu "98139dc91bd3"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "ee765e69661c"}
     :detail
     "story_screen/browser.cljs garde l'état du récit en EDN (keep!, kept) : auto-web.local-storage écrit en JSON, qui rend un mot-clé en texte ; à porter vers auto-web"
@@ -355,7 +356,7 @@
     "commit_validation.yml, à chaque push, quels que soient les fichiers : bb gha, dont bb lint sur src, test et env (clj-kondo) et par tools/scripts.mjs sur le JavaScript, les feuilles de style et les scripts shell (Biome, shfmt, shellcheck), et tous les tests"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "6bcd9bbadfea"}
     :raison
     "À chaque envoi sur une branche de travail, quels que soient les fichiers touchés, commit_validation.yml ne lance que bb gha, la même tâche que sur le poste : formatage, lint et tests automatisés ; aucun test long n'en est sorti"
@@ -448,7 +449,7 @@
     :le "2026-12-26"
     :lu "c348861d803a"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "beeb282fb46b"}
     :detail
     "Règle « Main » du dépôt : suppression et réécriture refusées, historique linéaire, sans exception ; une fusion n'y livre pas la bibliothèque"
@@ -497,8 +498,8 @@
     "bb tidy échoue tant qu'une issue sans le label « en attente », une pull request, une exigence à classer ou un écart reste (tests repo-state-test/findings-test et socle-registry-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-28"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "830e474eaa96"}
+           :le "2026-12-28"
+           :lu "bf5de0b70008"}
     :raison
     "bb tidy, lancé en fin de travail, échoue tant qu'il reste une issue qui n'est pas en attente, une pull request, une règle à classer ou un écart"
     :lu "d54964bafa95"}
@@ -557,7 +558,7 @@
     "README.org, « Resources » : chaque image et chaque voix livrées, avec provenance et licence ; les quatre SVG de resources/public/simulation sont dessinés pour le projet, sous sa licence"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "4b1fb524d8b8"}
     :raison
     "La liste des ressources du projet, tenue dans le dépôt, donne la provenance et la licence de chacune, et cette licence permet l'usage qui en est fait"
@@ -569,7 +570,7 @@
     "bb resources, dans bb gha tests, sur resources/ et docs/ (test resources-test/resources-test d'auto-build)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "d7a5a61295a7"}
     :raison
     "Pour chaque image, police ou son livré, on sait d'où il vient et de quel droit on l'utilise : bb resources, dans bb gha, échoue quand un fichier n'est pas dans la liste qui le dit"
@@ -623,7 +624,7 @@
     "docs.yml, appelé par release.yml et publish_montecarlo.yml : bb docs publie les modèles de specs/ sur gh-pages ; specy convert --strict réussit sur les quatre (2026-12-24) ; aucune livraison n'a encore eu lieu par cette chaîne"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "1b8f6e7613c2"}
     :raison
     "À chaque livraison, la chaîne publie les spécifications sur GitHub Pages, en pages lisibles sans outil, avec la documentation du projet"
@@ -635,7 +636,7 @@
     "docs.yml : bb docs lit src/ avec codox, alias :codox et :codox-cljs, au même endroit que les spécifications ; lien vers chaque source par :source-uri ; génération essayée le 2026-12-24"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "1b1ba1f91725"}
     :raison
     "À chaque livraison, la chaîne publie la documentation tirée du code par codox, à côté des spécifications, avec un lien vers chaque source"
@@ -791,8 +792,8 @@
     ".github/workflows/deps_check.yml, à chaque push sur toute branche : bb deps-check échoue vers main, signale ailleurs ; tests ci-test/deps-check-every-branch-test, maintenance-test/lateness-test et git-test/late-pin-test d'auto-build"
     :le "2026-12-28"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "1be733842952"}
+           :le "2026-12-28"
+           :lu "f9f197923c84"}
     :raison
     "bb deps-check échoue vers la branche d'intégration pour une dépendance prise en local, ou à laquelle manque un commit arrivé depuis plus de 7 jours, et signale seulement un retard plus court"
     :lu "67a31933354d"}
@@ -813,9 +814,12 @@
     :statut :tenue
     :preuve
     ".github/workflows/deps_check.yml : bb deps-check, vers main ; tests maintenance-test/lateness-test et git-test/late-pin-test d'auto-build"
+    :le "2026-12-28"
+    :avis {:verdict :accord
+           :le "2026-12-28"
+           :lu "a3388996e2cd"}
     :raison
     "bb deps-check échoue aussitôt vers la branche d'intégration s'il manque un commit imposé, et affiche ce commit et son titre"
-    :le "2026-12-28"
     :lu "76cbb6a84a03"}
    "REQ-SEC-012"
    {:titre "Aucun secret exposé"
@@ -824,7 +828,7 @@
     "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, sans alerte (lu par l'API le 2026-12-24)"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "de150fba7159"}
     :raison
     "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb la, et par GitHub quand le dépôt est public"
@@ -861,7 +865,7 @@
     "axe-core dans bb gha : chaque scène du démonstrateur et du portfolio, clair et sombre, sans défaut A ou AA le 2026-12-24 ; critères qu'axe ne voit pas : test/browser/montecarlo_display.mjs (1.4.4, 1.4.10, 1.4.12, 2.1.1, 2.4.7, 2.4.11, 2.5.8) et relecture du 2026-12-24 de src/ (1.4.11, 2.5.7, 3.3.1, 4.1.3)"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "3af4c341d5f8"}
     :raison "L'interface satisfait tous les critères A et AA de WCAG 2.2"
     :lu "ea65bd8161ac"}
@@ -951,9 +955,12 @@
     :preuve
     "ui/control_bar.cljc/iteration-input dans son étiquette, curseur de ui/time_picker.cljc nommé (tests control_bar_test.cljc/inputs-test et time_picker_test.cljc/names-test)"
     :le "2026-12-26"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "caac373d5670"}
+    :avis
+    {:commentaire
+     "Cette regle ajoute regulierement aux champs langues et mode sombre des libellés , c'est too much su le header"
+     :verdict :accord
+     :le "2026-12-26"
+     :lu "caac373d5670"}
     :raison
     "Chaque champ a une étiquette toujours visible ; dans l'en-tête, celles du mode et de la langue sont lues par les liseurs d'écran sans être affichées"
     :lu "3541a774003a"}
@@ -1040,7 +1047,8 @@
     :preuve
     "La voix du démonstrateur lit le texte du récit, écrit à l'écran (src/auto_sim/story_screen.cljs, env/voice/voice.clj) ; aucune vidéo livrée"
     :le "2026-12-26"
-    :avis {:verdict :accord
+    :avis {:commentaire "Ce qui est dit pour une vidéo et aussi vraie pour du son, non?"
+           :verdict :accord
            :le "2026-12-26"
            :lu "d9c25a08d9a6"}
     :raison
@@ -1052,9 +1060,12 @@
     :preuve
     "test/browser/montecarlo_display.mjs, « less motion » : rien ne bouge d'une scène à l'autre ; story_screen/browser.cljs/reduced-motion?, lu par le défilement, la corde, charts.cljs et animation.cljs"
     :le "2026-12-24"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "28039ec7f285"}
+    :avis
+    {:commentaire
+     "Pour himalaya, on aurait pu remplacer la vidéo par une image. Donc sans javascript, que l'image et on est conform."
+     :verdict :accord
+     :le "2026-12-27"
+     :lu "28039ec7f285"}
     :raison "Quand l'appareil demande moins d'animations, rien ne bouge sans nécessité"
     :lu "48269238f22a"}
    "REQ-ACC-019"
@@ -1189,8 +1200,8 @@
     :le "2026-12-28"
     :lu "7bee1de911df"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "4a6ccadce23e"}
+           :le "2026-12-28"
+           :lu "4d130edd346f"}
     :detail
     "33 % du code du démonstrateur utilisé à l'ouverture, mesuré par bb montecarlo-check le 2026-12-28, pour 70 % demandés : le reste est surtout React, reagent et les bibliothèques de ClojureScript ; l'atteindre demande de changer de rendu"
     :raison
