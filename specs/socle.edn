@@ -237,7 +237,7 @@
     "release.yml et publish_montecarlo.yml exigent le job vulnerabilities, lancé au moment de publier, et bb deps-used ; bb vulns juge comme livrés reagent, react et react-dom, compilés dans le démonstrateur (:compiled de bb.edn)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "8d095db45102"}
     :raison
     "Avant d'arriver sur la branche d'intégration, chaque commit passe bb deps-used, qui refuse une dépendance livrée inutile, et, s'il touche aux dépendances, bb vulns, qui cherche les failles"
@@ -285,7 +285,7 @@
     "Jeton du dépôt en lecture seule par défaut, lu par l'API de GitHub le 2026-12-24 ; chaque job des workflows déclare ses droits"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "881e2053ec66"}
     :raison
     "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut ; les workflows déclarent les droits de leurs tâches"
@@ -319,7 +319,7 @@
     "Relecture du 2026-12-24 des commentaires de src/, env/ et specs/ : ni journal, ni « remplace », ni ancien code ; il reste des dates de validation et de mesure, qui sont des preuves"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "11788b90b753"}
     :raison
     "Le code et ses commentaires disent ce qui est, jamais ce qui a changé : l'historique est dans git"
@@ -425,7 +425,7 @@
     "Relecture du 2026-12-24 des fichiers suivis par git : src/, resources/, test/unit, test/prop, test/demo et test/browser, env/montecarlo (code, ressources et construction du démonstrateur), env/portfolio, env/voice, specs/, docs/, tools/ ; à la racine, seulement ce que les outils y lisent"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "da344468826b"}
     :raison
     "Chaque dossier a le même rôle dans tous les projets : src, resources, test, env, specs, docs, tools ; à la racine, seulement ce que les outils y lisent"
@@ -474,7 +474,7 @@
     "deps.edn : :paths [\"src\" \"resources\"], seuls dossiers qu'un client charge ; le webjar ne contient que le bundle et env/montecarlo/resources (env/montecarlo/build/webjar.clj)"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "6c2386e45e00"}
     :raison
     "Ce qui est livré vient d'une liste fermée de dossiers, sans test/ ni l'env/ d'un autre environnement"
@@ -579,7 +579,7 @@
    {:titre "Pas de sources ni de fichiers de développement"
     :statut :sans-objet
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "dae421c103cb"}
     :raison
     "Le projet n'est installé nulle part : il s'utilise depuis son dépôt, ou comme bibliothèque"
@@ -602,7 +602,7 @@
     "deps.edn ne livre qu'auto-core et auto-opti, tous deux utilisés : bb deps-used, dans bb gha et release.yml ; le pom du démonstrateur n'a aucune dépendance"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "0389c1854c76"}
     :raison
     "Rien d'inutile à l'exécution n'est livré : ni dépendance que le code n'utilise pas, ni outil de développement ou de test"
@@ -684,7 +684,7 @@
     "Comparaison du 2026-12-24 avec la section « Bibliothèques » de la page : bb local, bb bp (format, lint, test), bb la qui vérifie un commit sur sa branche, puis avance main, « Commit validation » qui ne lance que bb gha, à chaque commit, « Vulnerabilities », « Dependencies up to date », bb prod par release.yml, main non réécrit et étiquettes immuables par les règles GitHub, consommateur attendu sur son main"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "e7afade65e69"}
     :raison
     "Le projet suit les étapes que la page décrit pour sa nature, avec les commandes communes d'auto-build"
@@ -696,7 +696,7 @@
     "bb deps, lancé par dependencies.yml (dépendances internes au dernier commit, externes par antq) ; Dependabot pour npm et les actions"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "139a950915d7"}
     :raison
     "La chaîne lance bb deps, qui passe chaque dépendance et chaque outil à sa dernière version admise, et les dépendances internes au dernier commit de leur main ; Dependabot fait de même pour npm et les étapes tierces"
@@ -708,7 +708,7 @@
     "dependencies.yml, chaque lundi, propose la branche deps/weekly ; .github/dependabot.yml, chaque semaine"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "e1bd40107419"}
     :raison
     "Au moins une fois par semaine, « Dependencies » lance bb deps et propose le résultat par une pull request ; Dependabot propose aussi ses mises à jour chaque semaine"
@@ -756,7 +756,7 @@
     ".github/scripts/integrate.sh, appelé par dependencies.yml et dependabot_merge.yml : main avance sur le commit vérifié ; l'exécution 51357785850 du 2026-12-23 y a porté la mise à jour (28b9649) sans intervention"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "94731da7fc11"}
     :raison
     "Dès que tous les contrôles ont réussi, la chaîne avance la branche d'intégration sur le commit même qui a été vérifié, sans intervention"
@@ -840,7 +840,7 @@
     "bb vulns, à chaque push et avant chaque publication, échoue sur une dépendance livrée ou compilée dans le démonstrateur de gravité critique ou haute ; aucune le 2026-12-24"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "7053a6562ce2"}
     :raison
     "bb vulns, chaque matin et dès qu'un commit touche aux dépendances, échoue si une dépendance livrée ou compilée dans un fichier livré a une faille critique ou haute"
@@ -852,7 +852,7 @@
     "test/prop, dans bb gha sur la JVM et sous Node.js : moteur, ressources, entités, indicateurs, pilote, aléa, délais, gammes, réplications, récit et canevas ; aller-retour du stockage local (browser_prop_test.cljs) ; relecture du 2026-12-24 des exigences dont l'énoncé vaut pour toute entrée"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "07c77469a639"}
     :raison
     "Tout ce qui vaut pour n'importe quelle entrée est testé sur des entrées générées : règles du domaine, exigences générales et allers-retours"
