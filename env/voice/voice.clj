@@ -15,11 +15,12 @@
     fr_FR-siwis-medium en_US-ljspeech-high
   and lame (MP3 encoder). The environment variables `PIPER` and `PIPER_VOICES` change these paths."
   (:require
-   [babashka.fs      :as fs]
-   [babashka.process :as p]
-   [clojure.edn      :as edn]
-   [clojure.pprint   :as pprint]
-   [clojure.string   :as str]))
+   [auto-build.project.chantier :as chantier]
+   [babashka.fs                 :as fs]
+   [babashka.process            :as p]
+   [clojure.edn                 :as edn]
+   [clojure.pprint              :as pprint]
+   [clojure.string              :as str]))
 
 (def stories-file "env/voice/stories.edn")
 
@@ -34,12 +35,17 @@
 (defn- texts
   "The file and text of every paragraph, from the `story` itself, the symbol of its var."
   [story]
-  (-> (p/shell
+  (-> (apply
+       p/shell
        {:out :string}
-       "clojure" "-M:demonstrators"
-       "-e" (format
-             "(require 'auto-sim.story) (prn (auto-sim.story/voice-texts @(requiring-resolve '%s)))"
-             story))
+       (chantier/clojure-cmd
+        "."
+        ["clojure"
+         "-M:demonstrators"
+         "-e"
+         (format
+          "(require 'auto-sim.story) (prn (auto-sim.story/voice-texts @(requiring-resolve '%s)))"
+          story)]))
       :out
       edn/read-string))
 
