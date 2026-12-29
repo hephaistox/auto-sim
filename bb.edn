@@ -23,12 +23,6 @@
   {:doc
    "Tests in a real Chrome: the Monte-Carlo demonstrator, then every component of the portfolio"
    :task (do (shell "bb montecarlo-check") (shell "bb portfolio-check"))}
-  claude-release-montecarlo
-  {:doc
-   "Publish a version of the Monte-Carlo demonstrator, candidate 1.2.3-rc.1 then final 1.2.3, by the workflow « Publish demo-montecarlo », and follow it"
-   :extra-paths ["env/montecarlo/build"]
-   :requires [[montecarlo-release] [auto-build.echo :refer [level1-header]]]
-   :task (exit (montecarlo-release/run level1-header *command-line-args*))}
   clean {:doc "Clean temporary files"
          :requires [[auto-build.tasks.clean :as task-clean]
                     [auto-build.echo :refer [level1-header]]]
@@ -47,13 +41,6 @@
                                                (current-task)
                                                ["test-clj" "test-demo"])
                       exit)}
-  cljs-browser-test
-  {:doc "Test with cljs in browser"
-   :requires [[auto-build.tasks.cljs-browser-test :as build-cljs-browser]
-              [auto-build.echo :refer [level1-header]]]
-   :task (->
-           (build-cljs-browser/cljs-browser-test level1-header "." (current-task) ["browser-test"])
-           exit)}
   cljs-node-test
   {:doc "Test with cljs"
    :requires [[auto-build.tasks.cljs-node-test :as build-cljs-node-test]
@@ -112,9 +99,11 @@
      [["tests"
        ["bb lint" "bb clj-test all -v" "bb cljs-node-test ltest -v" "bb deps-used" "bb resources"]]
       ["properties" ["bb prop-test" "bb cljs-node-test prop-test -v"]]
-      ["security" ["bb montecarlo-check csp,story"]]
+      ["security" ["bb montecarlo-check csp"]]
+      ["story" ["bb montecarlo-check story"]]
       ["display" ["bb montecarlo-check display"]]
-      ["accessibility" ["bb montecarlo-check a11y"]]
+      ["accessibility" ["bb montecarlo-check a11y-wide"]]
+      ["accessibility-phone" ["bb montecarlo-check a11y-phone"]]
       ["portfolio" ["bb portfolio-check"]]]))}
   la {:doc "Deliver the work: tested, validated on a branch, then on main, a release candidate"
       :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
@@ -144,12 +133,18 @@
   montecarlo-check
   {:depends [montecarlo-release]
    :doc
-   "Release bundle of the Monte-Carlo demonstrator under the CSP of the landing (every scene and level) and axe audit; `bb montecarlo-check csp,story` for some of csp, story, display and a11y"
+   "Release bundle of the Monte-Carlo demonstrator under the CSP of the landing (every scene and level) and axe audit; `bb montecarlo-check csp,story` for some of csp, story, display, a11y-wide and a11y-phone"
    :task
    (apply
     shell
     "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json"
     (when-let [checks (first *command-line-args*)] [(str "--only=" checks)]))}
+  montecarlo-prod
+  {:doc
+   "Publish a version of the Monte-Carlo demonstrator, candidate 1.2.3-rc.1 then final 1.2.3, by the workflow « Publish demo-montecarlo », and follow it"
+   :extra-paths ["env/montecarlo/build"]
+   :requires [[montecarlo-release] [auto-build.echo :refer [level1-header]]]
+   :task (exit (montecarlo-release/run level1-header *command-line-args*))}
   montecarlo-publishable
   {:doc
    "Fail when a version of the Monte-Carlo demonstrator can't be published on this commit: candidate <v>-rc.<n> first, then <v> once the landing serves it"

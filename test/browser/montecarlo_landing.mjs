@@ -2,7 +2,7 @@
 // du socle pour un démonstrateur intégré à la landing »): the exact Content-Security-Policy of the landing, a host page
 // with nothing inline, the bundle under /demos/montecarlo/.
 //
-//   node test/browser/montecarlo_landing.mjs <public-dir> [report.json] [--only=csp,story,display,a11y]
+//   node test/browser/montecarlo_landing.mjs <public-dir> [report.json] [--only=csp,story,display,a11y-wide,a11y-phone]
 //
 // <public-dir> holds demos/montecarlo/js/montecarlo.js, as `bb montecarlo-release` builds it.
 // 1. Security: headless Chrome opens every scene at every reading level, in French and in English, on a wide and on a
@@ -12,7 +12,7 @@
 // 3. Display (montecarlo_display.mjs): widths, orientations, text enlarged or spaced out, sizes of the targets, colors
 //    forced by the visitor, less motion, and everything by the keyboard.
 // 4. Accessibility: tools/audit.mjs (copied from auto-web) runs axe-core on every scene at every level, in light and
-//    dark mode, at 1366 and 320 px; any defect fails the run. Its sobriety measures are reported, not judged: the
+//    dark mode, at 1366 (a11y-wide) and 320 px (a11y-phone), two checks the chain runs side by side; any defect fails the run. Its sobriety measures are reported, not judged: the
 //    thresholds of the landing pages are not those of a demonstrator. The scenes are opened without the voice, which
 //    Chrome refuses there; the two questions asked before the story are audited too.
 // Needs Node 22+, Chrome ($CHROME, or the usual places) and axe-core (devDependencies).
@@ -24,7 +24,7 @@ import { auditDefects, onPages, openPage, sleep, until } from "./chrome.mjs";
 import { checkDisplay } from "./montecarlo_display.mjs";
 
 const args = process.argv.slice(2);
-const CHECKS = ["csp", "story", "display", "a11y"];
+const CHECKS = ["csp", "story", "display", "a11y-wide", "a11y-phone"];
 const only = (args.find(a => a.startsWith("--only=")) || `--only=${CHECKS}`).slice(7).split(",");
 if (only.some(c => !CHECKS.includes(c))) {
   console.error("Unknown check among", only.join(", "), "- known:", CHECKS.join(", "));
@@ -570,11 +570,15 @@ for (const f of displayed.slice(0, 40)) console.log("  " + f);
 const a11yPages = LEVELS.flatMap(level =>
   Array.from({ length: SCENES }, (_, i) => `/fr.html?scene=${i + 1}&level=${level}&voice=off`),
 ).concat(LANGS.flatMap(lang => [`/${lang}.html`, `/${lang}.html?level=discovery`]));
-const defects = only.includes("a11y")
-  ? await auditDefects({ baseUrl, pages: ["/fr.html"], a11yPages, a11yWidths: [1366, 320] }, reportFile)
+const a11yWidths = [only.includes("a11y-wide") && 1366, only.includes("a11y-phone") && 320].filter(Boolean);
+const defects = a11yWidths.length
+  ? await auditDefects({ baseUrl, pages: ["/fr.html"], a11yPages, a11yWidths }, reportFile)
   : [];
 server.close();
-if (only.includes("a11y")) console.log(`Accessibility: ${defects.length} pages with defects (report: ${reportFile})`);
+if (a11yWidths.length)
+  console.log(
+    `Accessibility at ${a11yWidths.join(" and ")} px: ${defects.length} pages with defects (report: ${reportFile})`,
+  );
 for (const d of defects.slice(0, 40)) console.log("  " + d);
 
 process.exit(unique.length || failures.length || displayed.length || defects.length ? 1 : 0);

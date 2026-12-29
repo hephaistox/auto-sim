@@ -978,7 +978,9 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     :: "Chaque outil a sa version fixée hors des workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008). Un refus passager de
         Maven Central, doublé d'un miroir, ne fait pas échouer la validation (socle:REQ-CHD-011). bb gha donne le même
         résultat sur le poste (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent. Aucun
-        fichier n'est mis à part : tout commit lance toute la chaîne"
+        fichier n'est mis à part : tout commit lance toute la chaîne. Aucun test n'est sorti de la validation, comme
+        socle:REQ-DPT-001 le permettrait : les plus longs, sécurité et accessibilité, sont coupés en deux parties lancées
+        côte à côte, et rien ne s'apprend après l'arrivée sur main (#110)"
     "Quand un commit est poussé sur une branche du dépôt d'auto-sim, la CI doit lancer bb gha, et rien d'autre : format,
      lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles et ressources sans licence et, en
      parallèle, tests par propriété et contrôles dans un navigateur (REQ-UI-015, REQ-UI-020)."
@@ -1003,10 +1005,21 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
 
   REQ-NFR-012 "Publication du démonstrateur par une commande" : event-driven
     depends-on REQ-NFR-011
-    source "env/montecarlo/build/montecarlo_release.clj, montecarlo_version.clj:inputs ; bb claude-release-montecarlo ; test: test/demo/montecarlo_version_test.clj:inputs-test"
+    source "env/montecarlo/build/montecarlo_release.clj, montecarlo_version.clj:inputs ; bb montecarlo-prod ; test: test/demo/montecarlo_version_test.clj:inputs-test"
     :: "Une seule voie pour publier, comme pour le reste. Vérifiée hors test pour le lancement et le suivi"
-    "Quand bb claude-release-montecarlo est lancée avec une version, auto-sim doit dire ce qui empêche de la publier sans
+    "Quand bb montecarlo-prod est lancée avec une version, auto-sim doit dire ce qui empêche de la publier sans
      rien lancer, ou sinon lancer « Publish demo-montecarlo » sur GitHub, pour une version finale sur le commit de sa
      dernière candidate, le suivre jusqu'à sa fin et rendre un code d'échec s'il échoue."
+    priority must
+
+  REQ-NFR-013 "Dérogation à socle:REQ-SOB-004 : code utile du démonstrateur" : ubiquitous
+    depends-on REQ-NFR-010
+    source "socle:REQ-SOB-004 ; landing:REQ-LND-032 ; décision d'Anthony Caumond du 2026-12-29 ; #99 ; env/montecarlo ; tools/audit.mjs"
+    :: "Écarte socle:REQ-SOB-004 (socle_web.sysreq), 70 % du code chargé utilisé sur chaque page. Le démonstrateur en utilise
+        34 %, mesuré par tools/audit.mjs : le reste vient surtout de React, de reagent et des bibliothèques de ClojureScript,
+        qui attendent un geste du visiteur. Atteindre 70 % demanderait un autre moteur de rendu, sans rien changer pour lui.
+        Une seule page de la landing le charge, et elle écarte la même règle"
+    "Le démonstrateur Monte-Carlo doit être livré en un seul fichier JavaScript compilé en mode avancé, séparé de
+     ceux de la page qui l'accueille, en lieu et place des 70 % de code utilisé de socle:REQ-SOB-004."
     priority must
 }

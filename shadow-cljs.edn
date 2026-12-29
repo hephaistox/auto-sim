@@ -1,8 +1,4 @@
-{:builds {:browser-test {:ns-regexp "-test$"
-                         :runner-ns shadow.test.browser
-                         :target :browser-test
-                         :test-dir "target/browser-test"}
-          :ltest {:autorun true
+{:builds {:ltest {:autorun true
                   :ns-regexp "(?<!-prop)-test$"
                   :output-to "target/ltest.js"
                   :target :node-test}
@@ -25,6 +21,5 @@
  :deps {:aliases [:cljs-deps]}
  :dev-http {3002
             ["env/portfolio/resources" "target/portfolio" "resources/public" "classpath:public"]
-            3010 ["env/montecarlo/resources" "target/webjar/public"]
-            8290 ["target/browser-test"]}
+            3010 ["env/montecarlo/resources" "target/webjar/public"]}
  :nrepl {:port 7002}}

@@ -1,12 +1,12 @@
 (ns auto-sim.story-screen-scenes
   (:require
+   [auto-core.web.local-storage    :as local-storage]
    [auto-sim                       :as-alias sim]
    [auto-sim.engine.event-ordering :as sim-ordering]
    [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.engine.scheduler      :as sim-engine]
    [auto-sim.story-screen          :as sim-screen]
-   [auto-sim.story-screen.browser  :as sim-browser]
    [auto-sim.ui.palette            :refer [color]]
    [portfolio.reagent-18           :refer-macros [configure-scenes defscene]]
    [reagent.core                   :as r]))
@@ -98,7 +98,7 @@
   (let [run (r/atom 0)]
     ;; The frame of a scene takes the height of its content, where the question of the level takes no room
     (fn [lang] [:div {:style {:min-height "40rem"}}
-                [:button {:on-click #(do (sim-browser/keep! storage-key {:voice? false})
+                [:button {:on-click #(do (local-storage/keep-edn! storage-key {:voice? false})
                                          (swap! run inc))
                           :style {:margin-bottom "1rem"}}
                  "Start again, as a first visit, without the voice"]

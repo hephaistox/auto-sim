@@ -1,6 +1,6 @@
 (ns montecarlo-release
   "Starts on GitHub the workflow publishing a version of the Monte-Carlo demonstrator, and follows it until its end: run
-  by `bb claude-release-montecarlo <version>`. What the workflow would refuse is told before, nothing being started."
+  by `bb montecarlo-prod <version>`. What the workflow would refuse is told before, nothing being started."
   (:require
    [auto-build.tasks.ship  :as ship]
    [montecarlo-publishable :as publishable]
@@ -33,9 +33,7 @@
     :as printers}
    args]
   (if (not= 1 (count args))
-    (do (normalln
-         "Usage: bb claude-release-montecarlo <version>, 1.2.3-rc.1 for a candidate, then 1.2.3")
-        2)
+    (do (normalln "Usage: bb montecarlo-prod <version>, 1.2.3-rc.1 for a candidate, then 1.2.3") 2)
     (do (title "Version" (first args) "of the Monte-Carlo demonstrator")
         (try (start! printers (first args))
              0

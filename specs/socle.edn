@@ -209,7 +209,7 @@
    {:titre "Livraison par la chaîne seulement"
     :statut :tenue
     :preuve
-    "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : main n'accepte qu'un commit que les six parties de « Commit validation », tests, properties, security, display, accessibility et portfolio, ont accepté ; .github/workflows/release.yml, seul à publier une version de la bibliothèque : bb deploy refuse hors de la chaîne (test deploy-test/version-refusals-test d'auto-build) ; publish_montecarlo.yml, le démonstrateur"
+    "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : main n'accepte qu'un commit que les parties de « Commit validation » qu'exige la règle ont accepté ; .github/workflows/release.yml, seul à publier une version de la bibliothèque : bb deploy refuse hors de la chaîne (test deploy-test/version-refusals-test d'auto-build) ; publish_montecarlo.yml, le démonstrateur"
     :le "2026-12-29"
     :avis {:verdict :accord
            :le "2026-12-29"
@@ -325,22 +325,18 @@
     :lu "bc96822f00fb"}
    "REQ-COD-002"
    {:titre "Bibliothèques de l'organisation d'abord"
-    :statut :ecart
-    :issue 97
-    :le "2026-12-26"
-    :lu "98139dc91bd3"
-    :avis {:verdict :accord
-           :le "2026-12-28"
-           :lu "ee765e69661c"}
-    :detail
-    "story_screen/browser.cljs garde l'état du récit en EDN (keep!, kept) : auto-web.local-storage écrit en JSON, qui rend un mot-clé en texte ; à porter vers auto-web"
+    :statut :tenue
+    :preuve
+    "Le stockage local du récit vient d'auto-core (local-storage/keep-edn!, kept-edn, auto-core:REQ-STO-004) ; relecture du 2026-12-24 de src/ face à auto-core et auto-opti"
     :raison
-    "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"}
+    "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
+    :le "2026-12-29"
+    :lu "98139dc91bd3"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
     :statut :tenue
     :preuve
-    "Seule fonction concernée : le stockage local de story_screen/browser.cljs, suivi par hephaistox/auto-sim#97, qui dit pourquoi et vers auto-web ; relecture du 2026-12-24 de src/ face à auto-core, auto-opti et auto-web"
+    "Aucune fonction concernée : la dernière, le stockage local du récit, est dans auto-core depuis hephaistox/auto-sim#97"
     :le "2026-12-24"
     :avis {:verdict :accord
            :le "2026-12-26"
@@ -445,7 +441,7 @@
    {:titre "Branche d'intégration protégée"
     :statut :tenue
     :preuve
-    "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : ni suppression, ni réécriture, ni commit que les six parties de « Commit validation », tests, properties, security, display, accessibility et portfolio, n'ont pas accepté, relue le 2026-12-29"
+    "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : ni suppression, ni réécriture, ni commit que les parties de « Commit validation » qu'exige la règle n'ont pas accepté, relue le 2026-12-29"
     :le "2026-12-29"
     :avis {:verdict :accord
            :le "2026-12-29"
@@ -851,7 +847,7 @@
    {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
     :statut :tenue
     :preuve
-    "test/prop, dans bb gha sur la JVM et sous Node.js : moteur, ressources, entités, indicateurs, pilote, aléa, délais, gammes, réplications, récit et canevas ; aller-retour du stockage local (browser_prop_test.cljs) ; relecture du 2026-12-24 des exigences dont l'énoncé vaut pour toute entrée"
+    "test/prop, dans bb gha sur la JVM et sous Node.js : moteur, ressources, entités, indicateurs, pilote, aléa, délais, gammes, réplications, récit et canevas ; aller-retour du stockage local, dans auto-core ; relecture du 2026-12-24 des exigences dont l'énoncé vaut pour toute entrée"
     :le "2026-12-24"
     :avis {:verdict :accord
            :le "2026-12-28"
@@ -1197,17 +1193,12 @@
   "socle_web.sysreq"
   {"REQ-SOB-004"
    {:titre "Code chargé utile"
-    :statut :ecart
-    :issue 99
-    :le "2026-12-28"
-    :lu "7bee1de911df"
-    :avis {:verdict :accord
-           :le "2026-12-28"
-           :lu "4d130edd346f"}
-    :detail
-    "33 % du code du démonstrateur utilisé à l'ouverture, mesuré par bb montecarlo-check le 2026-12-28, pour 70 % demandés : le reste est surtout React, reagent et les bibliothèques de ClojureScript ; l'atteindre demande de changer de rendu"
+    :statut :derogation
+    :par "REQ-NFR-013"
     :raison
-    "Chaque page utilise au moins 70 % du code qu'elle charge, mesuré sur la version de production, JavaScript compilé et minifié"}
+    "Le démonstrateur utilise 34 % du code qu'il charge : le reste vient surtout de React, de reagent et des bibliothèques de ClojureScript, qui attendent un geste du visiteur"
+    :le "2026-12-29"
+    :lu "7bee1de911df"}
    "REQ-SWB-006"
    {:titre "Données affichées comme du texte"
     :statut :tenue

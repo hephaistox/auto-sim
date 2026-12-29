@@ -123,7 +123,6 @@ outillage:
 
 buildsCljs:
   ltest:       { cible: node-test, nsRegexp: "(?<!-prop)-test$", sortie: target/ltest.js, autorun: true, tache: "bb cljs-node-test" }
-  browserTest: { cible: browser-test, nsRegexp: "-test$", sortie: target/browser-test, devHttp: 8290, tache: "bb cljs-browser-test" }
   propTest:    { cible: node-test, nsRegexp: "-prop-test$", sortie: target/prop-test.js, autorun: true, tache: "bb cljs-node-test prop-test" }
   scenes:      { cible: browser, module: "auto-sim.scenes-page/init", sortie: target/scenes/js, tache: "bb portfolio-check" }
   portfolio:   { cible: browser, module: "auto-sim.portfolio/init", sortie: target/portfolio/js, devHttp: 3002, tache: "bb portfolio" }
@@ -137,7 +136,7 @@ outils:
 chaineCI:
   - { etape: tests,          outil: "bb gha tests : format sans changement, bb lint, clj-test all (test-clj + test-demo), cljs-node-test ltest, bb deps-used, bb resources", bloque: oui, exigences: "REQ-NFR-009" }
   - { etape: proprietes,     outil: "bb gha properties, en parallèle : bb prop-test (JVM), cljs-node-test prop-test (Node.js)", bloque: oui, exigences: "REQ-NFR-009" }
-  - { etape: navigateur,     outil: "bb gha security, display, accessibility et portfolio, en parallèle : bb browser-test (bb montecarlo-check, bb portfolio-check)", bloque: oui, exigences: "REQ-UI-015, REQ-UI-020" }
+  - { etape: navigateur,     outil: "bb gha security, story, display, accessibility, accessibility-phone et portfolio, en parallèle : bb browser-test (bb montecarlo-check, bb portfolio-check)", bloque: oui, exigences: "REQ-UI-015, REQ-UI-020" }
 # À côté, à chaque push : « Vulnerabilities » (bb vulns).
 # Avant push (bb bp) : format, lint, tests Clojure.
 

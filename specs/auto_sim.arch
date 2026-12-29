@@ -591,8 +591,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // Conteneurs de développement (hors jar)
     // =========================================================================
 
-    // source: deps.edn (alias :test-clj, :test-demo), shadow-cljs.edn (build :ltest, :browser-test), bb.edn (gha)
-    container DemosEtTests :: "Tests unitaires (test/unit), démos-tests (test/demo) et tests de propriétés (test/prop), lancés en CI sur la JVM puis sous Node.js ; non livrés" technology "cognitect test-runner (JVM), shadow-cljs :node-test / :browser-test" satisfies [REQ-VV-001] {
+    // source: deps.edn (alias :test-clj, :test-demo), shadow-cljs.edn (build :ltest, :prop-test), bb.edn (gha)
+    container DemosEtTests :: "Tests unitaires (test/unit), démos-tests (test/demo) et tests de propriétés (test/prop), lancés en CI sur la JVM puis sous Node.js ; non livrés" technology "cognitect test-runner (JVM), shadow-cljs :node-test" satisfies [REQ-VV-001] {
       // source: test/unit/auto_sim/engine/**, test/unit/auto_sim/production/routings_test.cljc
       component TestsUnitaires :: "Tests des briques du noyau, une namespace -test par namespace testée"
       // source: test/demo/auto_sim/{demo_entity_test,demo_machine_route_test,demo_resource_test,three_machines_infinite_stock_test}.cljc
@@ -721,8 +721,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       deploy NoyauPortable, DemosEtTests
     }
 
-    // source: shadow-cljs.edn (builds :browser-test dev-http 8290, :portfolio dev-http 3002)
-    environment navigateur :: "ClojureScript dans le navigateur : tests navigateur, portfolio, et demain la landing" {
+    // source: shadow-cljs.edn (build :portfolio dev-http 3002)
+    environment navigateur :: "ClojureScript dans le navigateur : portfolio et ses contrôles, et demain la landing" {
       deploy NoyauPortable, ComposantsDInterface, RenduWeb, Portfolio, DemosEtTests
     }
 

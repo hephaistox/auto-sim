@@ -25,6 +25,7 @@
   Styles are inline (CSP compatible), colors are CSS variables (`auto-sim.ui.palette`)."
   (:require
    ["react-dom"                   :as react-dom]
+   [auto-core.web.local-storage   :as local-storage]
    [auto-sim.engine.anomalies     :as sim-anomalies]
    [auto-sim.story                :as sim-story]
    [auto-sim.story-player         :as sim-player]
@@ -427,7 +428,7 @@
   "Brings back the state kept by the browser, if any; the scene, the level and the voice given in the address win over
   it. Without any level, it is to be asked."
   [state storage-key]
-  (let [kept (sim-browser/kept storage-key)
+  (let [kept (local-storage/kept-edn storage-key)
         kept (when (map? kept) kept)
         {:keys [story]
          :as state-value}
@@ -633,7 +634,7 @@
                                         (fn [_ _ old new]
                                           (let [value (saved new)]
                                             (when (and @acted? (not= (saved old) value))
-                                              (sim-browser/keep! storage-key value)))))
+                                              (local-storage/keep-edn! storage-key value)))))
                              (add-watch state
                                         ::bar-known
                                         (fn [_ _ _ new]
