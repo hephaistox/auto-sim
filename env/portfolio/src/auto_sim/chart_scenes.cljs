@@ -1,13 +1,13 @@
 (ns auto-sim.chart-scenes
   (:require
    ["chart.js/auto"      :refer [Chart]]
-   [auto-sim.charts      :refer [bar-chart bubble-chart doughnut-chart line-chart polar-chart]]
+   [auto-sim.ui.charts   :refer [bar-chart bubble-chart doughnut-chart line-chart polar-chart]]
    [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]))
 
 (configure-scenes {:title "Charts (Chart.js)"
                    :collection :drawing})
 
-;; The library is given by the page, as `auto-sim.charts` expects it
+;; The library is given by the page, as `auto-sim.ui.charts` expects it
 (set! js/globalThis.Chart Chart)
 
 (defscene bar-chart-card

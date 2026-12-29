@@ -29,14 +29,14 @@ conventions:
     Gammes: "auto-sim.production.routings (src/auto_sim/production/routings.cljc ; #37)"
     ComposantsHiccup: "auto-sim.ui.{speed, time-picker, links, event, control-bar, convergence-chart, story-views, palette} (cljc, hiccup ; conteneur ComposantsDInterface)"
     PilotageEtAnimation: "auto-sim.{pilot-player, animation, modal} (cljs, reagent ; conteneur RenduWeb)"
-    LecteurDeRecit: "auto-sim.{story, story-player} (cljc) et auto-sim.story-screen et auto-sim.story-screen.{reader, voice, dialog, browser} (cljs, reagent ; conteneur RenduWeb) ; voix enregistrée par bb voice (env/voice)"
-    Canevas: "auto-sim.ui.canvas-state (cljc, état pur) et auto-sim.canvas (cljs, reagent ; conteneur RenduWeb)"
-    Graphiques: "auto-sim.charts (cljs, Chart.js ; conteneur RenduWeb)"
+    LecteurDeRecit: "auto-sim.{story, story-player} (cljc) et auto-sim.ui.story-screen et auto-sim.ui.story-screen.{reader, voice, dialog, browser} (cljs, reagent ; conteneur RenduWeb) ; voix enregistrée par bb voice (env/voice)"
+    Canevas: "auto-sim.ui.canvas-state (cljc, état pur) et auto-sim.ui.canvas (cljs, reagent ; conteneur RenduWeb)"
+    Graphiques: "auto-sim.ui.charts (cljs, Chart.js ; conteneur RenduWeb)"
     StatistiquesEnLigne: "auto-sim.indicators (sur auto-opti.tb-var, #14)"
     DelaisAleatoires: "auto-sim.random-delay (#69)"
     FacadeAlea: "auto-sim.alea (#38)"
     Replications: "auto-sim.replications (boucle locale R1, #39)"
-    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; voix : auto-sim.story-screen.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
+    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; voix : auto-sim.ui.story-screen.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
     DemosEtTests: "aucun démonstrateur livré ; démos de test : auto-sim.{demo-entity-test, demo-machine-route-test, demo-resource-test, demo-stock-dimensionning-test, three-machines-infinite-stock-test}"
   # Interface typée de l'architecture → forme Clojure
   interfaces:
@@ -107,7 +107,7 @@ libraries:
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, portfolio)
 cljs:
   reagent:        { lib: reagent/reagent, version: "2.0.1 (alias :cljs-deps ; donné par le client)" }
-  graphiques:     { lib: "Chart.js (global js/Chart)", version: "4.6.3 (npm chart.js, devDependencies) dans le portfolio ; celle du client sinon", usage: "auto-sim.charts" }
+  graphiques:     { lib: "Chart.js (global js/Chart)", version: "4.6.3 (npm chart.js, devDependencies) dans le portfolio ; celle du client sinon", usage: "auto-sim.ui.charts" }
   react:          { lib: "react, react-dom", version: "19.3.1 (package.json)" }
   shadowCljs:     { lib: thheller/shadow-cljs, version: "3.7.1 (alias :cljs-deps et npm, contrôlé par bb deps-check)" }
   outilsDeDev:    { lib: "binaryage/devtools 1.0.7" }

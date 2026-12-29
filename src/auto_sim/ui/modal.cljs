@@ -1,4 +1,4 @@
-(ns auto-sim.modal
+(ns auto-sim.ui.modal
   "The panel over a simulation: the iteration shown, and the details of the element selected.
 
   The client holds what it shows and changes it when it is told; the panel only keeps, while the user types it, a text

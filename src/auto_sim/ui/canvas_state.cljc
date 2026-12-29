@@ -1,6 +1,6 @@
 (ns auto-sim.ui.canvas-state
   "What a canvas shows, and what the user does of it: pure functions on a map, no atom, nothing of the browser. The
-  component drawing it is `auto-sim.canvas`.
+  component drawing it is `auto-sim.ui.canvas`.
 
   A canvas is a map of:
 

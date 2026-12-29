@@ -1,7 +1,7 @@
 (ns auto-sim.modal-scenes
   (:require
-   [auto-sim.modal       :refer [simulation-control-panel]]
    [auto-sim.scene-utils :refer [show-edn]]
+   [auto-sim.ui.modal    :refer [simulation-control-panel]]
    [portfolio.reagent-18 :refer-macros [configure-scenes defscene]]
    [reagent.core         :as r]))
 

@@ -699,7 +699,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-001 "Barre de pilotage par itération" : event-driven
     depends-on REQ-CTL-006
-    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/auto_sim/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs"
+    source "AC-041-01, AC-041-02 ; #54, #70 ; ui/control_bar.cljc ; src/auto_sim/ui/pilot_player.cljs ; test: control_bar_test.cljc, pilot_player_test.cljs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs"
     :: "Une seule barre : celle d'une simulation pas à pas et celle du lecteur de récit"
     "Quand l'utilisateur actionne la barre de pilotage (retour au début, pas en arrière, lecture, pause, pas en avant,
      aller à la fin), auto-sim doit appeler la couche de pilotage du noyau, désactiver les boutons sans effet au début et
@@ -707,7 +707,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-002 "Saisie directe de l'itération" : event-driven
-    source "socle:REQ-ACC-009, socle:REQ-ACC-010 ; ui/control_bar.cljc:iteration-input, iteration-of ; src/auto_sim/pilot_player.cljs:go-to-iteration! ; src/auto_sim/modal.cljs:iteration-field ; test: control_bar_test.cljc:inputs-test, iteration-of-test, iteration-refused-test, test/browser/portfolio.mjs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs, modal_scenes.cljs ; #18, #70, #99"
+    source "socle:REQ-ACC-009, socle:REQ-ACC-010 ; ui/control_bar.cljc:iteration-input, iteration-of ; src/auto_sim/ui/pilot_player.cljs:go-to-iteration! ; src/auto_sim/ui/modal.cljs:iteration-field ; test: control_bar_test.cljc:inputs-test, iteration-of-test, iteration-refused-test, test/browser/portfolio.mjs ; portfolio: env/portfolio/src/auto_sim/control_bar_scenes.cljs, modal_scenes.cljs ; #18, #70, #99"
     "Quand l'utilisateur saisit un numéro d'itération, auto-sim doit en faire l'itération affichée ; quand le texte saisi
      n'est pas un nombre entier positif ou nul, il doit garder ce texte dans le champ, marqué en erreur, et dire ce qui
      est attendu."
@@ -727,21 +727,21 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority should
 
   REQ-UI-005 "Animation dans le temps" : event-driven
-    source "socle:REQ-ACC-018 ; src/auto_sim/animation.cljs:start!, stop! ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs ; #18, #99"
+    source "socle:REQ-ACC-018 ; src/auto_sim/ui/animation.cljs:start!, stop! ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs ; #18, #99"
     "Quand l'utilisateur démarre une animation, auto-sim doit faire avancer le temps de l'horloge fournie selon le temps
      écoulé et la vitesse, à intervalle régulier, et arrêter la minuterie précédente de cette horloge ; quand
      l'utilisateur a demandé moins d'animations, l'intervalle ne doit pas être inférieur à une seconde."
     priority should
 
   REQ-UI-006 "Trajectoire interpolée" : ubiquitous
-    source "src/auto_sim/animation.cljs:trajectory ; test: animation_test.cljs ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs ; #18, #99"
+    source "src/auto_sim/ui/animation.cljs:trajectory ; test: animation_test.cljs ; portfolio: env/portfolio/src/auto_sim/animation_scenes.cljs ; #18, #99"
     "auto-sim doit placer un élément animé, entre une position de départ et une position d'arrivée datées, par
      interpolation linéaire selon la date, à sa position de départ avant et à sa position d'arrivée après, y compris
      quand les deux dates sont égales."
     priority should
 
   REQ-UI-007 "Disposition des éléments à l'échelle du canevas" : event-driven
-    source "AC-017-01 ; socle:REQ-AFF-008 ; ui/canvas_state.cljc:set-render-items, resize, auto-fit, place ; src/auto_sim/canvas.cljs:layout ; test: canvas_state_test.cljc, test/browser/portfolio.mjs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18, #99"
+    source "AC-017-01 ; socle:REQ-AFF-008 ; ui/canvas_state.cljc:set-render-items, resize, auto-fit, place ; src/auto_sim/ui/canvas.cljs:layout ; test: canvas_state_test.cljc, test/browser/portfolio.mjs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18, #99"
     "Quand des éléments à afficher sont fournis ou que le canevas change de taille, auto-sim doit les placer dans le
      canevas par une transformation affine de leur repère vers celui du canevas, l'ajustement automatique recentrant
      l'ensemble."
@@ -755,7 +755,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority could
 
   REQ-UI-009 "Déplacement d'éléments et du repère" : state-driven
-    source "socle:REQ-ACC-014, socle:REQ-AFF-009 ; ui/canvas_state.cljc:move, move-all, step, toggle-moving ; src/auto_sim/canvas.cljs ; test: canvas_state_test.cljc:move-test, step-test, test/browser/portfolio.mjs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18, #99"
+    source "socle:REQ-ACC-014, socle:REQ-AFF-009 ; ui/canvas_state.cljc:move, move-all, step, toggle-moving ; src/auto_sim/ui/canvas.cljs ; test: canvas_state_test.cljc:move-test, step-test, test/browser/portfolio.mjs ; portfolio: env/portfolio/src/auto_sim/canvas_scenes.cljs ; #18, #99"
     "Tant que le mode déplacement est actif, auto-sim doit déplacer au pointeur l'élément saisi, ou tous les éléments quand
      on saisit le fond ; déplacer par les flèches du clavier l'élément qui a le focus ; et déplacer par quatre boutons les
      éléments sélectionnés, tous quand aucun ne l'est."
@@ -769,14 +769,14 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority could
 
   REQ-UI-011 "Graphiques accessibles" : ubiquitous
-    source "src/auto_sim/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; #18"
+    source "src/auto_sim/ui/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; #18"
     "auto-sim doit dessiner des graphiques en barres, bulles, anneau, courbe et polaire à partir d'une map de données,
      chacun dans un canevas porteur d'un rôle image et d'un libellé, celui du client, sinon le nom du graphique en français ou en
      anglais."
     priority could
 
   REQ-UI-012 "Panneau de détail repliable" : event-driven
-    source "src/auto_sim/modal.cljs:simulation-control-panel ; portfolio: env/portfolio/src/auto_sim/modal_scenes.cljs ; #18"
+    source "src/auto_sim/ui/modal.cljs:simulation-control-panel ; portfolio: env/portfolio/src/auto_sim/modal_scenes.cljs ; #18"
     "Quand l'utilisateur ouvre le panneau de détail, auto-sim doit montrer la saisie d'itération et, si un élément est
      sélectionné, son identifiant, ses entrées et ses sorties, et le replier au clic suivant."
     priority could
@@ -838,7 +838,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-017 "Lecteur de récit" : event-driven
     depends-on REQ-CTL-006, REQ-UI-016
-    source "US-044 ; #75, #76, #77 ; story_player.cljc, ui/story_views.cljc, src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, browser}.cljs ; env/voice (bb voice) ; test: story_player_test.cljc, story_views_test.cljc, story_screen/voice_test.cljs, story_voice_test.clj"
+    source "US-044 ; #75, #76, #77 ; story_player.cljc, ui/story_views.cljc, src/auto_sim/ui/story_screen.cljs, src/auto_sim/ui/story_screen/{reader, voice, browser}.cljs ; env/voice (bb voice) ; test: story_player_test.cljc, story_views_test.cljc, story_screen/voice_test.cljs, story_voice_test.clj"
     :: "Un démonstrateur ne fournit que son modèle, ses scènes et ses vues"
     "Quand un démonstrateur passe son pilote, son récit et ses vues, auto-sim doit jouer les scènes l'une après l'autre
      (regarder, lire, tirer, silence), lire chacune par sa voix enregistrée, sinon par la synthèse du navigateur, sinon
@@ -848,7 +848,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-018 "Démarrage et navigation du récit" : event-driven
     depends-on REQ-UI-017
-    source "#79 ; story_player.cljc:question, src/auto_sim/story_screen/reader.cljs:go!, story_screen/dialog.cljs:level-question, story_screen.cljs:restore! ; story.cljc:duration ; test: story_player_test.cljc:question-test, story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    source "#79 ; story_player.cljc:question, src/auto_sim/ui/story_screen/reader.cljs:go!, story_screen/dialog.cljs:level-question, story_screen.cljs:restore! ; story.cljc:duration ; test: story_player_test.cljc:question-test, story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
     :: "Le visiteur choisit son niveau, puis écoute ; se déplacer n'arrête pas le récit"
     "Quand un visiteur ouvre un démonstrateur, auto-sim doit lui demander son niveau de lecture si ni l'adresse ni le
      navigateur ne le donnent, en disant la durée approchée du récit et en proposant le niveau par défaut ; le niveau
@@ -861,7 +861,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-023 "Récit au rythme du visiteur" : event-driven
     depends-on REQ-UI-018
-    source "src/auto_sim/ui/story_guide.cljc, story_player.cljc:next-scene, src/auto_sim/story_screen.cljs:guide ; test: story_guide_test.cljc, story_player_test.cljc:step-by-step-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    source "src/auto_sim/ui/story_guide.cljc, story_player.cljc:next-scene, src/auto_sim/ui/story_screen.cljs:guide ; test: story_guide_test.cljc, story_player_test.cljc:step-by-step-test, test/browser/montecarlo_landing.mjs (partie Story)"
     :: "Les visiteurs ne savaient pas comment avancer : un bouton principal, à côté du texte, dit la suite"
     "Quand une scène est dite, auto-sim doit attendre le visiteur et mettre en avant le bouton de la scène suivante, sauf
      s'il a choisi de les enchaîner ; ce bouton, celui de la scène précédente, les flèches du clavier et, si la largeur
@@ -870,7 +870,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-024 "Commandes détaillées repliables" : state-driven
     depends-on REQ-UI-018
-    source "src/auto_sim/story_screen.cljs:bar-shown?, bar-told?, bottom ; test: test/browser/montecarlo_landing.mjs (partie Story)"
+    source "src/auto_sim/ui/story_screen.cljs:bar-shown?, bar-told?, bottom ; test: test/browser/montecarlo_landing.mjs (partie Story)"
     :: "La barre n'est là que quand on en parle ; repliée, elle se rouvre au même endroit"
     "Tant qu'une scène présente les commandes détaillées ou que le visiteur les a ouvertes, auto-sim doit les montrer en
      bas de l'écran ; dès cette scène, il doit garder au même endroit un onglet qui les replie et les rouvre, aux visites
@@ -879,7 +879,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-022 "Rien d'écrit sans geste du visiteur" : unwanted
     depends-on REQ-UI-018
-    source "socle:REQ-TRC-001 ; src/auto_sim/story_screen.cljs:screen ; test: test/browser/montecarlo_landing.mjs (partie Story)"
+    source "socle:REQ-TRC-001 ; src/auto_sim/ui/story_screen.cljs:screen ; test: test/browser/montecarlo_landing.mjs (partie Story)"
     :: "Seul un choix du visiteur peut déposer une préférence sur son appareil sans consentement"
     "Si le visiteur n'a encore actionné aucune commande de l'écran du récit, alors auto-sim ne doit rien écrire dans le
      stockage du navigateur, même pendant que le récit se joue seul."

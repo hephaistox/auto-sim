@@ -1,4 +1,4 @@
-(ns auto-sim.story-screen.dialog
+(ns auto-sim.ui.story-screen.dialog
   "The questions the screen asks before telling its story (#79), in the modal dialog of the browser: the page behind
   is out of reach, the keyboard stays in the dialog. Every question behaves the same way:
 

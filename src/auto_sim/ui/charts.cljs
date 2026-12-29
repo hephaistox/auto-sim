@@ -1,4 +1,4 @@
-(ns auto-sim.charts
+(ns auto-sim.ui.charts
   "Chart.js charts (the global `js/Chart`), each drawn in its own `canvas` element.
 
   The element is reached by a React ref, not by its id in `js/document`: the chart is drawn wherever its component is
@@ -8,7 +8,7 @@
   the chart, to be given by the client, who knows what it shows, and `:lang`, the language of the label, `:en` by
   default. Without a label, the kind of the chart is told in this language."
   (:require
-   [auto-sim.story-screen.browser :as sim-browser]))
+   [auto-sim.ui.story-screen.browser :as sim-browser]))
 
 (def dic
   "The kinds of chart, in French and English."

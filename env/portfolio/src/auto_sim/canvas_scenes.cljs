@@ -1,8 +1,8 @@
 (ns auto-sim.canvas-scenes
   (:require
    [auto-sim                 :as-alias sim]
-   [auto-sim.canvas          :as sut]
    [auto-sim.scene-utils     :refer [show-edn]]
+   [auto-sim.ui.canvas       :as sut]
    [auto-sim.ui.canvas-state :as sim-canvas]
    [auto-sim.ui.links        :refer [links]]
    [portfolio.reagent-18     :refer-macros [configure-scenes defscene]]

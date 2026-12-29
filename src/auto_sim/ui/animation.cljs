@@ -1,10 +1,10 @@
-(ns auto-sim.animation
+(ns auto-sim.ui.animation
   "Moves an element across the time of a simulation: where it is at a date, and a clock making the date advance.
 
   The clock is an atom of the client, a reagent one to be displayed, a map of the `:time` shown, of its `:speed`, in units of
   time per second, 10 by default, and of `:playing?`, read by the client and changed by [[start!]] and [[stop!]]."
   (:require
-   [auto-sim.story-screen.browser :as sim-browser]))
+   [auto-sim.ui.story-screen.browser :as sim-browser]))
 
 (defn trajectory
   "Where an element is at the date `t`, going from `src` to `dst`, two maps of `:x`, `:y` and `:t`, in a straight line:

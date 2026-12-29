@@ -1,8 +1,8 @@
-(ns auto-sim.story-screen.voice-test
+(ns auto-sim.ui.story-screen.voice-test
   "The voice with a browser faked: an audio whose file is missing, and a speech synthesis counting what it reads."
   (:require
-   [auto-sim.story-screen.voice :as sut]
-   [cljs.test                   :refer [async deftest is]]))
+   [auto-sim.ui.story-screen.voice :as sut]
+   [cljs.test                      :refer [async deftest is]]))
 
 (defn- fake-browser!
   "An `Audio` whose file is missing, told as a browser does, by its error and by the refused promise of `play`; the

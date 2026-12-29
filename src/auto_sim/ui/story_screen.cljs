@@ -1,4 +1,4 @@
-(ns auto-sim.story-screen
+(ns auto-sim.ui.story-screen
   "The screen of a story (#75, #76, #77): one React component telling a story (`auto-sim.story`) over a simulation
   (`auto-sim.engine.pilot`), around the views of the application.
 
@@ -24,21 +24,21 @@
 
   Styles are inline (CSP compatible), colors are CSS variables (`auto-sim.ui.palette`)."
   (:require
-   ["react-dom"                   :as react-dom]
-   [auto-core.web.local-storage   :as local-storage]
-   [auto-sim.engine.anomalies     :as sim-anomalies]
-   [auto-sim.story                :as sim-story]
-   [auto-sim.story-player         :as sim-player]
-   [auto-sim.story-screen.browser :as sim-browser]
-   [auto-sim.story-screen.dialog  :as sim-dialog]
-   [auto-sim.story-screen.reader  :as sim-reader]
-   [auto-sim.story-screen.voice   :as sim-voice]
-   [auto-sim.ui.control-bar       :as sim-bar]
-   [auto-sim.ui.palette           :refer [color forced-colors visually-hidden]]
-   [auto-sim.ui.story-guide       :as sim-guide]
-   [auto-sim.ui.story-views       :as sim-views]
-   [clojure.string                :as str]
-   [reagent.core                  :as r]))
+   ["react-dom"                      :as react-dom]
+   [auto-core.web.local-storage      :as local-storage]
+   [auto-sim.engine.anomalies        :as sim-anomalies]
+   [auto-sim.story                   :as sim-story]
+   [auto-sim.story-player            :as sim-player]
+   [auto-sim.ui.control-bar          :as sim-bar]
+   [auto-sim.ui.palette              :refer [color forced-colors visually-hidden]]
+   [auto-sim.ui.story-guide          :as sim-guide]
+   [auto-sim.ui.story-screen.browser :as sim-browser]
+   [auto-sim.ui.story-screen.dialog  :as sim-dialog]
+   [auto-sim.ui.story-screen.reader  :as sim-reader]
+   [auto-sim.ui.story-screen.voice   :as sim-voice]
+   [auto-sim.ui.story-views          :as sim-views]
+   [clojure.string                   :as str]
+   [reagent.core                     :as r]))
 
 (def dic
   "The texts of the screen, in French and English."

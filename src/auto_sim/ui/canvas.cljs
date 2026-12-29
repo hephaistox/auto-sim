@@ -1,4 +1,4 @@
-(ns auto-sim.canvas
+(ns auto-sim.ui.canvas
   "Draws the elements of a simulation, images placed in a canvas the user can fit, select in and rearrange.
 
   `state` is a reagent atom of the client, holding a canvas of `auto-sim.ui.canvas-state`, the functions to change it

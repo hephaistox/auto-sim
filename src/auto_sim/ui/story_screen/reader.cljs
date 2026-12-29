@@ -1,4 +1,4 @@
-(ns auto-sim.story-screen.reader
+(ns auto-sim.ui.story-screen.reader
   "Reads a story in the browser (#75): the timer, the voice and the scrolling around the pure player
   `auto-sim.story-player`.
 
@@ -8,10 +8,10 @@
   One timer and one voice at most: each action stops the previous ones. Moving in the story keeps it playing if it
   plays, paused if it is paused (#79)."
   (:require
-   [auto-sim.engine.pilot       :as sim-pilot]
-   [auto-sim.story              :as sim-story]
-   [auto-sim.story-player       :as sim-player]
-   [auto-sim.story-screen.voice :as sim-voice]))
+   [auto-sim.engine.pilot          :as sim-pilot]
+   [auto-sim.story                 :as sim-story]
+   [auto-sim.story-player          :as sim-player]
+   [auto-sim.ui.story-screen.voice :as sim-voice]))
 
 (def ^:private chunk-draws
   "Beyond these draws, a jump is far: the views appear at once, without fading in."

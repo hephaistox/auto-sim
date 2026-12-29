@@ -1,4 +1,4 @@
-(ns auto-sim.story-screen.voice
+(ns auto-sim.ui.story-screen.voice
   "Reads a text aloud in the browser (#76): its recording, made by `bb voice`, else the speech synthesis of the browser
   when the file is missing. One text at a time: a new one silences the previous one.
 

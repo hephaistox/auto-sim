@@ -76,7 +76,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides GrainesParAdresse
   }
 
-  // source: env/portfolio/resources/index.html et chart_scenes.cljs (paquet npm chart.js), src/auto_sim/charts.cljs (js/Chart.)
+  // source: env/portfolio/resources/index.html et chart_scenes.cljs (paquet npm chart.js), src/auto_sim/ui/charts.cljs (js/Chart.)
   externalSystem ChartJs :: "Chart.js chargé en global (js/Chart) par la page hôte ; le portfolio le prend du paquet npm, à sa version fixée" {
     provides GraphiquesChartJs
   }
@@ -394,7 +394,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe links() returns list<MapLibre> :: "URL des icônes SVG de simulation [ui.links/links]"
     }
 
-    // source: src/auto_sim/pilot_player.cljs, modal.cljs, animation.cljs
+    // source: src/auto_sim/ui/pilot_player.cljs, modal.cljs, animation.cljs
     interface MontrerLaSimulation :: "Composants de pilotage : barre branchée sur le pilote du noyau, avec sa minuterie ; panneau, et horloge d'une animation, sur l'état du client" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-012] realizes interface MontrerLaSimulation {
       oneway play(1: required MapLibre state) returns void :: "Un événement à la fois, à la vitesse choisie [pilot-player/play!]"
       oneway pause(1: required MapLibre state) returns void :: "[pilot-player/pause!]"
@@ -407,7 +407,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe simulationControlPanel(1: required MapLibre opts, 2: required MapLibre panneau) returns Hiccup :: "Panneau repliable, piloté par le client [modal/simulation-control-panel]"
     }
 
-    // source: src/auto_sim/ui/canvas_state.cljc (état pur), src/auto_sim/canvas.cljs (dessin)
+    // source: src/auto_sim/ui/canvas_state.cljc (état pur), src/auto_sim/ui/canvas.cljs (dessin)
     interface CanevasDeRendu :: "Canevas d'éléments de rendu : placer, sélectionner, déplacer, ajuster le repère" satisfies [REQ-UI-007, REQ-UI-008, REQ-UI-009] {
       safe setRenderItems(1: required MapLibre canvas, 2: required list<ElementDeRendu> renderItems) returns MapLibre :: "[ui.canvas-state/set-render-items]"
       safe resize(1: required MapLibre canvas, 2: required double width, 3: required double height) returns MapLibre :: "[ui.canvas-state/resize]"
@@ -419,7 +419,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe layout(1: required MapLibre opts, 2: required MapLibre state, 3: optional MapLibre pars) returns Hiccup :: "[canvas/layout]"
     }
 
-    // source: src/auto_sim/charts.cljs
+    // source: src/auto_sim/ui/charts.cljs
     interface GraphiquesDeSimulation :: "Graphiques reagent posés sur Chart.js" satisfies [REQ-UI-011] {
       safe barChart(1: required MapLibre data) returns Hiccup :: "[charts/bar-chart]"
       safe bubbleChart(1: required MapLibre data) returns Hiccup :: "[charts/bubble-chart]"
@@ -428,8 +428,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe polarChart(1: required MapLibre data) returns Hiccup :: "[charts/polar-chart]"
     }
 
-    // source: src/auto_sim/story_screen.cljs, src/auto_sim/story_player.cljc (#75, #79)
-    interface RaconterUneSimulation :: "auto-sim.story-screen : l'écran qui raconte un récit sur une simulation pilotée, autour des vues du démonstrateur" satisfies [REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-022] {
+    // source: src/auto_sim/ui/story_screen.cljs, src/auto_sim/story_player.cljc (#75, #79)
+    interface RaconterUneSimulation :: "auto-sim.ui.story-screen : l'écran qui raconte un récit sur une simulation pilotée, autour des vues du démonstrateur" satisfies [REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-022] {
       safe storyScreen(1: required MapLibre configuration) returns Hiccup :: "Récit, pilote, langue, voix, clé de stockage, textes, vues et leur place [story-screen/story-screen]"
       safe tick(1: required MapLibre state, 2: required long now) returns MapLibre :: "Un pas de la lecture, pur : le nouvel état et ce que l'interface doit faire [story-player/tick]"
     }
@@ -441,7 +441,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
 
-    // source: src/auto_sim/charts.cljs (js/Chart. canvas (clj->js data))
+    // source: src/auto_sim/ui/charts.cljs (js/Chart. canvas (clj->js data))
     interface GraphiquesChartJs :: "Constructeur global Chart.js" {
       newChart(1: required MapLibre canvas, 2: required MapLibre config) returns MapLibre :: "[new Chart(canvas, config)]"
     }
@@ -553,30 +553,30 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: src/auto_sim/**/*.cljs (dans :paths, donc dans le jar, mais compilés seulement avec l'alias :cljs-deps : reagent), shadow-cljs.edn (:deps {:aliases [:cljs-deps]}), package.json (react 19.3.1)
     container RenduWeb :: "Rendu web : composants reagent pour montrer une simulation, sur l'état que le client leur donne ; n'appelle du noyau que son pilote" technology "ClojureScript (.cljs), reagent 2, React 19, shadow-cljs 3.7.1" satisfies [REQ-NFR-003] {
 
-      // source: src/auto_sim/pilot_player.cljs, modal.cljs, animation.cljs
+      // source: src/auto_sim/ui/pilot_player.cljs, modal.cljs, animation.cljs
       component PilotageEtAnimation :: "Barre de pilotage d'une simulation pas à pas (minuterie et vitesse), panneau repliable, horloge d'une animation" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-005, REQ-UI-006, REQ-UI-012] realizes module RenduWeb {
         provides MontrerLaSimulation
       }
 
-      // source: src/auto_sim/canvas.cljs
+      // source: src/auto_sim/ui/canvas.cljs
       component Canevas :: "Canevas d'éléments de rendu : disposition, sélection, déplacement au pointeur, au clavier et par boutons ; état pur dans ui/canvas_state.cljc" satisfies [REQ-UI-007, REQ-UI-008, REQ-UI-009] realizes module RenduWeb {
         provides CanevasDeRendu
       }
 
-      // source: src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, dialog, browser}.cljs, src/auto_sim/{story, story_player}.cljc
+      // source: src/auto_sim/ui/story_screen.cljs, src/auto_sim/ui/story_screen/{reader, voice, dialog, browser}.cljs, src/auto_sim/{story, story_player}.cljc
       component LecteurDeRecit :: "Lit un récit sur une simulation pilotée : logique pure en cljc (story, story-player), minuteur, voix, questions au visiteur, stockage du navigateur (en EDN)" satisfies [REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-022] realizes module RenduWeb {
         provides RaconterUneSimulation
         requires ComposantsDeSaisie
       }
 
-      // source: src/auto_sim/charts.cljs
+      // source: src/auto_sim/ui/charts.cljs
       component Graphiques :: "Graphiques barres, bulles, anneau, courbe, polaire sur Chart.js global" satisfies [REQ-UI-011] realizes module RenduWeb {
         provides GraphiquesDeSimulation
         requires GraphiquesChartJs
       }
 
       // source: env/montecarlo/src/auto_sim/demo/montecarlo.cljc, montecarlo_scene.cljc, env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs
-      // NOTE: sa voix passe par auto-sim.story-screen.voice (src/auto_sim/story_screen/voice.cljs : enregistrement, sinon synthèse du navigateur,
+      // NOTE: sa voix passe par auto-sim.ui.story-screen.voice (src/auto_sim/ui/story_screen/voice.cljs : enregistrement, sinon synthèse du navigateur,
       // refus d'autoplay signalé) ; bb voice (env/voice/voice.clj) enregistre chaque récit de env/voice/stories.edn (#76).
       component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, le lecteur de récit la raconte, avec ses vues propres (dessin, estimation, tableau) ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
@@ -670,7 +670,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // Composants d'interface et rendu web.
     // source: src/auto_sim/ui/time_picker.cljc (require auto-opti.maths)
     connect ComposantsHiccup.FonctionsMathematiques -> AutoOpti.FonctionsMathematiques over "Appel de fonction" sync
-    // source: src/auto_sim/charts.cljs (js/Chart.)
+    // source: src/auto_sim/ui/charts.cljs (js/Chart.)
     connect Graphiques.GraphiquesChartJs -> ChartJs.GraphiquesChartJs over "Global JavaScript (js/Chart)" sync
     // source: #47, AC-016-14
     connect DemonstrateurMonteCarlo.FaireTournerLaSimulation -> MoteurAEvenementsDiscrets.FaireTournerLaSimulation over "Appel de fonction" sync :: "#47 : une fléchette par date, pilotée pas à pas (#54)"
@@ -680,7 +680,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: auto_sim.sysreq REQ-UI-014, landing#269 — à construire
     connect Visiteur -> Landing over "HTTPS (navigateur)" sync :: "landing#269"
     connect Landing -> DemonstrateurMonteCarlo.LancerLeDemonstrateur over "Bundle JavaScript externe, même origine" sync :: "webjar livré par #47 ; service côté landing#269"
-    // source: src/auto_sim/pilot_player.cljs, canvas.cljs (atome du client)
+    // source: src/auto_sim/ui/pilot_player.cljs, canvas.cljs (atome du client)
     connect CodeDAssemblage -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
     connect CodeDAssemblage -> PilotageEtAnimation.MontrerLaSimulation over "Composant reagent" sync
     connect CodeDAssemblage -> Canevas.CanevasDeRendu over "Composant reagent" sync

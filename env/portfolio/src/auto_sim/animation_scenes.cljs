@@ -1,7 +1,7 @@
 (ns auto-sim.animation-scenes
   (:require
-   [auto-sim.animation      :refer [start! stop! trajectory]]
    [auto-sim.scene-utils    :refer [show-edn]]
+   [auto-sim.ui.animation   :refer [start! stop! trajectory]]
    [auto-sim.ui.palette     :refer [color]]
    [auto-sim.ui.time-picker :refer [get-time time-picker update-time]]
    [portfolio.reagent-18    :refer-macros [configure-scenes defscene]]

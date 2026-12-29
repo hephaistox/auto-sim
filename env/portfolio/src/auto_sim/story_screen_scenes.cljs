@@ -6,8 +6,8 @@
    [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.engine.scheduler      :as sim-engine]
-   [auto-sim.story-screen          :as sim-screen]
    [auto-sim.ui.palette            :refer [color]]
+   [auto-sim.ui.story-screen       :as sim-screen]
    [portfolio.reagent-18           :refer-macros [configure-scenes defscene]]
    [reagent.core                   :as r]))
 

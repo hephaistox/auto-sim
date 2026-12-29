@@ -1052,7 +1052,7 @@
    {:titre "Médias"
     :statut :tenue
     :preuve
-    "La voix du démonstrateur lit le texte du récit, écrit à l'écran (src/auto_sim/story_screen.cljs, env/voice/voice.clj) ; aucune vidéo livrée"
+    "La voix du démonstrateur lit le texte du récit, écrit à l'écran (src/auto_sim/ui/story_screen.cljs, env/voice/voice.clj) ; aucune vidéo livrée"
     :le "2026-12-26"
     :avis {:commentaire "Ce qui est dit pour une vidéo et aussi vraie pour du son, non?"
            :verdict :accord

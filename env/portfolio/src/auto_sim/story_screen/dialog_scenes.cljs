@@ -1,10 +1,10 @@
 (ns auto-sim.story-screen.dialog-scenes
   (:require
-   [auto-sim.scene-utils         :refer [show-edn]]
-   [auto-sim.story-screen.dialog :as sim-dialog]
-   [auto-sim.ui.story-views      :as sim-views]
-   [portfolio.reagent-18         :refer-macros [configure-scenes defscene]]
-   [reagent.core                 :as r]))
+   [auto-sim.scene-utils            :refer [show-edn]]
+   [auto-sim.ui.story-screen.dialog :as sim-dialog]
+   [auto-sim.ui.story-views         :as sim-views]
+   [portfolio.reagent-18            :refer-macros [configure-scenes defscene]]
+   [reagent.core                    :as r]))
 
 (configure-scenes {:title "Questions before a story"
                    :collection :story})

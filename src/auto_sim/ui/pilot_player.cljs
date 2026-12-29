@@ -1,4 +1,4 @@
-(ns auto-sim.pilot-player
+(ns auto-sim.ui.pilot-player
   "Plays a simulation step by step (#70): the timer and the speed around the pilot of the engine
   (`auto-sim.engine.pilot`), and its control bar.
 

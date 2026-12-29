@@ -987,7 +987,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       exposes { MontrerLaSimulation }
       depends on { Pilotage }
 
-      // source: src/auto_sim/pilot_player.cljs, animation.cljs, src/auto_sim/ui/*.cljc
+      // source: src/auto_sim/ui/pilot_player.cljs, animation.cljs, src/auto_sim/ui/*.cljc
       api interface MontrerLaSimulation :: "Fonctions et composants proposés à l'application" {
         exposes BarreDePilotage.lire
         exposes BarreDePilotage.mettreEnPause
@@ -1015,7 +1015,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/animation.cljs (trajectory)
+      // source: src/auto_sim/ui/animation.cljs (trajectory)
       value PointDeTrajectoire :: "Position datée d'un élément de rendu [{:x :y :t}]" {
         fields {
           abscisse : decimal required :: "[:x]"
@@ -1027,7 +1027,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/canvas.cljs
+      // source: src/auto_sim/ui/canvas.cljs
       value ElementDeRendu :: "Ce qu'un canevas dessine : une image placée dans un repère, sélectionnable et déplaçable [render-item]" {
         fields {
           renderId : string required :: "[render-id]"
@@ -1044,8 +1044,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         sink :: "[simulation/sink.svg]"
       }
 
-      // source: src/auto_sim/ui/control_bar.cljc, src/auto_sim/pilot_player.cljs (#70)
-      application service BarreDePilotage :: "La barre unique, branchée sur le pilote du noyau ; la minuterie et la vitesse sont ici [auto-sim.ui.control-bar, auto-sim.pilot-player]" {
+      // source: src/auto_sim/ui/control_bar.cljc, src/auto_sim/ui/pilot_player.cljs (#70)
+      application service BarreDePilotage :: "La barre unique, branchée sur le pilote du noyau ; la minuterie et la vitesse sont ici [auto-sim.ui.control-bar, auto-sim.ui.pilot-player]" {
         exposed-by MontrerLaSimulation
         operations {
           lire() : void :: "Un événement après l'autre, à la vitesse choisie, jusqu'à la fin [play!]" {
@@ -1060,8 +1060,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/story_player.cljc, src/auto_sim/story_screen.cljs, src/auto_sim/story_screen/{reader, voice, dialog}.cljs (#75, #79)
-      application service LecteurDeRecit :: "Joue un récit sur une simulation pilotée : scène regardée, lue à voix haute ou dans le temps de la lire, ses tirages joués, puis la suivante ; une voix et un minuteur au plus [auto-sim.story-screen.reader]" {
+      // source: src/auto_sim/story_player.cljc, src/auto_sim/ui/story_screen.cljs, src/auto_sim/ui/story_screen/{reader, voice, dialog}.cljs (#75, #79)
+      application service LecteurDeRecit :: "Joue un récit sur une simulation pilotée : scène regardée, lue à voix haute ou dans le temps de la lire, ses tirages joués, puis la suivante ; une voix et un minuteur au plus [auto-sim.ui.story-screen.reader]" {
         exposed-by MontrerLaSimulation
         operations {
           jouer() : void :: "Depuis l'endroit montré ; attend la réponse du visiteur à une question : niveau de lecture, voix refusée par le navigateur [play!]" {
@@ -1076,7 +1076,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/auto_sim/animation.cljs
+      // source: src/auto_sim/ui/animation.cljs
       application service Animation :: "Fait avancer un temps d'animation [::sim/time-picker :animation :time] ; un uuid par démarrage garantit une seule boucle [::sim/animation]" {
         exposed-by MontrerLaSimulation
         operations {

@@ -1,4 +1,4 @@
-(ns auto-sim.story-screen.browser
+(ns auto-sim.ui.story-screen.browser
   "What the screen of a story reads from the browser: numbers in the format of a language, colors of the page, and
   parameters of the address."
   (:require

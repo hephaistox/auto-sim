@@ -1,26 +1,26 @@
 (ns auto-sim.demo.montecarlo-ui
-  "Screen of the Monte-Carlo demonstrator (#47): the screen of a story (`auto-sim.story-screen`), which tells its story
+  "Screen of the Monte-Carlo demonstrator (#47): the screen of a story (`auto-sim.ui.story-screen`), which tells its story
   (`auto-sim.demo.montecarlo-scene/story`) over its simulation (`auto-sim.demo.montecarlo`), with the views of its own:
   the drawing of the points, the counter of green and red points with the estimation of π they give, and the table of
   the last draws. The convergence chart is the generic one.
 
   The element of the page gives the language (`data-lang`), the address may give the scene, the level of reading and no
-  voice, see `auto-sim.story-screen`. The voice is recorded by `bb voice` and served with the demonstrator.
+  voice, see `auto-sim.ui.story-screen`. The voice is recorded by `bb voice` and served with the demonstrator.
 
   Numbers sit in boxes of fixed width: nothing moves when a number changes. Everything is drawn in SVG, and in a canvas
   for the half million of old points, styles are inline (CSP compatible)."
   (:require
-   [auto-opti.problems.montecarlo  :as opt-mc]
-   [auto-sim.demo.montecarlo       :as mc]
-   [auto-sim.demo.montecarlo-scene :as mcs]
-   [auto-sim.engine.pilot          :as sim-pilot]
-   [auto-sim.story-screen          :as sim-screen]
-   [auto-sim.story-screen.browser  :as sim-browser]
-   [auto-sim.ui.convergence-chart  :refer [convergence-chart]]
-   [auto-sim.ui.palette            :refer [color]]
-   [auto-sim.ui.story-views        :as sim-views]
-   [reagent.core                   :as r]
-   [reagent.dom.client             :as rdc]))
+   [auto-opti.problems.montecarlo    :as opt-mc]
+   [auto-sim.demo.montecarlo         :as mc]
+   [auto-sim.demo.montecarlo-scene   :as mcs]
+   [auto-sim.engine.pilot            :as sim-pilot]
+   [auto-sim.ui.convergence-chart    :refer [convergence-chart]]
+   [auto-sim.ui.palette              :refer [color]]
+   [auto-sim.ui.story-screen         :as sim-screen]
+   [auto-sim.ui.story-screen.browser :as sim-browser]
+   [auto-sim.ui.story-views          :as sim-views]
+   [reagent.core                     :as r]
+   [reagent.dom.client               :as rdc]))
 
 (def dic
   "The texts of the views, in French and English."
@@ -741,7 +741,7 @@
    :narrow [[:drawing :table :counter :chart]]})
 
 (defn- views
-  "The views of the demonstrator, see `auto-sim.story-screen/story-screen`."
+  "The views of the demonstrator, see `auto-sim.ui.story-screen/story-screen`."
   [{:keys [state tr kind shown]}]
   (let [{:keys [pilot lang height scene]} @state
         {:keys [points greens]} (draws-of (sim-pilot/current pilot))

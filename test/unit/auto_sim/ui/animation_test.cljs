@@ -1,7 +1,7 @@
-(ns auto-sim.animation-test
+(ns auto-sim.ui.animation-test
   (:require
-   [auto-sim.animation :as sut]
-   [cljs.test          :refer-macros [async deftest is]]))
+   [auto-sim.ui.animation :as sut]
+   [cljs.test             :refer-macros [async deftest is]]))
 
 (def ^:private src
   {:x 0

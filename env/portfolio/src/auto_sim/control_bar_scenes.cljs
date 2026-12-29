@@ -5,8 +5,8 @@
    [auto-sim.engine.event-queue    :as sim-queue]
    [auto-sim.engine.pilot          :as sim-pilot]
    [auto-sim.engine.scheduler      :as sim-engine]
-   [auto-sim.modal                 :refer [iteration-field]]
-   [auto-sim.pilot-player          :as sim-pilot-player]
+   [auto-sim.ui.modal              :refer [iteration-field]]
+   [auto-sim.ui.pilot-player       :as sim-pilot-player]
    [portfolio.reagent-18           :refer-macros [configure-scenes defscene]]
    [reagent.core                   :as reagent]))
 

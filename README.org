@@ -44,7 +44,7 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 The [[https://hephaistox.github.io/auto-sim/][documentation]], the API for Clojure and ClojureScript and the [[file:specs/][specifications]], follows ~main~: « Documentation » publishes it for each commit validated there.
 
 * Use from a client
-The components need React, ~react~ and ~react-dom~, and ~reagent/reagent~, which the client gives, at the versions it chose; ~auto-sim.charts~ needs the global ~Chart~ of Chart.js. Their colors are the CSS variables of ~auto-sim.ui.palette~, light by default: a dark mode sets them, on the page or around the component.
+The components need React, ~react~ and ~react-dom~, and ~reagent/reagent~, which the client gives, at the versions it chose; ~auto-sim.ui.charts~ needs the global ~Chart~ of Chart.js. Their colors are the CSS variables of ~auto-sim.ui.palette~, light by default: a dark mode sets them, on the page or around the component.
 
 * Accessibility
 ~bb browser-test~ checks the demonstrator, every scene at every reading level, and every component of the portfolio with axe-core, WCAG 2.2 A and AA, light and dark, at 1366 and 320 pixels; for the demonstrator, it measures too the text enlarged to 200 % or spaced out, the size of the targets, the length of the lines, the colors forced by the visitor, the motion reduced, and the way through it by the keyboard. *No screen reader has been tried*, neither NVDA, VoiceOver nor TalkBack: an automatic check sees only a part of the defects.
