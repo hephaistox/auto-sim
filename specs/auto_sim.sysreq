@@ -801,7 +801,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-015 "Démonstrateur conforme aux règles web de la landing" : ubiquitous
     depends-on REQ-UI-014
-    source "Constraint: Règles web du socle pour un démonstrateur intégré à la landing ; socle:REQ-SWB-005, socle:REQ-SWB-008, socle:REQ-SWB-020 ; #47 ; test: test/browser/montecarlo_landing.mjs (bb montecarlo-check, dans bb gha), test/browser/montecarlo_display.mjs, tools/audit.mjs d'auto-web"
+    source "Constraint: Règles web du socle pour un démonstrateur intégré à la landing ; socle:REQ-SWB-005, socle:REQ-SWB-008, socle:REQ-SWB-020 ; #47 ; test: test/browser/montecarlo_landing.mjs (bb montecarlo-check, dans bb gha), test/browser/montecarlo_display.mjs, tools/audit.mjs d'auto-core"
     :: "Vérifié sur le bundle de release, servi avec la CSP exacte de la landing et son mode sombre, à chaque push"
     "Le bundle de release du démonstrateur Monte-Carlo doit s'afficher sous la politique de sécurité du contenu de la
      landing (scripts et styles servis par l'application, sans script inline ni style injecté) sans aucune violation,
