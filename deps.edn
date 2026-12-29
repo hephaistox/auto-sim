@@ -41,9 +41,9 @@
                   slipset/deps-deploy {:mvn/version "0.2.5"}}
            :ns-default webjar
            :paths ["env/montecarlo/build"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "b21ddcd65e09dcce5f20c76088d16afc88255c80"
+ :deps {com.github.hephaistox/auto-core {:git/sha "df5d5d536635e4629ab156c7fbd2973864c03fd5"
                                          :hephaistox/dir "../auto_core"}
-        com.github.hephaistox/auto-opti {:git/sha "c84965b4da88467087fb45a6c7108475c847e2e8"
+        com.github.hephaistox/auto-opti {:git/sha "6757bd259c7331fe98f8ee1efd6fb70bb132886e"
                                          :hephaistox/dir "../auto_opti"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
              "maven-central" {:url "https://repo1.maven.org/maven2/"}}

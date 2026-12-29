@@ -328,10 +328,13 @@
     :statut :tenue
     :preuve
     "Le stockage local du récit vient d'auto-core (local-storage/keep-edn!, kept-edn, auto-core:REQ-STO-004) ; relecture du 2026-12-24 de src/ face à auto-core et auto-opti"
+    :le "2026-12-29"
+    :avis {:verdict :accord
+           :le "2026-12-29"
+           :lu "4a3fb5e726cf"}
     :raison
     "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
-    :le "2026-12-29"
-    :lu "98139dc91bd3" :avis {:verdict :accord, :le "2026-12-29", :lu "4a3fb5e726cf"}}
+    :lu "98139dc91bd3"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
     :statut :tenue
@@ -455,7 +458,9 @@
     :preuve
     "specs/socle.edn adopte socle_bibliotheque_web.sysreq : la branche d'intégration est main, où arrive un commit vérifié sur sa branche ; bb prod en fait une version (release.yml) ; le démonstrateur se publie à part, candidate d'abord (REQ-NFR-011)"
     :le "2026-12-26"
-    :avis {:verdict :accord, :le "2026-12-29", :lu "5ae656e233bd"}
+    :avis {:verdict :accord
+           :le "2026-12-29"
+           :lu "5ae656e233bd"}
     :raison
     "Bibliothèque ou outil : livrer, c'est amener un commit vérifié sur main, sa branche d'intégration ; il s'essaie sur sa branche"
     :lu "1cb4ed8643c8"}
@@ -548,10 +553,13 @@
     :statut :tenue
     :preuve
     "Règle écrite pour toute l'organisation dans les consignes du monorepo, suivie dans chaque projet ; main est la branche par défaut du dépôt, celle dont GitHub lit ce mot-clé"
+    :le "2026-12-29"
+    :avis {:verdict :accord
+           :le "2026-12-29"
+           :lu "944db0d48dbb"}
     :raison
     "Le commit qui termine une issue la nomme par « Closes », et sa livraison sur la branche d'intégration la ferme"
-    :le "2026-12-29"
-    :lu "9b9999c12720" :avis {:verdict :accord, :le "2026-12-29", :lu "944db0d48dbb"}}
+    :lu "9b9999c12720"}
    "REQ-EXP-002"
    {:titre "Licence des ressources livrées"
     :statut :tenue
@@ -700,7 +708,9 @@
     :preuve
     "bb deps, lancé par dependencies.yml (dépendances internes au dernier commit, externes par antq) ; Dependabot pour npm et les actions"
     :le "2026-12-26"
-    :avis {:verdict :accord, :le "2026-12-29", :lu "139a950915d7"}
+    :avis {:verdict :accord
+           :le "2026-12-29"
+           :lu "139a950915d7"}
     :raison
     "La chaîne lance bb deps, qui passe chaque dépendance et chaque outil à sa dernière version admise, et les dépendances internes au dernier commit de leur main ; Dependabot fait de même pour npm et les étapes tierces"
     :lu "5a3e419f741d"}
@@ -959,7 +969,11 @@
     "ui/control_bar.cljc/iteration-input dans son étiquette, curseur de ui/time_picker.cljc nommé (tests control_bar_test.cljc/inputs-test et time_picker_test.cljc/names-test)"
     :le "2026-12-26"
     :avis
-    {:verdict :accord, :le "2026-12-29", :lu "caac373d5670", :commentaire "Cette regle ajoute regulierement aux champs langues et mode sombre des libellés , c'est too much su le header"}
+    {:commentaire
+     "Cette regle ajoute regulierement aux champs langues et mode sombre des libellés , c'est too much su le header"
+     :verdict :accord
+     :le "2026-12-29"
+     :lu "caac373d5670"}
     :raison
     "Chaque champ a une étiquette toujours visible ; dans l'en-tête, celles du mode et de la langue sont lues par les liseurs d'écran sans être affichées"
     :lu "3541a774003a"}
@@ -1196,10 +1210,13 @@
    {:titre "Code chargé utile"
     :statut :derogation
     :par "REQ-NFR-013"
+    :le "2026-12-29"
+    :avis {:verdict :accord
+           :le "2026-12-29"
+           :lu "f2e1c0255095"}
     :raison
     "Le démonstrateur utilise 34 % du code qu'il charge : le reste vient surtout de React, de reagent et des bibliothèques de ClojureScript, qui attendent un geste du visiteur"
-    :le "2026-12-29"
-    :lu "7bee1de911df" :avis {:verdict :accord, :le "2026-12-29", :lu "f2e1c0255095"}}
+    :lu "7bee1de911df"}
    "REQ-SWB-006"
    {:titre "Données affichées comme du texte"
     :statut :tenue
