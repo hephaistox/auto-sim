@@ -64,13 +64,13 @@
     :statut :tenue
     :preuve
     "auto-network-design, seul consommateur, n'a publié aucune version, et son bb deploy refuse un commit dont « Commit validation » n'a pas réussi"
-    :le "2026-12-23"
+    :le "2026-12-29"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "e194ea332590"}
+           :le "2026-12-29"
+           :lu "ed00246cacb3"}
     :raison
     "Un projet qui prend un nouveau commit de la bibliothèque ne le livre qu'une fois ses propres contrôles réussis"
-    :lu "563840e4dd12"}
+    :lu "cafaf64ad463"}
    "REQ-BIB-008"
    {:titre "Version publiée seulement quand rien ne la bloque dans le dépôt"
     :statut :tenue
@@ -212,8 +212,8 @@
     "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : main n'accepte qu'un commit que les six parties de « Commit validation », tests, properties, security, display, accessibility et portfolio, ont accepté ; .github/workflows/release.yml, seul à publier une version de la bibliothèque : bb deploy refuse hors de la chaîne (test deploy-test/version-refusals-test d'auto-build) ; publish_montecarlo.yml, le démonstrateur"
     :le "2026-12-29"
     :avis {:verdict :accord
-           :le "2026-12-28"
-           :lu "223633d4455b"}
+           :le "2026-12-29"
+           :lu "f15f57ec9581"}
     :raison
     "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
     :lu "f7e5948b63a2"}
@@ -222,13 +222,13 @@
     :statut :tenue
     :preuve
     "bb deploy exige la dernière « Commit validation » du commit réussie ; étape « Checks of the commit » de publish_montecarlo.yml : commit_validation et vulnerabilities réussis sur le commit"
-    :le "2026-12-26"
+    :le "2026-12-29"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "021321e784b1"}
+           :le "2026-12-29"
+           :lu "a00556d36453"}
     :raison
     "La chaîne ne livre qu'un commit dont tous les contrôles ont réussi ; si l'un d'eux échoue, manque ou n'est pas terminé, elle s'arrête"
-    :lu "d2f2a204e566"}
+    :lu "70ce4d7b9b8e"}
    "REQ-CHD-003"
    {:titre "Contenu livré contrôlé"
     :statut :tenue
@@ -448,8 +448,8 @@
     "Règle « Main » du dépôt GitHub, active, sans exception, administrateurs compris : ni suppression, ni réécriture, ni commit que les six parties de « Commit validation », tests, properties, security, display, accessibility et portfolio, n'ont pas accepté, relue le 2026-12-29"
     :le "2026-12-29"
     :avis {:verdict :accord
-           :le "2026-12-28"
-           :lu "beeb282fb46b"}
+           :le "2026-12-29"
+           :lu "f0795abeb1a1"}
     :raison
     "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
     :lu "c348861d803a"}
@@ -496,7 +496,7 @@
     "bb tidy échoue tant qu'une issue sans le label « en attente », une pull request, une exigence à classer ou un écart reste (tests repo-state-test/findings-test et socle-registry-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-28"
     :avis {:verdict :accord
-           :le "2026-12-28"
+           :le "2026-12-29"
            :lu "bf5de0b70008"}
     :raison
     "bb tidy, lancé en fin de travail, échoue tant qu'il reste une issue qui n'est pas en attente, une pull request, une règle à classer ou un écart"
@@ -679,14 +679,18 @@
    {:titre "Parcours de livraison commun"
     :statut :tenue
     :preuve
-    "Comparaison du 2026-12-24 avec la section « Bibliothèques » de la page : bb local, bb bp (format, lint, test), bb la qui vérifie un commit sur sa branche, puis avance main, « Commit validation » qui ne lance que bb gha, à chaque commit, « Vulnerabilities », « Dependencies up to date », bb prod par release.yml, main non réécrit et étiquettes immuables par les règles GitHub, consommateur attendu sur son main"
-    :le "2026-12-24"
+    "Comparaison du 2026-12-24 avec la section « Bibliothèques » de la page : bb local, bb bp (format, lint, test), bb la qui vérifie un commit sur sa branche, puis avance main, « Commit validation » qui ne lance que bb gha, à chaque commit, « Vulnerabilities », « Dependencies up to date », bb prod par release.yml, main non réécrit et étiquettes immuables par les règles GitHub, consommateur attendu sur son main ; comparé de nouveau le 2026-12-29 aux règles de la page : mêmes commandes et mêmes contrôles sur GitHub"
+    :le "2026-12-29"
+    :lu "6dca66f26a08"
     :avis {:verdict :accord
-           :le "2026-12-28"
-           :lu "e7afade65e69"}
+           :le "2026-12-29"
+           :lu "7a5e9b480b18"}
+    :document
+    {:url
+     "https://raw.githubusercontent.com/hephaistox/monorepo/main/docs/codox/livraison-exigences.md"
+     :lu "e2ad40f217cb"}
     :raison
-    "Le projet suit les étapes que la page décrit pour sa nature, avec les commandes communes d'auto-build"
-    :lu "2f87c9377b7a"}
+    "Le projet suit les étapes que la page décrit pour sa nature, avec les commandes communes d'auto-build"}
    "REQ-MAJ-001"
    {:titre "Mise à jour des dépendances"
     :statut :tenue
