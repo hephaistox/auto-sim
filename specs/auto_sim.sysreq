@@ -769,7 +769,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority could
 
   REQ-UI-011 "Graphiques accessibles" : ubiquitous
-    source "src/auto_sim/ui/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; #18"
+    source "src/auto_sim/ui/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; test: test/browser/portfolio.mjs ; #18"
     "auto-sim doit dessiner des graphiques en barres, bulles, anneau, courbe et polaire à partir d'une map de données,
      chacun dans un canevas porteur d'un rôle image et d'un libellé, celui du client, sinon le nom du graphique en français ou en
      anglais."

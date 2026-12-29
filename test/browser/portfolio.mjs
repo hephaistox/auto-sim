@@ -146,6 +146,16 @@ await click("Product 1");
 await sleep(100);
 check("one at a time", ["false", "true"], [await pressed("Machine 1"), await pressed("Product 1")]);
 
+// A chart that draws nothing still takes its place: its pixels are read
+const drawn = `[...document.querySelectorAll("#scene canvas")].map(c =>
+  c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v > 0))`;
+const charts = scenes.filter(s => s.startsWith("auto-sim.chart-scenes/"));
+check("every kind of chart has its scene", 5, charts.length);
+for (const scene of charts) {
+  await open(scene);
+  check("the chart is drawn", [true], await evaluate(drawn));
+}
+
 await open("auto-sim.modal-scenes/simulation-control-panel-card");
 await evaluate("document.querySelector('input').focus()");
 await press("x", "KeyX", 88, "x");
