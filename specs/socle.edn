@@ -146,7 +146,7 @@
    {:titre "Artefact publié livré comme une version"
     :statut :tenue
     :preuve
-    "publish_montecarlo.yml, REQ-NFR-011 : candidate d'abord, version finale sur son commit et avec son archive une fois servie par la landing, contrôles et failles du jour, étiquette immuable, documentation publiée (test montecarlo_version_test.clj) ; workflow pas encore exécuté sous cette forme"
+    "publish_montecarlo.yml, REQ-NFR-011 : candidate d'abord, version finale sur son commit et avec son archive une fois servie par la landing, contrôles et failles du jour, étiquette immuable (test montecarlo_version_test.clj) ; la documentation, publiée par docs.yml, suit main ; workflow pas encore exécuté sous cette forme"
     :le "2026-12-24"
     :avis {:verdict :accord
            :le "2026-12-26"
@@ -615,7 +615,7 @@
    {:titre "Spécifications publiées à chaque livraison"
     :statut :tenue
     :preuve
-    "docs.yml, appelé par release.yml et publish_montecarlo.yml : bb docs publie les modèles de specs/ sur gh-pages ; specy convert --strict réussit sur les quatre (2026-12-24) ; aucune livraison n'a encore eu lieu par cette chaîne"
+    "docs.yml, lancé après chaque « Commit validation » réussie sur main (auto-build:REQ-DOC-010) : bb docs publie les modèles de specs/ sur gh-pages, avec la documentation du commit ; relu le 2026-12-29"
     :le "2026-12-26"
     :avis {:verdict :accord
            :le "2026-12-27"
