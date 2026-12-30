@@ -12,6 +12,17 @@
       "The same seed gives the same draws")
   (is (nil? (sut/prng "not a uuid")) "A wrong seed builds no generator (option C, #61)"))
 
+(deftest copy-test
+  (let [draws (fn [p] (vec (repeatedly 3 #(sut/as-double p 0 1))))
+        p (sut/prng seed)]
+    (is (= [0.5132671532867754 0.26767844163276944] (vec (take 2 (draws (sut/prng seed)))))
+        "The same values on the JVM and in JavaScript (REQ-NFR-001)")
+    (sut/as-double p 0 1)
+    (let [c (sut/copy p)]
+      (is (= (draws c) (draws p)) "The copy draws the same values, without advancing the other"))
+    (is (= (draws (sut/prng seed :fastest)) (draws (sut/copy (sut/prng seed :fastest))))
+        "The fastest one too")))
+
 (deftest distribution-test
   (let [d (sut/distribution {:auto-opti/dstb-name :uniform
                              :auto-opti/a 10

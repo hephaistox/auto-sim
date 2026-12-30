@@ -626,11 +626,12 @@ requirements "Réplications et aléa" scoped-to Replications {
     priority should
 
   REQ-CTL-006 "Pilotage pas à pas" : event-driven
-    source "#54 ; engine/pilot.cljc ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test ; utilisé par env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs"
+    source "#54 ; #88 (pause du pilote, ::sim/pause) ; engine/pilot.cljc, scheduler.cljc:with-temporary-stop ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test, model-stop-test ; utilisé par env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs"
     :: "Fonctions pures pilote -> pilote sur un historique borné de snapshots ; la minuterie reste dans l'interface"
     "Quand l'appelant demande un pas, une avance jusqu'à une date ou une itération, ou un retour à
      un pas antérieur, auto-sim doit rendre le snapshot correspondant par une fonction pure, sans laisser de critère
-     d'arrêt temporaire dans le modèle."
+     d'arrêt temporaire dans le modèle ; un critère d'arrêt du modèle, une date de fin par exemple, termine la simulation
+     pour le pilote, même si un événement reste planifié."
     priority must
 
   // NOTE (#40) : dès R1, la graine de chaque réplication est dérivée de la graine maîtresse et de
@@ -649,6 +650,16 @@ requirements "Réplications et aléa" scoped-to Replications {
     "auto-sim doit tirer tout aléa d'un modèle par une façade unique vers les générateurs et les
      lois d'auto-opti, sans recoder l'aléa ni utiliser l'aléa natif de la plateforme."
     priority must
+
+  REQ-ALE-003 "Générateur de la simulation : créé par le modèle, donné par le moteur, copié par le pilote" : event-driven
+    depends-on REQ-ALE-002, REQ-SIM-001, REQ-CTL-006
+    source "#88 ; engine/scheduler.cljc:initial-snapshot, run-snapshot ; engine/pilot.cljc:to-run ; alea.cljc:prng, copy ; test: scheduler_test.cljc:initial-snapshot-test, prng-test, pilot_test.cljc:replay-test, alea_test.cljc:prng-test, copy-test"
+    :: "Décision (2026-12-30, #88) : générateur à état seulement. Les plus rapides n'existent qu'ainsi ; dans une simulation, le sans état n'est pas plus rapide, et un événement qui oublie de rendre le générateur avancé tire toujours la même valeur. Le moteur simule avec ce qu'on lui donne, revenir à un état passé relève du pilotage : sans pilote, relancer le même instantané tire les valeurs suivantes. Limite : une loi tire avec le générateur reçu à sa construction, que le pilote ne copie pas (random-delay, gammes)"
+    "Quand un modèle donne son générateur, créé d'une graine par la façade, auto-sim doit le garder dans l'instantané, à
+     côté de l'état, et le donner tel quel à chaque événement ; le pilote, quand il exécute depuis un instantané de son
+     historique, doit partir d'une copie de son générateur, de sorte que revenir en arrière puis repartir tire les mêmes
+     valeurs."
+    priority should
 }
 
 // -----------------------------------------------------------------------------

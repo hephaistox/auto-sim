@@ -1,10 +1,12 @@
 (ns auto-sim.engine.pilot-test
   (:require
-   [auto-sim                       :as-alias sim]
-   [auto-sim.engine.event-ordering :as sim-ordering]
-   [auto-sim.engine.event-queue    :as sim-queue]
-   [auto-sim.engine.pilot          :as sut]
-   [auto-sim.engine.scheduler      :as sim-engine]
+   [auto-sim                          :as-alias sim]
+   [auto-sim.alea                     :as sim-alea]
+   [auto-sim.engine.event-ordering    :as sim-ordering]
+   [auto-sim.engine.event-queue       :as sim-queue]
+   [auto-sim.engine.pilot             :as sut]
+   [auto-sim.engine.scheduler         :as sim-engine]
+   [auto-sim.engine.stopping-criteria :as sim-sc]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])))
 
@@ -92,6 +94,60 @@
         "Go back to a bucket of the history")
     (is (= [6 5] (shown (sut/fast-forward p))) "Fast forward runs to the end")
     (is (= [3 2] (shown (sut/fast-forward p 3))) "Fast forward can be bounded")))
+
+(deftest model-stop-test
+  (let [endless (fn [event-return event bucket]
+                  (update event-return
+                          ::sim/future-events
+                          sim-queue/plan
+                          (assoc event ::sim/bucket (inc bucket))))
+        p (-> (sim-engine/initial-snapshot #::sim{:sorter (sim-ordering/sorter (sim-ordering/fields
+                                                                                ::sim/bucket))
+                                                  :event-registry {:tick endless}}
+                                           0
+                                           {}
+                                           [#::sim{:type :tick
+                                                   :bucket 0}])
+              (sim-sc/stop-bucket 4)
+              sut/start
+              sut/fast-forward)]
+    (is (= 4 (::sim/bucket (sut/current p))) "Every event up to the horizon is executed")
+    (is (sut/at-end? p)
+        "A stop-bucket of the model ends the simulation, although an event is still planned")))
+
+(deftest replay-test
+  (let [draw-evt
+        (fn [{::sim/keys [prng]
+              :as event-return}
+             event
+             bucket]
+          (-> event-return
+              (update-in [::sim/state :draws] conj (sim-alea/as-double prng 0 1))
+              (update ::sim/future-events sim-queue/plan (assoc event ::sim/bucket (inc bucket)))))
+        seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"
+        model (-> #::sim{:prng (sim-alea/prng seed)
+                         :sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket))
+                         :event-registry {:draw draw-evt}}
+                  (sim-engine/initial-snapshot 0
+                                               {:draws []}
+                                               [#::sim{:type :draw
+                                                       :bucket 0}])
+                  (sim-sc/stop-bucket 9))
+        expected (let [p (sim-alea/prng seed)] (vec (repeatedly 10 #(sim-alea/as-double p 0 1))))
+        draws #(get-in (sut/current %) [::sim/state :draws])
+        end (sut/fast-forward (sut/start model))]
+    (is (= expected (draws end)) "The draws are the ones of the seed")
+    (is (= expected (draws (sut/fast-forward (sut/start model)))) "Run again, the same draws")
+    (is (= (take 4 expected) (draws (sut/advance-to-bucket end 3)))
+        "Going back computes again from the start, with the same draws")
+    (is (= (take 6 expected)
+           (-> (sut/start model)
+               (sut/advance-to-bucket 3)
+               sut/step
+               sut/rewind
+               (sut/advance-to-iteration 7)
+               draws))
+        "and whatever the way to a snapshot")))
 
 (deftest max-history-test
   (let [p (nth (iterate sut/step (sut/start model 3)) 4)]

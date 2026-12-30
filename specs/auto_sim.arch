@@ -294,8 +294,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // SPI du domaine (module MoteurAEvenementsDiscrets) : aujourd'hui fourni directement par auto-opti.proba-dist,
     // par la façade auto-sim.alea, seul point d'accès à l'aléa d'auto-opti (#38) ; les maths portables viennent d'auto-opti.maths (REQ-NFR-008).
     // source: src/auto_sim/production/routings.cljc (opt-dstb/distribution, opt-dstb/resolve), test/demo/auto_sim/*.cljc (opt-dstb/draw, opt-prng/prng)
-    interface GenerationAleatoire :: "auto-opti.prng : un générateur reproductible à graine" satisfies [REQ-ALE-002] realizes interface AleaEtLois {
+    interface GenerationAleatoire :: "auto-opti.prng : un générateur reproductible à graine" satisfies [REQ-ALE-002, REQ-ALE-003] realizes interface AleaEtLois {
       prng(1: required MapLibre parametres) returns MapLibre :: "Générateur à graine [auto-opti.prng/prng]"
+      copy(1: required MapLibre generateur) returns MapLibre :: "Nouveau générateur dans le même état, indépendant [auto-opti.prng/copy]"
     }
 
     interface LoisDeProbabilite :: "auto-opti.proba-dist : des lois tirées sur un générateur" satisfies [REQ-ALE-002] realizes interface AleaEtLois {
@@ -461,6 +462,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires DefinirLArret
         requires CodePortable
         requires FileDePriorite
+        requires GenerationAleatoire
       }
 
       // source: src/auto_sim/engine/event_ordering.cljc
@@ -504,7 +506,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: #38, auto_sim.sysreq REQ-ALE-002, src/auto_sim/alea.cljc
-      component FacadeAlea :: "Façade auto-sim.alea : seul point d'accès à auto-opti pour l'aléa, les lois et les graines de réplication (#38)" satisfies [REQ-ALE-002] realizes module MoteurAEvenementsDiscrets {
+      component FacadeAlea :: "Façade auto-sim.alea : seul point d'accès à auto-opti pour l'aléa, les lois et les graines de réplication (#38)" satisfies [REQ-ALE-002, REQ-ALE-003] realizes module MoteurAEvenementsDiscrets {
         requires GenerationAleatoire
         requires LoisDeProbabilite
         requires GrainesParAdresse
@@ -652,6 +654,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: src/auto_sim/production/routings.cljc (require auto-opti.proba-dist)
     connect Gammes.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "par la façade auto-sim.alea (#38)"
     // source: #38, src/auto_sim/alea.cljc
+    connect MoteurAEvenementsDiscrets.GenerationAleatoire -> AutoOpti.GenerationAleatoire over "Appel de fonction" sync :: "par la façade auto-sim.alea : le pilote copie le générateur de l'instantané d'où il repart (#88) ; l'ordonnanceur donne celui du modèle aux événements, sans rien tirer"
     connect FacadeAlea.GenerationAleatoire -> AutoOpti.GenerationAleatoire over "Appel de fonction" sync :: "#38"
     connect FacadeAlea.LoisDeProbabilite -> AutoOpti.LoisDeProbabilite over "Appel de fonction" sync :: "#38"
     connect FacadeAlea.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "#40 (child-seed, replication-seed)"

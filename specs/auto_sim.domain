@@ -308,7 +308,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Aléa et lois [façade auto-sim.alea, #38]
     // #########################################################################
     module AleaEtLoisDAutoOpti :: "Le port vers l'aléa et les lois d'auto-opti, à part du moteur qui ne tire aucun aléa ; utilisé par les gammes, les démos et les modèles (#38)" {
-      satisfies [REQ-ALE-001, REQ-ALE-002, REQ-ENT-015]
+      satisfies [REQ-ALE-001, REQ-ALE-002, REQ-ALE-003, REQ-ENT-015]
 
       // source: src/auto_sim/alea.cljc (#38), seul namespace qui requiert l'aléa d'auto-opti (prng, proba-dist)
       spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible, par la façade auto-sim.alea [prng, distribution, draw, resolve, replication-seeds]" {

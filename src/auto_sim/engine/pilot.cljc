@@ -9,9 +9,13 @@
   Going forward reuses the snapshots already computed, else continues the simulation from the last one. Stopping
   criteria added to reach a bucket or an iteration are temporary (#63): they are not left in the snapshots.
 
+  Running again from a snapshot of the history draws the same values (REQ-ALE-003): the pilot runs with a copy of its
+  generator, `::sim/prng`. The distributions, which keep their own generator, are not concerned.
+
   Specification: `specs/auto_sim.sysreq` REQ-CTL-006."
   (:require
    [auto-sim                    :as-alias sim]
+   [auto-sim.alea               :as sim-alea]
    [auto-sim.engine.event-queue :as sim-queue]
    [auto-sim.engine.scheduler   :as sim-engine]))
 
@@ -34,12 +38,13 @@
   (peek history))
 
 (defn ended?
-  "True when the simulation of the last snapshot has no event left to execute, or stopped on an error."
+  "True when the simulation of the last snapshot has no event left to execute, or stopped for any cause but a pause
+  asked by the pilot (`::sim/pause`, to reach a bucket or an iteration): an error, or a stopping criterion of the model,
+  e.g. `auto-sim.engine.stopping-criteria/stop-bucket` as the last date of the simulation."
   [pilot]
   (let [{::sim/keys [stopping-criteria future-events]} (last-snapshot pilot)]
     (or (nil? (sim-queue/next-event future-events))
-        (some #(not (#{::sim/iteration-stopping ::sim/bucket-stopping} (::sim/id %)))
-              stopping-criteria))))
+        (some #(not (::sim/pause %)) stopping-criteria))))
 
 (defn at-start?
   "True when `pilot` shows its first snapshot."
@@ -79,6 +84,14 @@
 
 (defn- next-bucket [snapshot] (::sim/bucket (sim-queue/next-event (::sim/future-events snapshot))))
 
+(defn- to-run
+  "`snapshot` of the history ready to run: with a copy of its generator, which advances at each draw, so that the one of
+  the history stays as it is and running again from it draws the same values."
+  [{::sim/keys [prng]
+    :as snapshot}]
+  (cond-> snapshot
+    (some? prng) (assoc ::sim/prng (sim-alea/copy prng))))
+
 (defn advance-to-iteration
   "Shows the snapshot at `iteration` (before the execution of the event of that number), computed from the closest
   snapshot of the history before it; the last one when the simulation ends before."
@@ -89,7 +102,7 @@
     (let [snapshot (history i)]
       (if (= iteration (::sim/iteration snapshot))
         (assoc pilot ::sim/position i)
-        (insert pilot (sim-engine/run-iteration snapshot iteration))))
+        (insert pilot (sim-engine/run-iteration (to-run snapshot) iteration))))
     (assoc pilot ::sim/position 0)))
 
 (defn step
@@ -113,7 +126,7 @@
   (if-let [i (last-position pilot
                             #(some-> (next-bucket %)
                                      (<= bucket)))]
-    (insert pilot (sim-engine/run-to (history i) bucket))
+    (insert pilot (sim-engine/run-to (to-run (history i)) bucket))
     (assoc pilot ::sim/position 0)))
 
 (defn fast-forward
@@ -125,5 +138,5 @@
        (assoc pilot ::sim/position (dec (count (::sim/history pilot))))
        (insert pilot
                (if max-iteration
-                 (sim-engine/run-iteration last-snapshot max-iteration)
-                 (sim-engine/continue last-snapshot)))))))
+                 (sim-engine/run-iteration (to-run last-snapshot) max-iteration)
+                 (sim-engine/continue (to-run last-snapshot))))))))

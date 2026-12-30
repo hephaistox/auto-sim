@@ -386,7 +386,7 @@ product "auto-sim" {
                   par un historique d'instantanés, la minuterie restant dans l'interface (#54)"
     expected-outcome "Le démonstrateur π et la barre de pilotage n'écrivent aucune logique de pas ni de critère d'arrêt"
     mechanism "Un instantané est une valeur : avancer et reculer se ramènent à calculer ou relire un instantané, sans état
-               caché à synchroniser (#63)"
+               caché à synchroniser (#63) ; seul son générateur avance sur place, le pilote en part d'une copie (#88)"
     validation-method "Relecture du démonstrateur π et de la barre de pilotage une fois branchés (#54, #47)"
     status proposed
     proposes "FEAT-004"

@@ -1,6 +1,7 @@
 (ns auto-sim.engine.scheduler-test
   (:require
    [auto-sim                       :as-alias sim]
+   [auto-sim.alea                  :as sim-alea]
    [auto-sim.engine.event-ordering :as sim-ordering]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])
@@ -48,7 +49,11 @@
                 :past-events []
                 :future-events [{:a :b}]}
          (sut/initial-snapshot {} 0 {:foo :bar} [{:a :b}]))
-      "State and future events are copied"))
+      "State and future events are copied")
+  (let [prng (sim-alea/prng #uuid "e85427c1-ed25-4ed4-9b11-52238d268265")]
+    (is (identical? prng (::sim/prng (sut/initial-snapshot #::sim{:prng prng} 0 {} nil)))
+        "The generator of the model is kept as it is")
+    (is (not (contains? (sut/initial-snapshot {} 0 {} nil) ::sim/prng)) "Without generator, none")))
 
 (deftest continue-test
   (is (= #::sim{:stopping-criteria [#::sim{:id ::sim/missing-sorter
@@ -274,6 +279,37 @@
                            ::sim/stopping-criteria
                            ::sim/future-events])))
       "An event without date is not executed, it returns a failed-event-execution"))
+
+(deftest prng-test
+  (let [seed #uuid "e85427c1-ed25-4ed4-9b11-52238d268265"
+        expected (let [p (sim-alea/prng seed)] (vec (repeatedly 6 #(sim-alea/as-double p 0 1))))
+        ;; returns a new map, without the generator
+        draw-evt (fn [{::sim/keys [prng state future-events]} event bucket]
+                   #::sim{:state (update state :draws conj (sim-alea/as-double prng 0 1))
+                          :future-events (sim-queue/plan future-events
+                                                         (assoc event ::sim/bucket (inc bucket)))})
+        model #(sut/initial-snapshot #::sim{:prng (sim-alea/prng seed)
+                                            :sorter (sim-ordering/sorter (sim-ordering/fields
+                                                                          ::sim/bucket))
+                                            :event-registry {:draw draw-evt}}
+                                     0
+                                     {:draws []}
+                                     [#::sim{:type :draw
+                                             :bucket 0}])
+        draws #(get-in % [::sim/state :draws])
+        m (model)]
+    (is (= (take 3 expected) (draws (sut/run-to m 2)))
+        "Each event draws with the generator of the model, whatever the map it returns")
+    (is (= (drop 3 expected) (draws (sut/run-to m 2)))
+        "It has advanced: running the same snapshot again draws the next values")
+    (is (= (take 3 expected) (draws (sut/run-to (model) 2)))
+        "Built again from its seed, the model draws the same values")
+    (is (= expected
+           (-> (model)
+               (sut/run-to 2)
+               (sut/run-to 5)
+               draws))
+        "The returned snapshot keeps the generator, to go on")))
 
 (deftest run-to-test
   (is (= #::sim{:iteration 1

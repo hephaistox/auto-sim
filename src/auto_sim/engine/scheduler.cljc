@@ -6,8 +6,9 @@
 
   An event execution is a function `(f event-return event bucket)`:
 
-  - `event-return` is a map with `::sim/state`, the state before the execution, and `::sim/future-events`, the
-    queue of the future events without the current one, to read and change with `auto-sim.engine.event-queue`
+  - `event-return` is a map with `::sim/state`, the state before the execution, `::sim/future-events`, the
+    queue of the future events without the current one, to read and change with `auto-sim.engine.event-queue`, and
+    `::sim/prng`, the generator of the simulation, see `initial-snapshot`
   - `event` is the current event to execute
   - `bucket` is the date of that event
 
@@ -48,7 +49,7 @@
 
 (defn run-snapshot
   [model sorter stopping-definition event-registry]
-  (let [{::sim/keys [bucket future-events iteration state past-events]} model]
+  (let [{::sim/keys [bucket future-events iteration state past-events prng]} model]
     (loop [queue (sim-queue/queue sorter future-events)
            bucket bucket
            iteration-offset 0
@@ -114,21 +115,23 @@
               :else
               (let [iteration-offset (inc iteration-offset)
                     rfuture-events (sim-queue/without-next queue)
-                    event-return
-                    (auto-error/try-all
-                     (sim-queue/returned (event-execution #::sim{:state state
-                                                                 :future-events rfuture-events}
-                                                          current-event
-                                                          event-bucket)
-                                         rfuture-events)
-                     (fn [e]
-                       #::sim{:state state
-                              :future-events rfuture-events
-                              :stopping-criteria
-                              [#::sim{:id ::sim/failed-event-execution
-                                      :doc ["Internal error - failed execution of event"]
-                                      :current-event current-event
-                                      :exception e}]}))
+                    event-return (auto-error/try-all
+                                  (sim-queue/returned (event-execution
+                                                       (cond-> #::sim{:state state
+                                                                      :future-events rfuture-events}
+                                                         (some? prng) (assoc ::sim/prng prng))
+                                                       current-event
+                                                       event-bucket)
+                                                      rfuture-events)
+                                  (fn [e]
+                                    #::sim{:state state
+                                           :future-events rfuture-events
+                                           :stopping-criteria
+                                           [#::sim{:id ::sim/failed-event-execution
+                                                   :doc
+                                                   ["Internal error - failed execution of event"]
+                                                   :current-event current-event
+                                                   :exception e}]}))
                     {new-future-events ::sim/future-events
                      new-state ::sim/state
                      new-stopping-criteria ::sim/stopping-criteria
@@ -184,6 +187,19 @@
   It is initialiazed with `future-events` (will be turned into a vec to maintain proper order) and `state`.
 
   Starts at `iteration` `1` and date `bucket`, with no `past-events`.
+
+  A model whose events draw gives its generator, `::sim/prng`, built from a seed by `auto-sim.alea/prng`, one per model:
+  kept in the snapshot, beside the state, it is given to each event in its `event-return`.
+
+  The generator is used as it is and advances at each draw, so running the same snapshot twice does not draw the same
+  values. To simulate again, build the model again from its seed; to run again from a former snapshot, see
+  `auto-sim.engine.pilot`:
+
+  ```clojure
+  (run-to snapshot 2)                                  ;; draws 49 12 67
+  (run-to snapshot 2)                                  ;; draws 23 28 70, the generator has advanced
+  (-> (pilot/start snapshot) (pilot/advance-to-bucket 2) pilot/rewind (pilot/advance-to-bucket 2)) ;; the same draws before and after `rewind`
+  ```
 
   Returns `nil` and logs a warning naming each wrong parameter: a date which is not an integer, a state which is not a
   map or holds a wrong resource, future events which are not a vector of maps. To check the whole model, see
@@ -241,14 +257,23 @@
       (nil? past-events) (assoc ::sim/past-events [])
       :else continue)))
 
+(defn- pause
+  "The stopping definition `sd`, its causes marked `::sim/pause`: a stop asked by who runs the simulation, not the end
+  of the simulation."
+  [sd]
+  (fn [snapshot]
+    (some-> (sd snapshot)
+            (assoc ::sim/pause true))))
+
 (defn- with-temporary-stop
   "Continues `model` with the stopping definition added by `add-stop`, then gives back its own stopping definition:
-  the temporary criterion is not left in the returned snapshot (#63)."
+  the temporary criterion is not left in the returned snapshot (#63). Its cause is marked `::sim/pause`, so it is told
+  apart from the same criterion declared by the model, which ends the simulation."
   [model add-stop]
   (let [stopping-definition (::sim/stopping-definition model)]
-    (when-let [snapshot (-> model
-                            add-stop
-                            continue)]
+    (when-let [snapshot (some-> (add-stop model)
+                                (update ::sim/stopping-definition #(conj (pop %) (pause (peek %))))
+                                continue)]
       (cond-> snapshot
         (nil? stopping-definition) (dissoc ::sim/stopping-definition)
         (some? stopping-definition) (assoc ::sim/stopping-definition stopping-definition)))))

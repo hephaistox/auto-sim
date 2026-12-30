@@ -6,7 +6,8 @@
   distribution returns `nil` and logs a warning, passed through as is.
 
   Generators are those of auto-opti: `xoroshiro128` by default, portable, so the same seed gives the same draws on the
-  JVM and in JavaScript (REQ-NFR-001). A generator advances at each draw."
+  JVM and in JavaScript (REQ-NFR-001). A generator has a state, it advances at each draw: the same draws are had again
+  from the seed, with a new generator, or from a [[copy]] taken before them, as `auto-sim.engine.pilot` does."
   (:refer-clojure :exclude [resolve])
   (:require
    [auto-opti            :as-alias opti]
@@ -15,15 +16,28 @@
    [auto-opti.seed       :as opt-seed]))
 
 (defn prng
-  "A generator initialized with `seed`, a uuid. `prng-name` is a generator of auto-opti,
-  `:xoroshiro128` by default."
-  ([seed] (prng seed :xoroshiro128))
+  "A generator initialized with `seed`, a uuid, the default seed of auto-opti when `nil`. `prng-name` is a generator of
+  auto-opti: `:xoroshiro128`, portable, by default (when `nil` too), or `:fastest`, the fastest of the platform, whose
+  draws are not the same on the JVM and in JavaScript. Not `:built-in`, the one of the platform: it ignores the seed and
+  can't be copied, so its draws are never had again.
+
+  Returns `nil` and logs a warning when they build no generator."
+  ([seed] (prng seed nil))
   ([seed prng-name]
-   (opt-prng/prng #::opti{:prng-name prng-name
-                          :seed seed})))
+   (opt-prng/prng (cond-> #::opti{:seed seed}
+                    prng-name (assoc ::opti/prng-name prng-name)))))
+
+(defn copy
+  "A new generator in the state of `prng`, drawing the same values from now on, independently of it: to keep a state to
+  start again from."
+  [prng]
+  (opt-prng/copy prng))
 
 (defn distribution
-  "A distribution of auto-opti, defined by `params` (`:auto-opti/dstb-name` and its parameters), drawing with `prng`."
+  "A distribution of auto-opti, defined by `params` (`:auto-opti/dstb-name` and its parameters), drawing with `prng`.
+
+  It keeps this generator: `auto-sim.engine.pilot`, which copies the one of the snapshot only, does not draw the same
+  values again from it."
   [params prng]
   (opt-dstb/distribution (assoc params ::opti/prng prng)))
 
