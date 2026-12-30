@@ -151,9 +151,15 @@
   (opt-tb-var/mean tb-var 0 end))
 
 (defn total
-  "What the running total `tb-var` has counted until `end`."
+  "What the running total `tb-var` has counted until `end`; for a level, see [[area]]."
   [end tb-var]
   (opt-tb-var/total tb-var 0 (end-included end)))
+
+(defn area
+  "The sum of the level `tb-var` at each date until `end`, each value counting as long as it lasted, e.g. the time spent by
+  all the events in the queue of [[queue-length]]."
+  [end tb-var]
+  (opt-tb-var/total tb-var 0 end))
 
 (defn throughput
   "What the running total `tb-var` has counted per unit of time until `end`; `nil` when no time has passed."
@@ -351,6 +357,7 @@
    :operations {:filtered filtered
                 :mean mean
                 :total total
+                :area area
                 :throughput throughput
                 :mean-duration mean-duration
                 :ratio ratio}})

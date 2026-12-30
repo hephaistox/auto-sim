@@ -43,6 +43,8 @@
                     :by :mean}
    :mean-queue {:of :queue
                 :by :mean}
+   :area-queue {:of :queue
+                :by :area}
    :mean-wait {:of :waiting
                :by :mean-duration}
    :warm-starts {:of :starts
@@ -123,6 +125,7 @@
           :mean-consumed 1.0
           :mean-available 0.0
           :mean-queue (/ 3.0 9)
+          :area-queue 3
           :mean-wait 1.5
           :starts-by-served 9.0}
          (sut/values (run 3)
@@ -132,6 +135,7 @@
                       :mean-consumed
                       :mean-available
                       :mean-queue
+                      :area-queue
                       :mean-wait
                       :starts-by-served]))
       "The means are weighted by the time")
