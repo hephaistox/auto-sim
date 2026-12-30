@@ -2,6 +2,7 @@
   (:require
    [auto-opti                               :as-alias opti]
    [auto-opti.crit-comp                     :as opt-crit-comp]
+   [auto-opti.tb-var                        :as opt-tb-var]
    [auto-sim                                :as-alias sim]
    [auto-sim.engine.entity                  :as sim-entity]
    [auto-sim.engine.event-ordering          :as sim-ordering]
@@ -10,17 +11,60 @@
    [auto-sim.engine.rc.unqueueing-policy    :refer [fifo]]
    [auto-sim.engine.scheduler               :as sim-engine]
    [auto-sim.indicators                     :as sut]
+   #?(:clj [clojure.edn :as edn]
+      :cljs [cljs.reader :as edn])
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
-(def ^:private definitions
-  {:starts (sut/passages :start)
-   :served (sut/seizures :m)
-   :occupation (sut/occupation-rate :m)
-   :consumed (sut/consumed-items :m)
-   :available (sut/available-items :m)
-   :queue (sut/queue-length :m)
-   :wait (sut/waits :m)})
+(def ^:private indicators
+  {:starts {:measure [:passages :start]
+            :tb-var :cumulative}
+   :served {:measure [:seizures :m]
+            :tb-var :cumulative}
+   :occupation {:measure [:occupation-rate :m]
+                :tb-var :latest}
+   :consumed {:measure [:consumed-items :m]
+              :tb-var :latest}
+   :available {:measure [:available-items :m]
+               :tb-var :latest}
+   :queue {:measure [:queue-length :m]
+           :tb-var :latest}
+   :waiting {:measure [:waiting :m]
+             :tb-var :latest}
+   :nb-starts {:of :starts
+               :by :total}
+   :throughput {:of :served
+                :by :throughput}
+   :mean-occupation {:of :occupation
+                     :by :mean}
+   :mean-consumed {:of :consumed
+                   :by :mean}
+   :mean-available {:of :available
+                    :by :mean}
+   :mean-queue {:of :queue
+                :by :mean}
+   :mean-wait {:of :waiting
+               :by :mean-duration}
+   :warm-starts {:of :starts
+                 :by [:filtered 3 nil]}
+   :nb-warm-starts {:of :warm-starts
+                    :by :total}
+   :warm-throughput {:of :warm-starts
+                     :by :throughput}
+   :warm-queue {:of :queue
+                :by [:filtered 4 6]}
+   :mean-warm-queue {:of :warm-queue
+                     :by :mean}
+   :warm-waiting {:of :waiting
+                  :by [:filtered 3 nil]}
+   :mean-warm-wait {:of :warm-waiting
+                    :by :mean-duration}
+   :late-waiting {:of :waiting
+                  :by [:filtered 5 nil]}
+   :no-warm-wait {:of :late-waiting
+                  :by :mean-duration}
+   :starts-by-served {:of [:nb-starts :throughput]
+                      :by :ratio}})
 
 (defn- model
   "A machine busy `pt` for each of the 3 entities, arriving at 0, 2 and 4"
@@ -49,39 +93,71 @@
       (sim-engine/initial-snapshot 0 {} [(sim-entity/create-entities-evt 0 3 2 :arrive)])
       (sim-rc/define-resource nil nil :m {})))
 
-(defn- run [pt] (sim-engine/continue (sut/track (model pt) definitions)))
+(defn- tracked [pt] (sut/track (model pt) (sut/from-names sut/registry indicators)))
+
+(defn- run [pt] (sim-engine/continue (tracked pt)))
 
 ;; With a processing time of 3: served at 0, 3 and 6, disposed at 3, 6 and 9, waiting in [2;3[ and [4;6[
 
-(deftest track-test
+(deftest measured-test
   (let [snapshot (run 3)
-        indicator (partial sut/indicator snapshot)]
+        at-dates (fn [k] (opt-tb-var/get-measures (sut/value snapshot k) (range 10)))]
     (is (= [::sim/no-future-events] (mapv ::sim/id (::sim/stopping-criteria snapshot))))
     (is (= 9 (::sim/bucket snapshot)))
-    (is (= [3 1 2]
-           [(sut/total (indicator :starts) 0 9)
-            (sut/total (indicator :starts) 0 2)
-            (sut/total (indicator :starts) 3 6)])
-        "The dates of the period are included")
-    (is (= 3 (sut/total (indicator :served) 0 9)))
-    (is (= (/ 1.0 3) (sut/throughput (indicator :served) 0 9)))
-    (is (= [1.0 1.0 0.0]
-           [(sut/mean (indicator :occupation) 0 9)
-            (sut/mean (indicator :consumed) 0 9)
-            (sut/mean (indicator :available) 0 9)]))
-    (is (= [(/ 3.0 9) 0.5 1.0]
-           [(sut/mean (indicator :queue) 0 9)
-            (sut/mean (indicator :queue) 3 7)
-            (sut/mean (indicator :queue) 4 6)])
-        "The mean is weighted by the time")
-    (is (= [0 1 0 1 1 0] (mapv #(sut/value-at (indicator :queue) %) [1 2 3 4 5 6])))
+    (is (= [1 1 1 2 2 2 3 3 3 3] (at-dates :starts) (at-dates :served)) "A running total")
+    (is (= [0 0 1 0 1 1 0 0 0 0] (at-dates :queue)) "A level, lasting until the next one")
+    (is (= [1 1 1 1 1 1 1 1 1 0] (at-dates :consumed)))
+    (is (= [[] [] [2] [] [3] [3] [] [] [] []] (at-dates :waiting)))
     (is (= [{:key 2
              :from 2
              :to 3}
             {:key 3
              :from 4
              :to 6}]
-           (:stays (indicator :wait))))
+           (opt-tb-var/stays (sut/value snapshot :waiting) 0 10)))))
+
+(deftest composed-test
+  (is (= {:nb-starts 3
+          :throughput (/ 1.0 3)
+          :mean-occupation 1.0
+          :mean-consumed 1.0
+          :mean-available 0.0
+          :mean-queue (/ 3.0 9)
+          :mean-wait 1.5
+          :starts-by-served 9.0}
+         (sut/values (run 3)
+                     [:nb-starts
+                      :throughput
+                      :mean-occupation
+                      :mean-consumed
+                      :mean-available
+                      :mean-queue
+                      :mean-wait
+                      :starts-by-served]))
+      "The means are weighted by the time")
+  (is (nil? (sut/value (run 3) :unknown))))
+
+(deftest warm-up-test
+  (is (= {:nb-warm-starts 2
+          :warm-throughput (/ 2.0 6)
+          :mean-warm-queue 1.0
+          :mean-warm-wait 2.0
+          :no-warm-wait nil}
+         (sut/values
+          (run 3)
+          [:nb-warm-starts :warm-throughput :mean-warm-queue :mean-warm-wait :no-warm-wait]))
+      "What comes before is ignored, but the level at the beginning of the period is known")
+  (is (= [4 5] (sort (sut/durations (sut/sojourns (run 3)) 1 9)))
+      "The entities created during the warm-up are ignored"))
+
+(deftest initial-level-test
+  (let [snapshot (tracked 3)]
+    (is (= [1 0] (map #(opt-tb-var/get-measure (sut/value snapshot %) 0) [:available :queue]))
+        "A level is known before the first event")
+    (is (nil? (sut/value snapshot :mean-queue)) "No time has passed")))
+
+(deftest sojourns-test
+  (let [snapshot (run 3)]
     (is (= [{:key 1
              :from 0
              :to 3}
@@ -94,54 +170,114 @@
            (sort-by :key (sut/sojourns snapshot))))
     (is (= [3 4.0] ((juxt :n :mean) (sut/aggregate-durations (sut/sojourns snapshot) 0 9))))))
 
-(deftest warm-up-test
-  (let [snapshot (run 3)]
-    (is (= [4 5] (sort (sut/durations (sut/sojourns snapshot) 1 9)))
-        "The entities created during the warm-up are ignored")
-    (is (= {:starts 2
-            :served 2
-            :wait 2.0}
-           (select-keys (sut/summary snapshot 3) [:starts :served :wait])))
-    (is (nil? (:wait (sut/summary snapshot 5))) "Nobody has begun to wait after this date")
-    (is (nil? (sut/mean (sut/indicator snapshot :queue) 9 9)) "No time has passed")))
+(defn- late-start
+  [{::sim/keys [type bucket]} _before _after]
+  (when (and (= :start type) (< 2 bucket)) bucket))
+
+(defn- twice [_end x] (* 2 x))
+
+(deftest functions-test
+  (let [snapshot (-> (model 3)
+                     (sut/track {:late {:measure late-start
+                                        :tb-var (opt-tb-var/tb-var-latest-appended)}
+                                 :queue {:measure (sut/queue-length :m)
+                                         :tb-var (opt-tb-var/tb-var-latest-appended)}
+                                 :nb {:measure (sut/passages :start)
+                                      :tb-var (opt-tb-var/tb-var-cumulative-appended)}
+                                 :warm-queue {:of :queue
+                                              :by (sut/filtered 4 6)}
+                                 :mean-queue {:of :warm-queue
+                                              :by sut/mean}
+                                 :nb-total {:of :nb
+                                            :by sut/total}
+                                 :twice {:of :nb-total
+                                         :by twice}})
+                     sim-engine/continue)]
+    (is (= [nil nil nil 3 3 3 6 6 6 6]
+           (opt-tb-var/get-measures (sut/value snapshot :late) (range 10)))
+        "No registry is needed; nothing is stored for `nil`")
+    (is (= {:mean-queue 1.0
+            :twice 6}
+           (sut/values snapshot [:mean-queue :twice])))))
+
+(deftest from-names-test
+  (let [registry (-> sut/registry
+                     (assoc-in [:measures :late-start] late-start)
+                     (assoc-in [:operations :twice] twice))]
+    (is (= {:late {:measure late-start
+                   :tb-var (opt-tb-var/tb-var-latest-appended)}
+            :zero {:measure late-start
+                   :tb-var (opt-tb-var/tb-var-latest-appended 0)}
+            :double {:of :late
+                     :by twice}}
+           (sut/from-names registry
+                           {:late {:measure :late-start
+                                   :tb-var :latest}
+                            :zero {:measure :late-start
+                                   :tb-var [:latest 0]}
+                            :double {:of :late
+                                     :by :twice}}))
+        "The names are replaced by the functions, those of the model included")
+    (doseq [wrong [nil
+                   {:measure :unknown
+                    :tb-var :latest}
+                   {:measure :late-start
+                    :tb-var [:unknown 0]}
+                   {:of :late
+                    :by [:unknown 3]}]]
+      (is (nil? (sut/from-names registry {:wrong wrong})) (pr-str wrong)))
+    (is (nil? (sut/from-names registry nil)))))
+
+(deftest data-test
+  (is (= indicators (edn/read-string (pr-str indicators)))
+      "The indicators are data: they can be written in a file"))
 
 (deftest criteria-test
   (let [compare-solutions (opt-crit-comp/crit-comp-fn #::opti{:crit-comp-name :weighted-sum
-                                                              :weights {:queue 1}})]
-    (is (= :better (compare-solutions (sut/summary (run 2) 0) (sut/summary (run 3) 0)))
-        "A summary is compared by auto-opti as is")))
+                                                              :weights {:mean-queue 1}})
+        criteria #(sut/values (run %) [:mean-queue])]
+    (is (= :better (compare-solutions (criteria 2) (criteria 3)))
+        "The values are compared by auto-opti as is")))
 
 (deftest recompute-test
-  (let [trajectory (->> (sut/track (model 3) definitions)
+  (let [trajectory (->> (tracked 3)
                         (iterate #(sim-engine/run-iteration % (inc (::sim/iteration %))))
                         (take 20))]
     (is (= (get-in (last trajectory) [::sim/state ::sim/indicators])
-           (sut/recompute definitions trajectory)
+           (sut/recompute trajectory)
            (get-in (run 3) [::sim/state ::sim/indicators])))))
 
-(deftest stay-twice-test
-  (let [definitions {:stay (sut/stay [:there] identity)}
-        snapshot (fn [i there]
-                   #::sim{:iteration i
-                          :bucket (* 10 i)
-                          :past-events []
-                          :state {:there there}})]
-    (is (= {:kind :stay
-            :present {:a [40]}
-            :stays [{:key :a
-                     :from 0
-                     :to 20}
-                    {:key :a
-                     :from 10
-                     :to 30}]}
-           (:stay (sut/recompute definitions (map-indexed snapshot [[:a] [:a :a] [:a] [] [:a]]))))
-        "The first stay begun is the first one ended")))
-
 (deftest anomalies-test
-  (is (= [] (sut/anomalies definitions)))
-  (is (= [:a :b]
-         (mapv :indicator-name
-               (sut/anomalies {:a nil
-                               :b (sut/level :not-a-path count)}))))
+  (is (= [] (sut/anomalies (sut/from-names sut/registry indicators))))
   (is (= [::sim/indicators-wrong] (mapv ::sim/id (sut/anomalies nil))))
+  (let [right {:measure (sut/queue-length :m)
+               :tb-var (opt-tb-var/tb-var-latest-appended)}]
+    (doseq [wrong [nil
+                   {}
+                   (dissoc right :tb-var)
+                   (dissoc right :measure)
+                   (assoc right :measure :queue-length)
+                   (assoc right :measure {})
+                   (assoc right :tb-var :latest)
+                   (assoc right :of :right :by sut/mean)
+                   (assoc right :by sut/mean)
+                   {:of :right}
+                   {:by sut/mean}
+                   {:of :right
+                    :by :mean}
+                   {:of [:right :unknown]
+                    :by sut/ratio}
+                   {:of :wrong
+                    :by sut/mean}]]
+      (is (= [:wrong]
+             (mapv :indicator-name
+                   (sut/anomalies {:right right
+                                   :wrong wrong})))
+          (pr-str wrong))))
+  (is (= 2
+         (count (sut/anomalies {:a {:of :b
+                                    :by sut/mean}
+                                :b {:of :a
+                                    :by sut/mean}})))
+      "Composed of each other")
   (is (nil? (sut/track (model 3) {:a nil})) "Nothing is tracked (#61)"))

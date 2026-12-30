@@ -352,6 +352,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe getMeasure(1: required MapLibre tbVar, 2: required Tranche bucket) returns MapLibre :: "Valeur à une tranche [get-measure]"
       safe getMeasures(1: required MapLibre tbVar, 2: required MapLibre tranches) returns MapLibre :: "Valeurs sur [début ; fin[ [get-measures]"
       safe aggregated(1: required MapLibre agregateur, 2: required MapLibre tbVar) returns MapLibre :: "Variable agrégée par groupes de tranches [tb-var-aggregated, aggregator]"
+      safe filtered(1: required MapLibre tbVar, 2: optional Tranche debut, 3: optional Tranche fin) returns MapLibre :: "Variable vue sur [début ; fin[ seulement, p. ex. après la chauffe [tb-var-filtered]"
+      safe overPeriod(1: required MapLibre tbVar, 2: required Tranche debut, 3: required Tranche fin) returns MapLibre :: "Moyenne pondérée par le temps, total et durée sur [début ; fin[ [mean, total, duration]"
     }
 
     // source: #39, auto_sim.sysreq REQ-CTL-004 (auto-opti:REQ-EXE-002) — aucun appel
@@ -372,10 +374,12 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: src/auto_sim/indicators.cljc (#14)
-    interface IndicateursEnLigne :: "auto-sim.indicators : définir des indicateurs (passages, saisies, file, occupation, séjours, attentes), les suivre au fil de la simulation ou les recalculer depuis la trace, les lire" satisfies [REQ-STAT-001] {
-      safe track(1: required ModeleDeSimulation model, 2: required MapLibre definitions) returns ModeleDeSimulation :: "Branche les indicateurs sur l'annuaire du modèle [track]"
-      safe recompute(1: required MapLibre definitions, 2: required list<ModeleDeSimulation> snapshots) returns MapLibre :: "Les mêmes indicateurs, depuis les instantanés [recompute]"
-      safe summary(1: required MapLibre indicators) returns MapLibre :: "Map plate de critères, à partir d'une fin de chauffe [summary]"
+    interface IndicateursEnLigne :: "auto-sim.indicators : décrire en données des indicateurs mesurés (passages, saisies, file, occupation, attentes) ou composés d'autres, les suivre au fil de la simulation ou les recalculer depuis la trace, les lire" satisfies [REQ-STAT-001, REQ-STAT-002] {
+      safe track(1: required ModeleDeSimulation model, 2: required MapLibre indicators) returns ModeleDeSimulation :: "Branche les indicateurs, faits de fonctions, sur l'annuaire du modèle [track]"
+      safe fromNames(1: required MapLibre registry, 2: required MapLibre indicators) returns MapLibre :: "Les indicateurs, depuis leur description en données : chaque nom est remplacé par la fonction du registre [from-names, registry]"
+      safe recompute(1: required list<ModeleDeSimulation> snapshots) returns MapLibre :: "Les mêmes indicateurs, depuis les instantanés [recompute]"
+      safe value(1: required ModeleDeSimulation snapshot, 2: required string nom) returns MapLibre :: "Un indicateur, mesuré ou composé, à la date de l'instantané [value]"
+      safe values(1: required ModeleDeSimulation snapshot, 2: required list<string> noms) returns MapLibre :: "Map plate de critères [values]"
     }
 
     // =========================================================================
@@ -521,7 +525,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       }
 
       // source: src/auto_sim/indicators.cljc (#14)
-      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation = tb-var d'auto-opti préconfigurées, branchées sur les événements par un middleware" satisfies [REQ-STAT-001] realizes module StatistiquesEnLigne {
+      component StatistiquesEnLigne :: "Indicateurs au fil de la simulation = tb-var d'auto-opti préconfigurées, branchées sur les événements par un middleware" satisfies [REQ-STAT-001, REQ-STAT-002] realizes module StatistiquesEnLigne {
         provides IndicateursEnLigne
         requires VariablesTemporelles
         requires EnroberLesExecutions

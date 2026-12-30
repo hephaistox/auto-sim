@@ -2,6 +2,7 @@
   "Property tests of the indicators (REQ-STAT-001, AC-039-03; #14): measured while the simulation runs, they are the ones
   computed afterwards from its trajectory, date by date."
   (:require
+   [auto-opti.tb-var                 :as opt-tb-var]
    [auto-sim                         :as-alias sim]
    [auto-sim.engine.model-generators :as sim-gen]
    [auto-sim.engine.rc.resource      :as sim-rc-resource]
@@ -11,13 +12,34 @@
    [clojure.test.check.generators    :as gen]
    [clojure.test.check.properties    :as prop]))
 
-(def ^:private definitions
-  {:passages (sut/passages :t0)
-   :consumed (sut/consumed-items :r0)
-   :queue (sut/queue-length :r0)
-   :wait (sut/waits :r0)})
+(defn- indicators
+  "The indicators, seen from date `from`"
+  [from]
+  {:passages {:measure [:passages :t0]
+              :tb-var :cumulative}
+   :consumed {:measure [:consumed-items :r0]
+              :tb-var :latest}
+   :queue {:measure [:queue-length :r0]
+           :tb-var :latest}
+   :waiting {:measure [:waiting :r0]
+             :tb-var :latest}
+   :warm-passages {:of :passages
+                   :by [:filtered from nil]}
+   :warm-consumed {:of :consumed
+                   :by [:filtered from nil]}
+   :warm-queue {:of :queue
+                :by [:filtered from nil]}
+   :nb-passages {:of :warm-passages
+                 :by :total}
+   :mean-consumed {:of :warm-consumed
+                   :by :mean}
+   :mean-queue {:of :warm-queue
+                :by :mean}})
 
-(defn- tracked [model-data] (sut/track (sim-gen/->model model-data) definitions))
+(defn- tracked
+  ([model-data] (tracked model-data 0))
+  ([model-data from]
+   (sut/track (sim-gen/->model model-data) (sut/from-names sut/registry (indicators from)))))
 
 (defn- value-at-dates
   "`(f state)` once the events of each date of `[from;to[` are executed, read from the `trajectory`"
@@ -36,37 +58,41 @@
          (prop/for-all [model-data (sim-gen/gen-model-data)]
                        (let [model (tracked model-data)]
                          (= (get-in (sim-engine/continue model) [::sim/state ::sim/indicators])
-                            (sut/recompute definitions (sim-gen/trajectory model))))))
+                            (sut/recompute (sim-gen/trajectory model))))))
 
 (defspec
  readings-are-computed-date-by-date-test
  300
  (prop/for-all
   [model-data (sim-gen/gen-model-data) from (gen/choose 0 8)]
-  (let [trajectory (sim-gen/trajectory (tracked model-data))
+  (let [trajectory (sim-gen/trajectory (tracked model-data from))
         {::sim/keys [bucket past-events]
          :as snapshot}
         (last trajectory)
-        indicator (partial sut/indicator snapshot)
         resource #(get-in % [::sim/resource :r0])
         mean?
         (fn [indicator-name f]
           (let [values (value-at-dates trajectory f from bucket)
-                mean (sut/mean (indicator indicator-name) from bucket)]
+                mean (sut/value snapshot indicator-name)]
             (if (empty? values) (nil? mean) (close? mean (/ (reduce + values) (count values))))))]
-    (and (mean? :consumed (comp sim-rc-resource/nb-consumed-resources resource))
-         (mean? :queue (comp count ::sim/queue resource))
+    (and (mean? :mean-consumed (comp sim-rc-resource/nb-consumed-resources resource))
+         (mean? :mean-queue (comp count ::sim/queue resource))
          (= (count (filter #(and (= :t0 (::sim/type %)) (<= from (::sim/bucket %))) past-events))
-            (if (<= from bucket) (sut/total (indicator :passages) from bucket) 0))))))
+            (sut/value snapshot :nb-passages))))))
 
-(defspec total-wait-is-the-area-of-the-queue-test
+(defspec waits-make-the-area-of-the-queue-test
          300
-         (prop/for-all [model-data (sim-gen/gen-model-data)]
-                       (let [{::sim/keys [bucket]
-                              :as snapshot}
-                             (sim-engine/continue (tracked model-data))
-                             {:keys [stays present]} (sut/indicator snapshot :wait)
-                             still-waiting (for [begun (vals present) from begun] (- bucket from))]
-                         (close? (reduce + (concat still-waiting (sut/durations stays 0 bucket)))
-                                 (* bucket
-                                    (or (sut/mean (sut/indicator snapshot :queue) 0 bucket) 0))))))
+         (prop/for-all
+          [model-data (sim-gen/gen-model-data)]
+          (let [{::sim/keys [bucket]
+                 :as snapshot}
+                (sim-engine/continue (tracked model-data))
+                at (fn [k date] (opt-tb-var/get-measure (sut/value snapshot k) date))
+                waits (sut/durations (opt-tb-var/stays (sut/value snapshot :waiting) 0 (inc bucket))
+                                     0
+                                     bucket)
+                area (* bucket (or (sut/value snapshot :mean-queue) 0))]
+            (and (every? #(= (at :queue %) (count (at :waiting %))) (range (inc bucket)))
+                 (if (empty? (at :waiting bucket))
+                   (close? (reduce + waits) area)
+                   (<= (reduce + waits) (+ area 1e-9)))))))

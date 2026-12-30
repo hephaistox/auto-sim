@@ -1136,18 +1136,18 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Statistiques en ligne [auto-sim.indicators]
     // #########################################################################
     module StatistiquesEnLigne :: "Indicateurs de simulation sur les tb-var d'auto-opti, mis à jour au fil des événements, égaux à leur recalcul depuis la trace [auto-sim.indicators]" {
-      satisfies [REQ-STAT-001]
+      satisfies [REQ-STAT-001, REQ-STAT-002]
       depends on { MoteurAEvenementsDiscrets Middlewares RessourcesEtConsommateurs }
 
       // source: src/auto_sim/indicators.cljc (#14)
-      enum IndicateurDeSimulation :: "Indicateurs fournis, comme tb-var préconfigurées ; un modèle définit aussi les siens (counter, level, stay)" {
+      enum IndicateurDeSimulation :: "Indicateurs fournis, comme tb-var préconfigurées ; un modèle ajoute les siens au registre (une fonction, ou level)" {
         nbPassages :: "Nombre de passages, et le débit [passages]"
         nbSaisies :: "Saisies d'une ressource [seizures]"
         longueurDeFile :: "Longueur de file, moyenne pondérée par le temps [queue-length]"
         itemsConsommes :: "[consumed-items]"
         itemsDisponibles :: "[available-items]"
         tauxDOccupation :: "Taux d'occupation d'une ressource [occupation-rate]"
-        tempsDAttente :: "Durée passée en file [waits]"
+        tempsDAttente :: "Durée passée en file [waiting]"
         tempsDeSejour :: "De la création à la destruction de chaque entité [sojourns]"
       }
     }

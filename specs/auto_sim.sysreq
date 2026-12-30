@@ -670,12 +670,23 @@ requirements "Statistiques en ligne" scoped-to StatistiquesEnLigne {
   prd-source "auto_sim.prd"
 
   REQ-STAT-001 "Indicateurs en ligne sur tb-var d'auto-opti" : event-driven
-    source "AC-027-01, AC-027-02, AC-027-03, AC-039-01, AC-039-02, AC-039-03, AC-039-04 ; #14 ; indicators.cljc ; test: indicators_test.cljc, indicators_prop_test.cljc"
+    source "AC-027-01, AC-027-02, AC-027-03, AC-039-01, AC-039-02, AC-039-03, AC-039-04 ; #14, #89 ; indicators.cljc ; test: indicators_test.cljc, indicators_prop_test.cljc"
     :: "Pas d'accumulateur maison : les dates de simulation sont des tranches entières de tb-var"
     "Quand un modèle suit des indicateurs (passages, saisies, longueur de file, items consommés et disponibles, taux
      d'occupation, temps de séjour et d'attente), auto-sim doit les calculer au fil de la simulation comme des tb-var
      d'auto-opti préconfigurées, en n'ajoutant que le branchement des événements sur elles, égaux à leur recalcul depuis
      la trace, et en rendre les moyennes, le débit et les durées à partir d'une fin de chauffe choisie."
+    priority must
+
+  REQ-STAT-002 "Indicateurs décrits en données" : ubiquitous
+    depends-on REQ-STAT-001
+    source "AC-027-01, AC-027-02, AC-039-02 ; #89, #91 ; indicators.cljc (registry, from-names, track, value) ; test: indicators_test.cljc (composed-test, functions-test, from-names-test, data-test, anomalies-test)"
+    :: "Deux couches : les indicateurs sont faits de fonctions, sans connaître de registre ; au-dessus, une description en
+        données nomme les fonctions d'un registre, que le modèle complète, et se traduit en indicateurs. Mesuré, un
+        indicateur a une fonction rendant une valeur ou nil (rien à stocker) et une tb-var ; composé, il a ceux dont il
+        part et une opération (filtre sur une période, moyenne, total, rapport…), calculée à la lecture seulement"
+    "auto-sim doit traduire en indicateurs, faits de fonctions, leur description en données, qui nomme les fonctions d'un
+     registre, chacun étant soit mesuré après chaque événement, soit composé d'autres indicateurs."
     priority must
 }
 
