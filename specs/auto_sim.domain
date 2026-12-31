@@ -983,7 +983,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Rendu web [auto-sim.ui (cljc), auto-sim (cljs)]
     // #########################################################################
     module RenduWeb :: "Composants de navigateur (reagent) pour montrer une simulation, sur l'état que l'application leur donne ; n'appellent du moteur que son pilote [auto-sim.ui.*, src/auto_sim/*]" {
-      satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-011, REQ-UI-012, REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-019, REQ-UI-022]
+      satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-005, REQ-UI-006, REQ-UI-007, REQ-UI-008, REQ-UI-009, REQ-UI-011, REQ-UI-012, REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-019, REQ-UI-022, REQ-UI-025, REQ-UI-026, REQ-UI-027]
       exposes { MontrerLaSimulation }
       depends on { Pilotage }
 
@@ -1112,6 +1112,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // NOTE: canevas (canvas.cljs), graphiques Chart.js (charts.cljs), courbe de convergence (ui/convergence_chart.cljc),
+      // carte d'une estimation (ui/estimate_card.cljc), tableau des itérations (ui/draws_table.cljc), dessin cumulatif (ui/cumulative_canvas.cljs),
       // panneau (modal.cljs) et curseur de vitesse (ui/speed.cljc) : présentation pure (infrastructure).
     }
 

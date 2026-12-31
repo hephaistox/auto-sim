@@ -917,6 +917,27 @@ requirements "Rendu web" scoped-to RenduWeb {
     "auto-sim doit tracer en SVG, styles en ligne, les estimations successives d'un indicateur, à 600 points au plus,
      avec leur intervalle de confiance et la valeur cible quand on les demande, sous un rôle image et un libellé accessible."
     priority should
+
+  REQ-UI-025 "Carte d'une estimation" : ubiquitous
+    source "#90 ; ui/estimate_card.cljc ; test: estimate_card_test.cljc, test/browser/montecarlo_display.mjs"
+    "auto-sim doit montrer dans une carte la dernière estimation d'un indicateur et, quand on les donne, son intervalle
+     de confiance, la valeur cible et l'écart ; l'explication du calcul doit s'ouvrir au pointeur comme au clavier."
+    priority should
+
+  REQ-UI-026 "Tableau des dernières itérations" : ubiquitous
+    source "#90 ; ui/draws_table.cljc ; test: draws_table_test.cljc, test/browser/montecarlo_display.mjs"
+    "auto-sim doit montrer dans un tableau les dernières itérations, la plus récente en haut, chaque colonne étant une
+     fonction de l'itération, avec des totaux quand on en donne ; il doit garder sa hauteur quand il manque des
+     itérations, et dire au pointeur comme au clavier le détail d'une ligne."
+    priority should
+
+  REQ-UI-027 "Dessin cumulatif" : ubiquitous
+    source "#90 ; ui/cumulative_canvas.cljs ; test: test/browser/portfolio.mjs, test/browser/montecarlo_display.mjs"
+    :: "Un demi-million d'éléments reste fluide : chacun n'est peint qu'une fois"
+    "auto-sim doit dessiner un élément par itération : les anciens peints une seule fois dans un canevas, sauf quand on
+     recule ou que le fond ou les couleurs changent, les derniers en SVG selon leur âge et leur survol ; l'itération
+     survolée est gardée par l'appelant, qui peut la partager avec une autre vue."
+    priority should
 }
 
 // -----------------------------------------------------------------------------

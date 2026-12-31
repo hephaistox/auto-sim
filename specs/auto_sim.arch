@@ -380,8 +380,10 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // =========================================================================
 
     // source: src/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc
-    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage, courbe de convergence, vues d'un démonstrateur ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
+    interface ComposantsDeSaisie :: "auto-sim.ui.* (cljc) : sélecteur de temps, réglage de vitesse, icônes, barre de pilotage, courbe de convergence, carte d'une estimation, tableau des itérations, vues d'un démonstrateur ; composants hiccup sans DOM" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019, REQ-UI-025, REQ-UI-026] {
       safe convergenceChart(1: required MapLibre options) returns Hiccup :: "Courbe SVG d'un estimateur, p. ex. la sortie de replications/convergence (#77) [ui.convergence-chart/convergence-chart]"
+      safe estimateCard(1: required MapLibre options) returns Hiccup :: "Carte d'une estimation, de sa cible et de l'écart (#90) [ui.estimate-card/estimate-card]"
+      safe drawsTable(1: required MapLibre options) returns Hiccup :: "Tableau des dernières itérations, colonnes en fonctions de l'itération (#90) [ui.draws-table/draws-table]"
       safe controlBarButtons(1: required MapLibre options) returns Hiccup :: "Boutons, actions en argument (#70) [ui.control-bar/buttons]"
       safe iterationInput(1: required MapLibre opts, 2: required long iteration, 3: required FonctionClojure onChange) returns Hiccup :: "[ui.control-bar/iteration-input]"
       safe pilotActions(1: required FonctionClojure updatePilot, 2: optional long maxIteration) returns MapLibre :: "Les actions du pilote du noyau, pour les boutons [ui.control-bar/pilot-actions]"
@@ -415,6 +417,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       safe step(1: required MapLibre canvas, 2: required MotCle direction) returns MapLibre :: "Un pas des éléments sélectionnés [ui.canvas-state/step]"
       safe toggleMoving(1: required MapLibre canvas) returns MapLibre :: "[ui.canvas-state/toggle-moving]"
       safe layout(1: required MapLibre opts, 2: required MapLibre state, 3: optional MapLibre pars) returns Hiccup :: "[canvas/layout]"
+    }
+
+    // source: src/auto_sim/ui/cumulative_canvas.cljs (#90)
+    interface DessinerAuFilDesIterations :: "Dessin d'un élément par itération : l'appelant dit comment peindre un ancien, dessiner un récent, et où est chacun" satisfies [REQ-UI-027] {
+      safe cumulativeCanvas(1: required MapLibre options) returns Hiccup :: "[ui.cumulative-canvas/cumulative-canvas]"
     }
 
     // source: src/auto_sim/ui/charts.cljs
@@ -537,9 +544,9 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
 
     // source: deps.edn (:paths ["src"] : ui/ est livré), src/auto_sim/ui/*.cljc
     // NOTE: ui/time_picker.cljc requiert auto-opti.maths (déclaré dans :deps).
-    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage, courbe de convergence, vues d'un démonstrateur), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019] {
-      // source: src/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/convergence_chart.cljc, ui/story_views.cljc, ui/palette.cljc
-      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), convergence-chart (#77), story-views (#75), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
+    container ComposantsDInterface :: "Composants hiccup sans DOM (sélecteur de temps, vitesse, icônes, barre de pilotage, courbe de convergence, carte d'une estimation, tableau des itérations, vues d'un démonstrateur), en cljc, livrés dans le jar du noyau" technology "Clojure/ClojureScript (.cljc), hiccup" satisfies [REQ-UI-001, REQ-UI-002, REQ-UI-003, REQ-UI-004, REQ-UI-019, REQ-UI-025, REQ-UI-026] {
+      // source: src/auto_sim/ui/time_picker.cljc, ui/speed.cljc, ui/links.cljc, ui/event.cljc, ui/control_bar.cljc, ui/convergence_chart.cljc, ui/estimate_card.cljc, ui/draws_table.cljc, ui/story_views.cljc, ui/palette.cljc
+      component ComposantsHiccup :: "time-picker, time-speed, control-bar (#70), convergence-chart (#77), estimate-card et draws-table (#90), story-views (#75), palette, links, opts (merge-opts), event (valeur d'un curseur, #17)" realizes module RenduWeb {
         provides ComposantsDeSaisie
         requires FonctionsMathematiques
       }
@@ -568,6 +575,11 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires ComposantsDeSaisie
       }
 
+      // source: src/auto_sim/ui/cumulative_canvas.cljs (#90)
+      component DessinCumulatif :: "Anciens éléments peints une fois dans un canevas, derniers éléments en SVG au-dessus, survol gardé par l'appelant" satisfies [REQ-UI-027] realizes module RenduWeb {
+        provides DessinerAuFilDesIterations
+      }
+
       // source: src/auto_sim/ui/charts.cljs
       component Graphiques :: "Graphiques barres, bulles, anneau, courbe, polaire sur Chart.js global" satisfies [REQ-UI-011] realizes module RenduWeb {
         provides GraphiquesDeSimulation
@@ -581,6 +593,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation
         requires RaconterUneSimulation
+        requires DessinerAuFilDesIterations
         requires ComposantsDeSaisie
         requires EstimationDUneMoyenne
         requires IndicateursEnLigne
@@ -660,6 +673,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti:REQ-EXE-002)"
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "par la façade auto-sim.alea (replication-seed, #40)"
     connect Replications.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "convergence, aggregate (auto-opti#98)"
+    connect DemonstrateurMonteCarlo.DessinerAuFilDesIterations -> DessinCumulatif.DessinerAuFilDesIterations over "Composant reagent" sync
     connect DemonstrateurMonteCarlo.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "proportion : l'estimation de π à partir des comptes"
     connect DemonstrateurMonteCarlo.IndicateursEnLigne -> StatistiquesEnLigne.IndicateursEnLigne over "Appel de fonction" sync :: "la fléchette de chaque date et le nombre de vertes (#89, #90)"
     // source: src/auto_sim/indicators.cljc (#14)
@@ -706,6 +720,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     // source: env/portfolio/src/auto_sim/**/*_scenes.cljs (requires de pilot-player, ui.control-bar, animation, modal, canvas, charts, ui.*)
     connect Portfolio -> PilotageEtAnimation.MontrerLaSimulation over "Composant reagent" sync
     connect Portfolio -> Canevas.CanevasDeRendu over "Composant reagent" sync
+    connect Portfolio -> DessinCumulatif.DessinerAuFilDesIterations over "Composant reagent" sync
     connect Portfolio -> Graphiques.GraphiquesDeSimulation over "Appel de fonction" sync
     connect Portfolio -> ComposantsHiccup.ComposantsDeSaisie over "Appel de fonction" sync
 

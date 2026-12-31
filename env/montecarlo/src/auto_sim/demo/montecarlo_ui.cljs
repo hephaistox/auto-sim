@@ -2,7 +2,8 @@
   "Screen of the Monte-Carlo demonstrator (#47): the screen of a story (`auto-sim.ui.story-screen`), which tells its story
   (`auto-sim.demo.montecarlo-scene/story`) over its simulation (`auto-sim.demo.montecarlo`), with the views of its own:
   the drawing of the points, the counter of green and red points with the estimation of π they give, and the table of
-  the last draws. The convergence chart is the generic one.
+  the last draws. They are built on generic components, given the rules of drawing, the columns and the texts of the
+  demonstrator.
 
   The element of the page gives the language (`data-lang`), the address may give the scene, the level of reading and no
   voice, see `auto-sim.ui.story-screen`. The voice is recorded by `bb voice` and served with the demonstrator.
@@ -16,6 +17,9 @@
    [auto-sim.engine.pilot            :as sim-pilot]
    [auto-sim.indicators              :as sim-indicators]
    [auto-sim.ui.convergence-chart    :refer [convergence-chart]]
+   [auto-sim.ui.cumulative-canvas    :refer [cumulative-canvas]]
+   [auto-sim.ui.draws-table          :refer [draws-table]]
+   [auto-sim.ui.estimate-card        :refer [estimate-card]]
    [auto-sim.ui.palette              :refer [color]]
    [auto-sim.ui.story-screen         :as sim-screen]
    [auto-sim.ui.story-screen.browser :as sim-browser]
@@ -170,73 +174,51 @@
                      :component-will-unmount #(js/window.removeEventListener "keydown" listener)
                      :reagent-render (fn [_] nil)})))
 
-(defn- old-points
-  "The faded points, all but the 10 last ones, drawn on a canvas under the drawing, with the square and the circle
-  colored under them: a new point draws only itself, so half a million points stay smooth. Everything is drawn again
-  only when points go away or the square or the circle appears."
-  [_points _n-old _square? _circle?]
-  (let [canvas (atom nil)
-        drawn (atom nil)
-        size 1000
-        px (fn [v] (* size (/ (+ v 1.06) 2.12)))
-        py (fn [v] (* size (/ (- 1.06 v) 2.12)))
-        paint! (fn [points n-old square? circle?]
-                 (when-let [c @canvas]
-                   (let [ctx (.getContext c "2d")
-                         {:keys [k bg]} @drawn
-                         green (sim-browser/css-color c :faded-green)
-                         red (sim-browser/css-color c :faded-red)
-                         soft (sim-browser/css-color c :soft)
-                         ;; The page may change its colors, from light to dark
-                         bg-now [square? circle? green red soft]
-                         from (if (and (= bg bg-now) k (<= k n-old)) k 0)
-                         r 3]
-                     (when (zero? from)
-                       (.clearRect ctx 0 0 size size)
-                       (when square?
-                         (set! (.-fillStyle ctx) soft)
-                         (.fillRect ctx (px -1) (py 1) (- (px 1) (px -1)) (- (py -1) (py 1))))
-                       (when circle?
-                         (set! (.-fillStyle ctx) "rgba(46, 125, 50, 0.06)")
-                         (.beginPath ctx)
-                         (.arc ctx (px 0) (py 0) (- (px 1) (px 0)) 0 (* 2 js/Math.PI))
-                         (.fill ctx)))
-                     (loop [i from]
-                       (when (< i n-old)
-                         (let [{::mc/keys [x y in?]} (point-at points i)]
-                           (set! (.-fillStyle ctx) (if in? green red))
-                           (.fillRect ctx (- (px x) r) (- (py y) r) (* 2 r) (* 2 r)))
-                         (recur (inc i))))
-                     (reset! drawn {:k n-old
-                                    :bg bg-now}))))
-        paint-args! (fn [this]
-                      (let [[_ points n-old square? circle?] (r/argv this)]
-                        (paint! points n-old square? circle?)))]
-    (r/create-class {:display-name "old-points"
-                     :component-did-mount paint-args!
-                     :component-did-update paint-args!
-                     :reagent-render (fn [_ _ _ _] [:canvas {:ref #(reset! canvas %)
-                                                             :width size
-                                                             :height size
-                                                             :style {:position "absolute"
-                                                                     :inset 0
-                                                                     :width "100%"
-                                                                     :height "100%"
-                                                                     :pointer-events "none"}}])})))
+(def ^:private view-box
+  "The square `[-1;1]²` and its margins; the ordinates of the SVG go down, those of the points go up."
+  [-1.06 -1.06 2.12 2.12])
 
-(defn- nearest
-  "The number of the point of `points` nearest to (`px`, `py`) within `radius`: looked for among all the points when
-  they are few, among the 10 last ones else; nil when none."
-  [points px py radius]
-  (let [n (:n points)]
-    (loop [i (if (<= n 20000) 0 (max 0 (- n 10)))
-           best nil
-           best-d (* radius radius)]
-      (if (< i n)
-        (let [{::mc/keys [x y]} (point-at points i)
-              d (+ (* (- x px) (- x px)) (* (- y py) (- y py)))]
-          (if (<= d best-d) (recur (inc i) i d) (recur (inc i) best best-d)))
-        best))))
+(defn- colors-of
+  "The colors of the page the canvas `c` is painted with."
+  [c]
+  (mapv #(sim-browser/css-color c %) [:faded-green :faded-red :soft]))
+
+(defn- draw-background
+  "The square and the circle colored under the points."
+  [square? circle? ctx px py [_ _ soft]]
+  (when square?
+    (set! (.-fillStyle ctx) soft)
+    (.fillRect ctx (px -1) (py -1) (- (px 1) (px -1)) (- (py 1) (py -1))))
+  (when circle?
+    (set! (.-fillStyle ctx) "rgba(46, 125, 50, 0.06)")
+    (.beginPath ctx)
+    (.arc ctx (px 0) (py 0) (- (px 1) (px 0)) 0 (* 2 js/Math.PI))
+    (.fill ctx)))
+
+(defn- draw-old
+  "The old point `i`, faded."
+  [points ctx px py i [green red]]
+  (let [{::mc/keys [x y in?]} (point-at points i)]
+    (set! (.-fillStyle ctx) (if in? green red))
+    (.fillRect ctx (- (px x) 3) (- (py (- y)) 3) 6 6)))
+
+(defn- draw-recent
+  "A recent point, vivid, the last one circled; the one hovered, ringed."
+  [points {:keys [i age hovered?]}]
+  (let [{::mc/keys [x y in?]} (point-at points i)
+        last? (zero? age)]
+    [:circle {:cx x
+              :cy (- y)
+              :r (cond
+                   hovered? 0.06
+                   last? 0.045
+                   :else 0.03)
+              :fill (color (if in? :green :red))
+              :stroke (cond
+                        hovered? (color :accent)
+                        last? (color :text))
+              :stroke-width (if hovered? 0.02 0.014)
+              :style {:cursor "pointer"}}]))
 
 (defn- rope
   "π told with a rope, at the level of discovery: a rope of length π winds into a perfect circle 1 wide, when `read?`
@@ -362,96 +344,76 @@
                  (not (:points revealed)) (assoc :n 0))
         n (:n points)
         hover (:hover @state)
-        n-old (max 0 (- n 10))
+        square? (boolean (:square revealed))
+        circle? (boolean (:circle revealed))
         ;; Its color alone changes for who asks for less motion: a line getting thicker moves
         stroke-change
         (if (sim-browser/reduced-motion?) "stroke 0.6s" "stroke 0.6s, stroke-width 0.6s")]
     [:div {:style {:position "relative"}}
-     [old-points points n-old (boolean (:square revealed)) (boolean (:circle revealed))]
-     [:svg {:view-box "-1.06 -1.06 2.12 2.12"
-            :role "img"
-            :aria-label (get-in dic [:drawing-label lang])
-            :style {:width "100%"
-                    :display "block"
-                    :position "relative"}
-            :on-mouse-move
-            (fn [e]
-              (let [box (.getBoundingClientRect (.-currentTarget e))
-                    x (- (* 2.12 (/ (- (.-clientX e) (.-left box)) (.-width box))) 1.06)
-                    y (- 1.06 (* 2.12 (/ (- (.-clientY e) (.-top box)) (.-height box))))
-                    i (nearest points x y 0.04)]
-                (when (not= i (:hover @state)) (swap! state assoc :hover i))))
-            :on-mouse-leave #(swap! state assoc :hover nil)}
-      (when-not (:square revealed)
-        (if (= :discovery (:level @state))
-          [rope (let [{:keys [phase playing?]} @state] (and playing? (= :read phase)))]
-          [:text {:x 0
-                  :y 0.12
-                  :text-anchor "middle"
-                  :font-size 0.42
-                  :font-weight 700
-                  :fill (color :muted)}
-           "π = ?"]))
-      [:g {:transform "scale(1,-1)"
-           :style {:opacity (if (:square revealed) 1 0)
-                   :transition "opacity 1s"}}
-       [:rect {:x -1
-               :y -1
-               :width 2
-               :height 2
-               :fill "none"
-               :stroke (color (if (= scene-id :square) :accent :text))
-               :stroke-width (if (= scene-id :square) 0.03 0.01)
-               :style {:transition stroke-change}}]
-       (when (:circle revealed)
-         [:circle {:cx 0
-                   :cy 0
-                   :r 1
-                   :fill "none"
-                   :stroke (color (if (= scene-id :circle) :accent :text))
-                   :stroke-width (if (= scene-id :circle) 0.03 0.01)
-                   :style {:transition stroke-change}}])
-       (when (= scene-id :circle)
-         [:line {:x1 0
-                 :y1 0
-                 :x2 1
-                 :y2 0
-                 :stroke (color :accent)
-                 :stroke-width 0.02}])
-       (for [i (range n-old n)
-             :let [{::mc/keys [x y in?]} (point-at points i)
-                   last? (= i (dec n))]]
-         ^{:key i}
-         [:circle {:cx x
-                   :cy y
-                   :r (if last? 0.045 0.03)
-                   :fill (color (if in? :green :red))
-                   :stroke (when last? (color :text))
-                   :stroke-width 0.014
-                   :style {:cursor "pointer"}}])
-       (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
-         [:circle {:cx x
-                   :cy y
-                   :r 0.06
-                   :fill (color (if in? :green :red))
-                   :stroke (color :accent)
-                   :stroke-width 0.02
-                   :style {:pointer-events "none"}}])]
-      (let [label (fn [x y size text] [:text {:x x
-                                              :y y
-                                              :text-anchor "middle"
-                                              :font-size size
-                                              :font-weight 700
-                                              :fill (color :accent)}
-                                       text])]
-        (case scene-id
-          :square [:g
-                   (label 0 0.94 0.09 (get-in dic [:side lang]))
-                   (label 0 0.05 0.16 (str (get-in dic [:area lang]) " 4"))]
-          :circle [:g
-                   (label 0.5 -0.05 0.09 (get-in dic [:radius lang]))
-                   (label 0 0.3 0.16 (str (get-in dic [:area lang]) " π"))]
-          nil))]
+     [cumulative-canvas
+      {:n n
+       :view-box view-box
+       :colors-of colors-of
+       :draw-old (partial draw-old points)
+       :background-key [square? circle?]
+       :draw-background (partial draw-background square? circle?)
+       :draw-recent (partial draw-recent points)
+       :locate #(let [{::mc/keys [x y]} (point-at points %)] [x (- y)])
+       :hover-radius 0.04
+       :hovered hover
+       :on-hover #(swap! state assoc :hover %)
+       :svg-attrs {:aria-label (get-in dic [:drawing-label lang])}
+       :under [:g
+               (when-not (:square revealed)
+                 (if (= :discovery (:level @state))
+                   [rope (let [{:keys [phase playing?]} @state] (and playing? (= :read phase)))]
+                   [:text {:x 0
+                           :y 0.12
+                           :text-anchor "middle"
+                           :font-size 0.42
+                           :font-weight 700
+                           :fill (color :muted)}
+                    "π = ?"]))
+               [:g {:style {:opacity (if (:square revealed) 1 0)
+                            :transition "opacity 1s"}}
+                [:rect {:x -1
+                        :y -1
+                        :width 2
+                        :height 2
+                        :fill "none"
+                        :stroke (color (if (= scene-id :square) :accent :text))
+                        :stroke-width (if (= scene-id :square) 0.03 0.01)
+                        :style {:transition stroke-change}}]
+                (when (:circle revealed)
+                  [:circle {:cx 0
+                            :cy 0
+                            :r 1
+                            :fill "none"
+                            :stroke (color (if (= scene-id :circle) :accent :text))
+                            :stroke-width (if (= scene-id :circle) 0.03 0.01)
+                            :style {:transition stroke-change}}])
+                (when (= scene-id :circle)
+                  [:line {:x1 0
+                          :y1 0
+                          :x2 1
+                          :y2 0
+                          :stroke (color :accent)
+                          :stroke-width 0.02}])]]
+       :over (let [label (fn [x y size text] [:text {:x x
+                                                     :y y
+                                                     :text-anchor "middle"
+                                                     :font-size size
+                                                     :font-weight 700
+                                                     :fill (color :accent)}
+                                              text])]
+               (case scene-id
+                 :square [:g
+                          (label 0 0.94 0.09 (get-in dic [:side lang]))
+                          (label 0 0.05 0.16 (str (get-in dic [:area lang]) " 4"))]
+                 :circle [:g
+                          (label 0.5 -0.05 0.09 (get-in dic [:radius lang]))
+                          (label 0 0.3 0.16 (str (get-in dic [:area lang]) " π"))]
+                 nil))}]
      (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
        [:div {:style (merge digits
                             {:position "absolute"
@@ -483,117 +445,44 @@
 
 (defn- counter
   "The estimation of π given by the green and red points counted in the totals of the table, on the right under them,
-  beside π, the target; the estimation hovered, or
-  pressed, tells its formula: the area of the circle is about the area of the square times the share of green points."
+  beside π, the target; the estimation hovered, or pressed, tells its formula: the area of the circle is about the area
+  of the square times the share of green points."
   [_lang _tr _greens]
   (let [formula? (r/atom false)]
     (fn [lang tr greens]
       (let [n (:n greens)
             green (if (pos? n) ((:at greens) (dec n)) 0)
-            mean (when (pos? n) (:mean (mc/estimate green n)))]
+            mean (when (pos? n) (:mean (mc/estimate green n)))
+            fmt (partial sim-browser/fmt lang)]
         [:div
-         [:div {:style {:padding "0.8rem"
-                        :border-radius "8px"
-                        :background (color :accent-soft)
-                        :color (color :text)}}
-          [:div {:style {:font-size "1.5rem"
-                         :font-weight 800
-                         :color (color :text)
-                         :text-align "center"}}
-           "π"]
-          (let [heading (fn [text] [:h3 {:style {:margin 0
-                                                 :font-size "0.8rem"
-                                                 :font-weight 700
-                                                 :letter-spacing "0.05em"
-                                                 :text-transform "uppercase"
-                                                 :color (color :muted)}}
-                                    text])
-                side {:flex "1 1 13rem"
-                      :text-align "center"
-                      :padding "0.5rem"
-                      :border-radius "8px"
-                      :min-width 0}]
-            [:div {:style {:display "flex"
-                           :flex-direction "row-reverse"
-                           :align-items "stretch"
-                           :flex-wrap "wrap-reverse"
-                           :gap "0.8rem"
-                           :margin-top "0.4rem"}}
-             [:div {:style (merge side {:position "relative"})
-                    :on-mouse-enter #(reset! formula? true)
-                    :on-mouse-leave #(reset! formula? false)}
-              [heading (tr :estimate-title)]
-              (when (and @formula? mean)
-                [:div {:style (merge digits
-                                     {:position "absolute"
-                                      :top "100%"
-                                      :right 0
-                                      :z-index 2
-                                      :margin-top "0.3rem"
-                                      :white-space "normal"
-                                      :width "max-content"
-                                      :max-width "22rem"
-                                      :text-align "left"
-                                      :background (color :card)
-                                      :border (str "1px solid " (color :line))
-                                      :border-left (str "4px solid " (color :accent))
-                                      :border-radius "8px"
-                                      :box-shadow "0 4px 14px rgba(44, 62, 80, 0.18)"
-                                      :padding "0.5rem 0.75rem"
-                                      :font-size "0.95rem"
-                                      :line-height 1.5
-                                      :color (color :text)})}
-                 [:div (tr :formula)]
-                 [:div {:style {:font-weight 700}}
-                  "= 4 × " [:span {:style {:color (color :green)}}
-                            green]
-                  " / " n
-                  " = " [:span {:style {:color (color :accent)}}
-                         (sim-browser/fmt lang mean 4)]]])
-              [:button {:type "button"
-                        :aria-expanded (boolean (and @formula? mean))
-                        :title (tr :how)
-                        ;; The mouse opens it before the click
-                        :on-click #(reset! formula? (not (and @formula? (zero? (.-detail %)))))
-                        :on-blur #(reset! formula? false)
-                        :style (merge digits
-                                      {:padding 0
-                                       :border "none"
-                                       :background "none"
-                                       :font-family "inherit"
-                                       :font-size "clamp(1.8rem, 6.5vw, 2.8rem)"
-                                       :font-weight 800
-                                       :line-height 1.1
-                                       :color (color :accent)
-                                       :cursor "help"})}
-               (if mean (sim-browser/fmt lang mean 5) "—")]
-              [on-escape #(reset! formula? false)]]
-             [:div {:style (merge side
-                                  {:background (color :card)
-                                   :border (str "1px solid " (color :line))
-                                   :display "flex"
-                                   :flex-direction "column"
-                                   :justify-content "space-between"})}
-              [heading (str "◎ " (tr :target))]
-              [:div {:style (merge digits
-                                   {:font-size "clamp(1.8rem, 6.5vw, 2.8rem)"
-                                    :font-weight 800
-                                    :line-height 1.1
-                                    :color (color :text)})}
-               (str (sim-browser/fmt lang 3.14159 5) "…")]]])
-          [:div {:style (merge digits
-                               {:font-size "0.95rem"
-                                :color (color :muted)
-                                :text-align "center"
-                                :margin-top "0.2rem"})}
-           (str (tr :gap)
-                " : "
-                (if mean (sim-browser/fmt lang (abs (- mean js/Math.PI)) 5) "—"))]]]))))
+         [estimate-card
+          {:title "π"
+           :estimate {:label (tr :estimate-title)
+                      :value mean
+                      :digits 5}
+           :target {:label (str "◎ " (tr :target))
+                    :value js/Math.PI
+                    :digits 5
+                    :suffix "…"}
+           :gap-label (tr :gap)
+           :explanation [:<>
+                         [:div (tr :formula)]
+                         [:div {:style {:font-weight 700}}
+                          "= 4 × " [:span {:style {:color (color :green)}}
+                                    green]
+                          " / " n
+                          " = " [:span {:style {:color (color :accent)}}
+                                 (when mean (fmt mean 4))]]]
+           :explain-label (tr :how)
+           :explained? @formula?
+           :on-explain #(reset! formula? %)
+           :fmt fmt}]
+         [on-escape #(reset! formula? false)]]))))
 
 (defn- draw-told
-  "The draw `k` told in words, under its row at `top`: where it fell, why it is green or red, and the estimation of
+  "The draw `k` told in words: where it fell, why it is green or red, and the estimation of
   π it gives with the draws before it; in darts and a round at the level of discovery."
-  [lang level top {::mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
+  [lang level {::mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
   (let [darts? (= level :discovery)
         c (color (if in? :green :red))
         strong (fn [text] [:strong {:style {:color c}}
@@ -628,13 +517,7 @@
                        (if in? ", green." ", red."))
            :so-far (str green " green out of " k " so far")})]
     [:div {:style (merge digits
-                         {:position "absolute"
-                          :top top
-                          :left "8%"
-                          :right "8%"
-                          :z-index 2
-                          :pointer-events "none"
-                          :background (color :card)
+                         {:background (color :card)
                           :border (str "1px solid " (color :line))
                           :border-left (str "4px solid " c)
                           :border-radius "8px"
@@ -659,134 +542,60 @@
   "20rem 0 9rem")
 
 (defn- last-draws
-  "The 10 last draws, newest first, hover linked with the drawing; a row hovered, or its number reached by the keyboard,
-  tells its draw in words.
-
-  On a 320 px phone, the gaps between columns and the totals shrink, so that numbers of 6 digits stay in the frame."
+  "The last draws, newest first, hover linked with the drawing; a row hovered, or its number reached by the keyboard,
+  tells its draw in words. The widths of the columns are given, so that they do not move as the draws go by."
   [state lang tr points greens rows]
-  (let [n (:n points)
+  (let [n (:n greens)
         {:keys [hover row-top level]} @state
-        tell! (fn [i row]
-                (swap! state assoc :hover i :row-top (+ (.-offsetTop row) (.-offsetHeight row))))
-        hush! (fn [& _] (swap! state assoc :hover nil :row-top nil))
-        ;; Higher on a phone: two draws are never touched together, even half under the buttons of the story (WCAG 2.5.8)
-        padding (str (if (sim-views/phone? @state) "0.65em" "0.4em")
-                     " clamp(1px, calc(2cqi - 4px), 0.3em)")
-        th {:text-align "right"
-            :padding padding
-            :white-space "nowrap"
-            :font-weight 600
-            :font-size "0.85em"
-            :color (color :muted)
-            :border-bottom (str "2px solid " (color :line))}
-        td {:text-align "right"
-            :padding padding
-            :white-space "nowrap"
-            :font-variant-numeric "tabular-nums"}]
-    [:div {:style {:position "relative"
-                   :container-type "inline-size"}}
-     [:table {:style {:border-collapse "collapse"
-                      :table-layout "auto"
-                      :width "100%"
-                      :white-space "nowrap"
-                      :font-size "clamp(0.72rem, 3.1cqi, 1rem)"
-                      :color (color :text)}}
-      [:thead
-       [:tr
-        [:th {:style th}
-         "#"]
-        [:th {:style th}
-         (tr :distance)]
-        [:th {:style (assoc th :color (color :green))}
-         (tr :green)]
-        [:th {:style (assoc th :color (color :red))}
-         (tr :red)]
-        [:th {:style th}
-         "π ≈"]]]
-      [:tbody
-       (for [i (range (dec n) (max -1 (- n (inc rows))) -1)
-             :let [{::mc/keys [distance in?]} (point-at points i)
-                   {:keys [green red]} (count-at greens i)
-                   newest? (= i (dec n))]]
-         ^{:key i}
-         [:tr {:style {:background (cond
-                                     (= hover i) (color :accent-soft)
-                                     newest? (color :soft)
-                                     :else "transparent")
-                       :font-weight (if newest? 700 400)
-                       :border-bottom (str "1px solid " (color :line))
-                       :cursor "pointer"}
-               :on-mouse-enter #(tell! i (.-currentTarget %))
-               :on-mouse-leave hush!}
-          [:td {:style td}
-           [:button {:type "button"
-                     :aria-expanded (boolean (and row-top (= hover i)))
-                     :title (tr :draw-details)
-                     :on-focus #(let [button (.-currentTarget %)]
-                                  ;; The browser leaves it where it is when the story or the bar hides it
-                                  (.scrollIntoView button #js {:block "nearest"})
-                                  (tell! i (.closest button "tr")))
-                     :on-blur hush!
-                     :on-click #(if (and (= hover i) (zero? (.-detail %)))
-                                  (hush!)
-                                  (tell! i (.closest (.-currentTarget %) "tr")))
-                     :style {:min-width "24px"
-                             :min-height "24px"
-                             :scroll-margin sticky-room
-                             :padding 0
-                             :border "none"
-                             :background "none"
-                             :color "inherit"
-                             :font "inherit"
-                             :text-align "right"
-                             :cursor "pointer"}}
-            (inc i)]]
-          [:td {:style (assoc td :color (color (if in? :green :red)))}
-           (str (sim-browser/fmt lang distance 3) (if in? " < 1" " ≥ 1"))]
-          [:td {:style (assoc td :color (color :green))}
-           green]
-          [:td {:style (assoc td :color (color :red))}
-           red]
-          [:td {:style td}
-           (sim-browser/fmt lang (:mean (estimate-at greens i)) 4)]])
-       (for [row (range rows)
-             :let [i (- n 1 row)]
-             :when (neg? i)]
-         ^{:key (str "empty-" row)}
-         [:tr {:style {:border-bottom (str "1px solid " (color :line))}}
-          [:td {:style td
-                :col-span 5}
-           "\u00a0"]])]
-      [:tfoot
-       (let [{:keys [green red]} (if (pos? (:n greens))
-                                   (count-at greens (dec n))
-                                   {:green 0
-                                    :red 0})
-             total (assoc td
-                          :font-weight 800
-                          :font-size "clamp(1em, 3.6cqi, 1.15em)"
-                          :border-top (str "2px solid " (color :text)))]
-         [:tr
-          [:td {:style total}
-           n]
-          [:td {:style (assoc total :color (color :muted) :font-size "0.95em")}
-           (tr :total)]
-          [:td {:style (assoc total :color (color :green))}
-           green]
-          [:td {:style (assoc total :color (color :red))}
-           red]
-          [:td {:style (assoc total :color (color :muted) :font-size "0.95em")}
-           "↓"]])]]
-     [:div {:role "status"}
-      (when (and row-top hover (< hover n))
-        [draw-told
-         lang
-         level
-         row-top
-         (point-at points hover)
-         (count-at greens hover)
-         (estimate-at greens hover)
-         (inc hover)])]]))
+        fmt (partial sim-browser/fmt lang)
+        in? #(::mc/in? (point-at points %))
+        green-red #(color (if (in? %) :green :red))
+        {:keys [green red]} (if (pos? (:n greens))
+                              (count-at greens (dec n))
+                              {:green 0
+                               :red 0})]
+    [draws-table
+     {:n n
+      :rows rows
+      :columns [{:title "#"
+                 :value inc
+                 :total n
+                 :width "19%"}
+                {:title (tr :distance)
+                 :value #(str (fmt (::mc/distance (point-at points %)) 3)
+                              (if (in? %) " < 1" " ≥ 1"))
+                 :color green-red
+                 :total (tr :total)
+                 :label? true
+                 :width "25%"}
+                {:title (tr :green)
+                 :title-color (color :green)
+                 :value #(:green (count-at greens %))
+                 :color (constantly (color :green))
+                 :total green
+                 :total-color (color :green)
+                 :width "18%"}
+                {:title (tr :red)
+                 :title-color (color :red)
+                 :value #(:red (count-at greens %))
+                 :color (constantly (color :red))
+                 :total red
+                 :total-color (color :red)
+                 :width "18%"}
+                {:title "π ≈"
+                 :value #(fmt (:mean (estimate-at greens %)) 4)
+                 :total "↓"
+                 :label? true
+                 :width "20%"}]
+      :hovered hover
+      :hovered-top row-top
+      :on-hover #(swap! state assoc :hover %1 :row-top %2)
+      :detail-label (tr :draw-details)
+      ;; Two draws are never touched together, even half under the buttons of the story (WCAG 2.5.8)
+      :tall? (sim-views/phone? @state)
+      :scroll-margin sticky-room
+      :detail #(when-let [dart (point-at points %)]
+                 (draw-told lang level dart (count-at greens %) (estimate-at greens %) (inc %)))}]))
 
 (def ^:private columns
   "The estimation is always under the table, whose totals it uses."
