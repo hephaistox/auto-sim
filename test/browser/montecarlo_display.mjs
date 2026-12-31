@@ -101,7 +101,9 @@ async function checkPage({ baseUrl, scenes, screens, answers = false }) {
   // (socle:REQ-AFF-012) or spaced out (socle:REQ-ACC-013) too, no small target (socle:REQ-AFF-011), no long line
   // (socle:REQ-ACC-019)
   // French, and Polish, whose words are the longest
-  for (const [name, width, height, css, lang] of screens.flatMap(([n, w, h, c]) => ["fr", "pl"].map(l => [`${n}, ${l}`, w, h, c, l]))) {
+  for (const [name, width, height, css, lang] of screens.flatMap(([n, w, h, c]) =>
+    ["fr", "pl"].map(l => [`${n}, ${l}`, w, h, c, l]),
+  )) {
     await screen(width, height);
     // 0, the page before the story
     for (let scene = 0; scene <= scenes; scene++) {

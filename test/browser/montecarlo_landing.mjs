@@ -176,7 +176,9 @@ if (only.includes("csp"))
         deviceScaleFactor: 1,
         mobile: width < 600,
       });
-      await worker.send("Page.navigate", { url: `${baseUrl}/${lang}.html${scene ? `?scene=${scene}&level=${level}` : ""}` });
+      await worker.send("Page.navigate", {
+        url: `${baseUrl}/${lang}.html${scene ? `?scene=${scene}&level=${level}` : ""}`,
+      });
       await until(worker.evaluate, "document.querySelector('#demo-montecarlo')?.childElementCount");
       await sleep(700);
       const shown = await worker.evaluate("document.querySelector('#demo-montecarlo')?.childElementCount || 0");
