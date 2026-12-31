@@ -3,7 +3,7 @@
                   :output-to "target/ltest.js"
                   :target :node-test}
           :montecarlo {:asset-path "/demos/montecarlo/js"
-                       :modules {:montecarlo {:init-fn auto-sim.demo.montecarlo-ui/init}}
+                       :modules {:montecarlo {:init-fn auto-sim.demo.pi-ui/init}}
                        :output-dir "target/webjar/public/demos/montecarlo/js"
                        :target :browser}
           :portfolio {:asset-path "/js"

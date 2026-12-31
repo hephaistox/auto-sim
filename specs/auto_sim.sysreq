@@ -627,7 +627,7 @@ requirements "Réplications et aléa" scoped-to Replications {
     priority should
 
   REQ-CTL-006 "Pilotage pas à pas" : event-driven
-    source "#54 ; #88 (pause du pilote, ::sim/pause) ; engine/pilot.cljc, scheduler.cljc:with-temporary-stop ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test, model-stop-test ; utilisé par env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs"
+    source "#54 ; #88 (pause du pilote, ::sim/pause) ; engine/pilot.cljc, scheduler.cljc:with-temporary-stop ; test: pilot_test.cljc:step-test, back-test, advance-test, max-history-test, model-stop-test ; utilisé par env/montecarlo/src/auto_sim/demo/pi_ui.cljs"
     :: "Fonctions pures pilote -> pilote sur un historique borné de snapshots ; la minuterie reste dans l'interface"
     "Quand l'appelant demande un pas, une avance jusqu'à une date ou une itération, ou un retour à
      un pas antérieur, auto-sim doit rendre le snapshot correspondant par une fonction pure, sans laisser de critère
@@ -812,7 +812,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-014 "Démonstrateur Monte-Carlo" : event-driven
     depends-on REQ-CTL-006, REQ-ALE-002
-    source "US-016, AC-016-01, AC-016-02, AC-016-03, AC-016-14 ; #47 ; env/montecarlo/src/auto_sim/demo/montecarlo.cljc, env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: montecarlo_test.cljc, montecarlo_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
+    source "US-016, AC-016-01, AC-016-02, AC-016-03, AC-016-14 ; #47 ; env/montecarlo/src/auto_sim/demo/pi.cljc, env/montecarlo/src/auto_sim/demo/pi_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: pi_test.cljc, pi_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
 "Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
      dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter la simulation
      à événements discrets des fléchettes (une par date entière, tirée avec le générateur de la simulation), et afficher
@@ -858,7 +858,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     priority must
 
   REQ-UI-016 "Récit d'une simulation" : event-driven
-    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/auto_sim/story.cljc ; env/montecarlo/src/auto_sim/demo/montecarlo_scene.cljc ; test: story_test.cljc (récit fictif), montecarlo_scene_test.cljc, story_voice_test.clj (chaque récit de env/voice/stories.edn, #76)"
+    source "US-043, AC-043-01, AC-043-02, AC-043-03 ; #74 ; src/auto_sim/story.cljc ; env/montecarlo/src/auto_sim/demo/pi_scene.cljc ; test: story_test.cljc (récit fictif), pi_scene_test.cljc, story_voice_test.clj (chaque récit de env/voice/stories.edn, #76)"
     :: "Raconter n'importe quelle simulation sans réécrire la logique du récit ; auto-sim n'embarque aucune scène"
     "Quand un démonstrateur passe son récit (scènes, langues, niveaux de lecture, prononciations), auto-sim doit en
      rendre, pour une scène, les parties révélées jusque-là, la scène d'un nombre de tirages, le texte à un niveau de
@@ -921,7 +921,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-019 "Courbe de convergence" : ubiquitous
     depends-on REQ-CTL-005
-    source "US-045 ; #77 ; ui/convergence_chart.cljc ; env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs ; test: convergence_chart_test.cljc (dont la sortie de replications/convergence)"
+    source "US-045 ; #77 ; ui/convergence_chart.cljc ; env/montecarlo/src/auto_sim/demo/pi_ui.cljs ; test: convergence_chart_test.cljc (dont la sortie de replications/convergence)"
     "auto-sim doit tracer en SVG, styles en ligne, les estimations successives d'un indicateur, à 600 points au plus,
      avec leur intervalle de confiance et la valeur cible quand on les demande, sous un rôle image et un libellé accessible."
     priority should
@@ -1020,7 +1020,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
     priority should
 
   REQ-NFR-008 "Aucun code propre à une plateforme" : ubiquitous
-    source "#27 ; ui/time_picker.cljc, replications.cljc, env/montecarlo/src/auto_sim/demo/montecarlo.cljc, alea.cljc, engine/scheduler.cljc, engine/entity.cljc, engine/event_ordering.cljc, engine/rc/resource/consumption.cljc"
+    source "#27 ; ui/time_picker.cljc, replications.cljc, env/montecarlo/src/auto_sim/demo/pi.cljc, alea.cljc, engine/scheduler.cljc, engine/entity.cljc, engine/event_ordering.cljc, engine/rc/resource/consumption.cljc"
     :: "Porter auto-sim sur une autre plateforme ne doit pas toucher son code. Les fonctions numériques viennent
         d'auto-opti.maths, les erreurs attrapées et les positions dans une séquence d'auto-core. Seuls restent les
         require des bibliothèques de test. Vérifiée hors test : relecture"

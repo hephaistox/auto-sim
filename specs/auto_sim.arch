@@ -440,7 +440,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     }
 
     // source: auto_sim.sysreq REQ-UI-013, REQ-UI-014, #47 — aucun code
-    // source: env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs (init remplit l'élément d'id demo-montecarlo ;
+    // source: env/montecarlo/src/auto_sim/demo/pi_ui.cljs (init remplit l'élément d'id demo-montecarlo ;
     // jar de ressources sur GitHub Packages pour la landing, #47)
     interface LancerLeDemonstrateur :: "Démonstrateur Monte-Carlo (pi) : lancer la simulation des fléchettes, afficher résultat et convergence ; bundle public/demos/montecarlo/js/montecarlo.js, élément d'id demo-montecarlo" satisfies [REQ-UI-013, REQ-UI-014] {
     }
@@ -586,7 +586,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         requires GraphiquesChartJs
       }
 
-      // source: env/montecarlo/src/auto_sim/demo/montecarlo.cljc, montecarlo_scene.cljc, env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs
+      // source: env/montecarlo/src/auto_sim/demo/pi.cljc, pi_scene.cljc, env/montecarlo/src/auto_sim/demo/pi_ui.cljs
       // NOTE: sa voix passe par auto-sim.ui.story-screen.voice (src/auto_sim/ui/story_screen/voice.cljs : enregistrement, sinon synthèse du navigateur,
       // refus d'autoplay signalé) ; bb voice (env/voice/voice.clj) enregistre chaque récit de env/voice/stories.edn (#76).
       component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, le lecteur de récit la raconte, avec ses vues propres (dessin, estimation, tableau) ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur garde la fléchette de chaque date, un autre compte les vertes (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {

@@ -1,4 +1,4 @@
-(ns auto-sim.demo.montecarlo
+(ns auto-sim.demo.pi
   "Monte-Carlo demonstrator: estimation of π (#47).
 
   A discrete-event simulation throws a dart at each date (an integer, its bucket): a point of the square of side 2
@@ -14,7 +14,7 @@
   The simulation runs without any display, piloted by `auto-sim.engine.pilot`.
 
   A version written from scratch, with no auto-sim nor auto-opti, is its reference, test and documentation:
-  `test/demo/auto_sim/demo/montecarlo_scratch_test.cljc`."
+  `test/demo/auto_sim/demo/pi_scratch_test.cljc`."
   (:require
    [auto-opti.maths                :as opt-maths]
    [auto-opti.sample               :as opt-sample]

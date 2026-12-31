@@ -1,4 +1,4 @@
-(ns auto-sim.demo.montecarlo-scene
+(ns auto-sim.demo.pi-scene
   "The story of the Monte-Carlo demonstrator (#47): its scenes, in the format of `auto-sim.story` (#74).")
 
 (def scenes

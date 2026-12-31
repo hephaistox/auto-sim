@@ -1091,7 +1091,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
       }
-      // source: src/auto_sim/story.cljc (#74, US-043) ; les scènes de π sont dans env/montecarlo/src/auto_sim/demo/montecarlo_scene.cljc
+      // source: src/auto_sim/story.cljc (#74, US-043) ; les scènes de π sont dans env/montecarlo/src/auto_sim/demo/pi_scene.cljc
       value Recit :: "Un récit raconté sur une simulation, passé par le démonstrateur : auto-sim n'embarque aucune scène [auto-sim.story]" {
         fields {
           scenes : list<MapLibre> required :: "Jouées l'une après l'autre : id, titre et texte par langue, :say, :levels, :reveal, :focus, :draws [de à], :tutorial? [:scenes]"

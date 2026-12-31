@@ -1,6 +1,6 @@
-(ns auto-sim.demo.montecarlo-ui
+(ns auto-sim.demo.pi-ui
   "Screen of the Monte-Carlo demonstrator (#47): the screen of a story (`auto-sim.ui.story-screen`), which tells its story
-  (`auto-sim.demo.montecarlo-scene/story`) over its simulation (`auto-sim.demo.montecarlo`), with the views of its own:
+  (`auto-sim.demo.pi-scene/story`) over its simulation (`auto-sim.demo.pi`), with the views of its own:
   the drawing of the points, the counter of green and red points with the estimation of π they give, and the table of
   the last draws. They are built on generic components, given the rules of drawing, the columns and the texts of the
   demonstrator.
@@ -12,8 +12,8 @@
   for the half million of old points, styles are inline (CSP compatible)."
   (:require
    [auto-opti.tb-var                 :as opt-tb-var]
-   [auto-sim.demo.montecarlo         :as mc]
-   [auto-sim.demo.montecarlo-scene   :as mcs]
+   [auto-sim.demo.pi                 :as pi]
+   [auto-sim.demo.pi-scene           :as pi-scene]
    [auto-sim.engine.pilot            :as sim-pilot]
    [auto-sim.indicators              :as sim-indicators]
    [auto-sim.ui.convergence-chart    :refer [convergence-chart]]
@@ -129,11 +129,11 @@
   "What the views read in the indicators of `snapshot`: the points drawn, their number `:n` and `:darts`, see [[point-at]],
   and the green ones, `:n` and `:at`, the number of green points among the `i`+1 first ones."
   [snapshot]
-  (let [n (mc/nb-darts snapshot)]
+  (let [n (pi/nb-darts snapshot)]
     {:points {:n n
-              :darts (sim-indicators/value snapshot ::mc/darts)}
+              :darts (sim-indicators/value snapshot ::pi/darts)}
      :greens {:n n
-              :at (partial opt-tb-var/get-measure (sim-indicators/value snapshot ::mc/greens))}}))
+              :at (partial opt-tb-var/get-measure (sim-indicators/value snapshot ::pi/greens))}}))
 
 (defn- point-at
   "The point number `i`, from 0."
@@ -150,7 +150,7 @@
 (defn- estimate-at
   "The estimation of π with the `i`+1 first points."
   [greens i]
-  (mc/estimate ((:at greens) i) (inc i)))
+  (pi/estimate ((:at greens) i) (inc i)))
 
 (def ^:private digits
   "Numbers in figures of equal width, so a number changing does not move what is around it."
@@ -198,14 +198,14 @@
 (defn- draw-old
   "The old point `i`, faded."
   [points ctx px py i [green red]]
-  (let [{::mc/keys [x y in?]} (point-at points i)]
+  (let [{::pi/keys [x y in?]} (point-at points i)]
     (set! (.-fillStyle ctx) (if in? green red))
     (.fillRect ctx (- (px x) 3) (- (py (- y)) 3) 6 6)))
 
 (defn- draw-recent
   "A recent point, vivid, the last one circled; the one hovered, ringed."
   [points {:keys [i age hovered?]}]
-  (let [{::mc/keys [x y in?]} (point-at points i)
+  (let [{::pi/keys [x y in?]} (point-at points i)
         last? (zero? age)]
     [:circle {:cx x
               :cy (- y)
@@ -289,7 +289,7 @@
 
 (defn- distance-told
   "Where a draw fell, from its center, and on which side of the circle."
-  [lang {::mc/keys [distance in?]}]
+  [lang {::pi/keys [distance in?]}]
   (str (tr-distance lang) " : " (sim-browser/fmt lang distance 3) (if in? " < 1" " ≥ 1")))
 
 (defn- draw-cursor
@@ -301,7 +301,7 @@
       (let [n (:n points)
             tr #(get-in dic [% lang])
             shown (min n (inc (or (:hover @state) (dec n))))
-            {::mc/keys [in?]
+            {::pi/keys [in?]
              :as point}
             (point-at points (dec shown))]
         (when (pos? n)
@@ -358,7 +358,7 @@
        :background-key [square? circle?]
        :draw-background (partial draw-background square? circle?)
        :draw-recent (partial draw-recent points)
-       :locate #(let [{::mc/keys [x y]} (point-at points %)] [x (- y)])
+       :locate #(let [{::pi/keys [x y]} (point-at points %)] [x (- y)])
        :hover-radius 0.04
        :hovered hover
        :on-hover #(swap! state assoc :hover %)
@@ -414,7 +414,7 @@
                           (label 0.5 -0.05 0.09 (get-in dic [:radius lang]))
                           (label 0 0.3 0.16 (str (get-in dic [:area lang]) " π"))]
                  nil))}]
-     (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
+     (when-let [{::pi/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
        [:div {:style (merge digits
                             {:position "absolute"
                              :left (str (* 100 (/ (+ x 1.06) 2.12)) "%")
@@ -452,7 +452,7 @@
     (fn [lang tr greens]
       (let [n (:n greens)
             green (if (pos? n) ((:at greens) (dec n)) 0)
-            mean (when (pos? n) (:mean (mc/estimate green n)))
+            mean (when (pos? n) (:mean (pi/estimate green n)))
             fmt (partial sim-browser/fmt lang)]
         [:div
          [estimate-card
@@ -482,7 +482,7 @@
 (defn- draw-told
   "The draw `k` told in words: where it fell, why it is green or red, and the estimation of
   π it gives with the draws before it; in darts and a round at the level of discovery."
-  [lang level {::mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
+  [lang level {::pi/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
   (let [darts? (= level :discovery)
         c (color (if in? :green :red))
         strong (fn [text] [:strong {:style {:color c}}
@@ -548,7 +548,7 @@
   (let [n (:n greens)
         {:keys [hover row-top level]} @state
         fmt (partial sim-browser/fmt lang)
-        in? #(::mc/in? (point-at points %))
+        in? #(::pi/in? (point-at points %))
         green-red #(color (if (in? %) :green :red))
         {:keys [green red]} (if (pos? (:n greens))
                               (count-at greens (dec n))
@@ -562,7 +562,7 @@
                  :total n
                  :width "19%"}
                 {:title (tr :distance)
-                 :value #(str (fmt (::mc/distance (point-at points %)) 3)
+                 :value #(str (fmt (::pi/distance (point-at points %)) 3)
                               (if (in? %) " < 1" " ≥ 1"))
                  :color green-red
                  :total (tr :total)
@@ -619,7 +619,7 @@
                :keeps-colors? true
                :content [:div {:style {:max-width "520px"
                                        :margin "0 auto"}}
-                         [drawing state lang points shown (:id (nth mcs/scenes scene))]]}
+                         [drawing state lang points shown (:id (nth pi-scene/scenes scene))]]}
      :counter {:label :counter-title
                :title :counter-title
                :title-hidden? true
@@ -651,7 +651,7 @@
   (let [{:keys [pilot lang]} @state
         {{:keys [n at]} :greens} (draws-of (sim-pilot/current pilot))]
     (when (and (:counter shown) (pos? n))
-      (let [mean (sim-browser/fmt lang (:mean (mc/estimate (at (dec n)) n)) 5)
+      (let [mean (sim-browser/fmt lang (:mean (pi/estimate (at (dec n)) n)) 5)
             n (sim-browser/fmt lang n 0)]
         (case lang
           :fr (str "Notre estimation après " n " tirages : " mean)
@@ -669,10 +669,11 @@
     (reset! root (rdc/create-root el))
     (rdc/render @root
                 [sim-screen/story-screen
-                 {:story mcs/story
-                  :pilot (sim-pilot/start (mc/model mc/master-seed mc/n-max))
-                  :lang (get (set (:langs mcs/story)) (keyword (.. el -dataset -lang)) :fr)
+                 {:story pi-scene/story
+                  :pilot (sim-pilot/start (pi/model pi/master-seed pi/n-max))
+                  :lang (get (set (:langs pi-scene/story)) (keyword (.. el -dataset -lang)) :fr)
                   :voice-dir "/demos/montecarlo/voice/"
+                  ;; The former name of the demonstrator: another one would lose the choices of the visitors
                   :storage-key "auto-sim.demo.montecarlo"
                   :dic dic
                   :view-of {:square :drawing

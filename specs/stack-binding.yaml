@@ -37,7 +37,7 @@ conventions:
     DelaisAleatoires: "auto-sim.random-delay (#69)"
     FacadeAlea: "auto-sim.alea (#38)"
     Replications: "auto-sim.replications (boucle locale R1, #39)"
-    DemonstrateurMonteCarlo: "auto-sim.demo.montecarlo (cljc) et auto-sim.demo.montecarlo-ui (cljs, reagent) ; voix : auto-sim.ui.story-screen.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/auto_sim/demo/montecarlo_scratch_test.cljc (#47)"
+    DemonstrateurMonteCarlo: "auto-sim.demo.pi (cljc) et auto-sim.demo.pi-ui (cljs, reagent) ; voix : auto-sim.ui.story-screen.voice (cljs) et bb voice (env/voice, #76) ; build shadow-cljs :montecarlo ; bb montecarlo, bb webjar → com.github.hephaistox/demo-montecarlo ; référence from scratch : test/demo/auto_sim/demo/pi_scratch_test.cljc (#47)"
     DemosEtTests: "aucun démonstrateur livré ; démos de test : auto-sim.{demo-entity-test, demo-machine-route-test, demo-resource-test, demo-stock-dimensionning-test, three-machines-infinite-stock-test}"
   # Interface typée de l'architecture → forme Clojure
   interfaces:
@@ -56,7 +56,7 @@ conventions:
     GrainesParAdresse: "auto-opti.seed, par la façade auto-sim.alea (child-seed, replication-seed)"
     FonctionsMathematiques: "auto-opti.maths (ceil, sqrt…) : ui.time-picker"
     EstimationDUneMoyenne: "auto-opti.sample (convergence, aggregate, proportion) : replications"
-    EstimationDePi: "auto-opti.problems.montecarlo (dart, estimate) : demo.montecarlo"
+    EstimationDePi: "auto-opti.problems.montecarlo (dart, estimate) : demo.pi"
     VariablesTemporelles: "aucune (à construire, tb-var d'auto-opti)"
     MoteurDExecution: "aucun (à construire, port d'exécution d'auto-opti, auto-opti:REQ-EXE-002)"
   # Annuaires : un seul subsiste ; le reste est passé en fonctions (REQ-NFR-002 : fonctions dans le moteur, annuaire seulement en bordure)
@@ -103,7 +103,7 @@ protocols:
 libraries:
   langage:  { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.8.1686 en CI)" }
   autoCore: { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main", usage: "auto-core.error/try-all (engine.scheduler, engine.entity), REQ-NFR-008 ; auto-core.log/warn-data (engine.anomalies, engine.scheduler, engine.rc : option C, #61) ; auto-core.data.priority-map (engine.event-queue, #8)" }
-  autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git, épinglé sur main", usage: "par la façade auto-sim.alea : prng, proba-dist, seed (graines par adresse) ; maths (ui.time-picker, replications, demo.montecarlo) ; tb-var (indicators, demo.montecarlo)" }
+  autoOpti: { lib: com.github.hephaistox/auto-opti, version: "git, épinglé sur main", usage: "par la façade auto-sim.alea : prng, proba-dist, seed (graines par adresse) ; maths (ui.time-picker, replications, demo.pi) ; tb-var (indicators, demo.pi)" }
 
 # Bibliothèques de l'alias :cljs-deps (rendu web, interface, portfolio)
 cljs:

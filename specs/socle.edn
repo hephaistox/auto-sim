@@ -955,7 +955,7 @@
    {:titre "Structure exposée"
     :statut :tenue
     :preuve
-    "Chaque vue du démonstrateur a son titre h2, visible ou réservé aux liseurs d'écran, l'estimation et la cible un h3 (ui/story_views.cljc, montecarlo_ui.cljs) ; tableau avec ses en-têtes ; axe-core dans bb browser-test"
+    "Chaque vue du démonstrateur a son titre h2, visible ou réservé aux liseurs d'écran, l'estimation et la cible un h3 (ui/story_views.cljc, pi_ui.cljs) ; tableau avec ses en-têtes ; axe-core dans bb browser-test"
     :le "2026-12-24"
     :avis {:verdict :accord
            :le "2026-12-26"

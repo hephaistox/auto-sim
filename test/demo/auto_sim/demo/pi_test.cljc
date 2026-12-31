@@ -1,9 +1,9 @@
-(ns auto-sim.demo.montecarlo-test
+(ns auto-sim.demo.pi-test
   (:require
    [auto-opti.maths           :as opt-maths]
    [auto-opti.tb-var          :as opt-tb-var]
    [auto-sim                  :as-alias sim]
-   [auto-sim.demo.montecarlo  :as sut]
+   [auto-sim.demo.pi          :as sut]
    [auto-sim.engine.pilot     :as sim-pilot]
    [auto-sim.engine.scheduler :as sim-engine]
    [auto-sim.indicators       :as sim-indicators]

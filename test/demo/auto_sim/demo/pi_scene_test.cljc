@@ -1,9 +1,9 @@
-(ns auto-sim.demo.montecarlo-scene-test
+(ns auto-sim.demo.pi-scene-test
   (:require
-   [auto-sim.demo.montecarlo       :as mc]
-   [auto-sim.demo.montecarlo-scene :as sut]
-   [auto-sim.story                 :as sim-story]
-   [clojure.string                 :as str]
+   [auto-sim.demo.pi       :as pi]
+   [auto-sim.demo.pi-scene :as sut]
+   [auto-sim.story         :as sim-story]
+   [clojure.string         :as str]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
@@ -11,7 +11,7 @@
 
 (deftest story-test
   (is (= [] (sim-story/anomalies sut/story)) "A story without anomaly")
-  (is (= [0 mc/n-max] [(first (:draws (first scenes))) (second (:draws (peek scenes)))])
+  (is (= [0 pi/n-max] [(first (:draws (first scenes))) (second (:draws (peek scenes)))])
       "The scenes go from no draw to all of them")
   (is (= #{} (sim-story/revealed sut/story 0)) "At the start, the text alone")
   (is (= #{:square :circle :points :table :counter :chart :band}
@@ -20,7 +20,7 @@
   (is (= 4 (sim-story/scene-of sut/story 1)))
   (is (= 6 (sim-story/scene-of sut/story 2)))
   (is (= 9 (sim-story/scene-of sut/story 11)))
-  (is (= :decimals (:id (scenes (sim-story/scene-of sut/story mc/n-max))))))
+  (is (= :decimals (:id (scenes (sim-story/scene-of sut/story pi/n-max))))))
 
 (deftest voice-test
   (is (str/starts-with? (sim-story/spoken sut/story 0 :school :fr)

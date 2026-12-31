@@ -1,7 +1,7 @@
-(ns auto-sim.demo.montecarlo-scratch-test
+(ns auto-sim.demo.pi-scratch-test
   "The Monte-Carlo estimation of π written from scratch: no auto-sim, no auto-opti, only arithmetic.
 
-  It is not delivered; it is the reference of the delivered demonstrator (`auto-sim.demo.montecarlo`, a simulation
+  It is not delivered; it is the reference of the delivered demonstrator (`auto-sim.demo.pi`, a simulation
   of auto-sim drawing through `auto-sim.alea`), its test and its
   documentation: the whole method fits in the few functions below.
 
@@ -16,7 +16,7 @@
      `1.96 × sqrt(variance / n)`."
   (:require
    [auto-opti.tb-var          :as opt-tb-var]
-   [auto-sim.demo.montecarlo  :as mc]
+   [auto-sim.demo.pi          :as pi]
    [auto-sim.engine.scheduler :as sim-engine]
    [auto-sim.indicators       :as sim-indicators]
    #?(:clj [clojure.test :refer [deftest is testing]]
@@ -86,12 +86,12 @@
     (is (<= (- mean ci-half-width) pi (+ mean ci-half-width)) "π is in the confidence interval")))
 
 (deftest delivered-demonstrator-test
-  (let [snapshot (sim-engine/continue (mc/model mc/master-seed 1000))
+  (let [snapshot (sim-engine/continue (pi/model pi/master-seed 1000))
         read-all #(opt-tb-var/get-measures (sim-indicators/value snapshot %) (range 1000))
-        delivered-points (read-all ::mc/darts)
+        delivered-points (read-all ::pi/darts)
         delivered
-        (into [] (map-indexed (fn [i green] (mc/estimate green (inc i)))) (read-all ::mc/greens))
-        reference (estimates (map ::mc/in? delivered-points))]
+        (into [] (map-indexed (fn [i green] (pi/estimate green (inc i)))) (read-all ::pi/greens))
+        reference (estimates (map ::pi/in? delivered-points))]
     (testing
       "On the points of the delivered demonstrator, the estimation from scratch gives the same results"
       (is (= (count reference) (count delivered)))
@@ -105,7 +105,7 @@
                        reference
                        delivered))
           "Same confidence intervals"))
-    (is (every? (fn [{::mc/keys [x y in?]}] (= in? (< (+ (* x x) (* y y)) 1))) delivered-points)
+    (is (every? (fn [{::pi/keys [x y in?]}] (= in? (< (+ (* x x) (* y y)) 1))) delivered-points)
         "The delivered points are classified as from scratch")
     (testing "Both generators estimate π with the same precision"
       (let [d (peek delivered)
