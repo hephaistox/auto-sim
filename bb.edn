@@ -56,67 +56,59 @@
                      [auto-build.echo :refer [level1-header]]]
           :task (-> (task-deploy/deploy level1-header "." "main" (current-task) release-consumers)
                     exit)}
-  deps
-  {:doc
-   "Upgrade dependencies: hephaistox pins on their main, clojure ones and tools published since 7 days (at once with --security), shadow-cljs npm on its jar"
-   :requires [[auto-build.tasks.maintenance :as maintenance]
-              [auto-build.echo :refer [level1-header]]]
-   :task (-> (maintenance/upgrade level1-header
-                                  "."
-                                  (boolean (some #{"--security" "-s"} *command-line-args*)))
-             exit)}
-  deps-check
-  {:doc
-   "Dependencies up to date for main: hephaistox pins, no local one, shadow-cljs, socle references and registry"
-   :requires [[auto-build.tasks.maintenance :as maintenance]
-              [auto-build.echo :refer [level1-header]]]
-   :task (-> (or (maintenance/check level1-header ".") 0)
-             exit)}
+  deps {:doc
+        "Upgrade dependencies: hephaistox pins, clojure, tools of 7 days (at once with --security)"
+        :requires [[auto-build.tasks.maintenance :as maintenance]
+                   [auto-build.echo :refer [level1-header]]]
+        :task (-> (maintenance/upgrade level1-header
+                                       "."
+                                       (boolean (some #{"--security" "-s"} *command-line-args*)))
+                  exit)}
+  deps-check {:doc "Dependencies up to date for main, and every requirement of the socle classified"
+              :requires [[auto-build.tasks.maintenance :as maintenance]
+                         [auto-build.echo :refer [level1-header]]]
+              :task (-> (or (maintenance/check level1-header ".") 0)
+                        exit)}
   deps-used {:doc "Fail when a delivered dependency is not used by the code"
              :requires [[auto-build.tasks.deps-used :as build-deps-used]
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (build-deps-used/deps-used level1-header "." ["src"])
                        exit)}
-  docs
-  {:doc
-   "Publish the documentation of a commit, the only one online; run by the Documentation workflow each time main moves"
-   :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
-   :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" ":codox")
-             exit)}
+  docs {:doc "Publish the documentation of a commit; run by « Documentation » each time main moves"
+        :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
+        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" ":codox")
+                  exit)}
   format {:doc "Format source code: Clojure, JavaScript, style sheets, pages and shell scripts"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
           :task (exit (task-format/format level1-header "." (current-task) web))}
-  gha
-  {:doc
-   "Every test, exactly what the workflow « Commit validation » runs, part by part: a new one is added here"
-   :requires [[auto-build.tasks.gha :as gha] [auto-build.echo :refer [level1-header]]]
-   :task
-   (exit
-    (gha/gha
-     level1-header
-     "."
-     [["tests"
-       ["bb lint" "bb clj-test all -v" "bb cljs-node-test ltest -v" "bb deps-used" "bb resources"]]
-      ["properties" ["bb prop-test" "bb cljs-node-test prop-test -v"]]
-      ["security" ["bb montecarlo-check csp"]]
-      ["story" ["bb montecarlo-check story"]]
-      ["display" ["bb montecarlo-check display"]]
-      ["accessibility" ["bb montecarlo-check a11y-wide"]]
-      ["accessibility-phone" ["bb montecarlo-check a11y-phone"]]
-      ["portfolio" ["bb portfolio-check"]]]))}
+  gha {:doc "Every test, exactly what « Commit validation » runs: a new one is added here"
+       :requires [[auto-build.tasks.gha :as gha] [auto-build.echo :refer [level1-header]]]
+       :task (exit (gha/gha level1-header
+                            "."
+                            [["tests"
+                              ["bb lint"
+                               "bb clj-test all -v"
+                               "bb cljs-node-test ltest -v"
+                               "bb deps-used"
+                               "bb resources"]]
+                             ["properties" ["bb prop-test" "bb cljs-node-test prop-test -v"]]
+                             ["security" ["bb montecarlo-check csp"]]
+                             ["story" ["bb montecarlo-check story"]]
+                             ["display" ["bb montecarlo-check display"]]
+                             ["accessibility" ["bb montecarlo-check a11y-wide"]]
+                             ["accessibility-phone" ["bb montecarlo-check a11y-phone"]]
+                             ["portfolio" ["bb portfolio-check"]]]))}
   la {:doc "Deliver the work: tested, validated on a branch, then on main, a release candidate"
       :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
       :task (exit (ship/ship level1-header "." path))}
   lint {:doc "Lint source code: Clojure, JavaScript, style sheets, pages and shell scripts"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (exit (task-lint/lint level1-header ["src" "test" "env"] "." (current-task) web))}
-  local
-  {:doc
-   "Try by hand, before delivering: the Monte-Carlo demonstrator, on http://localhost:3010, and the portfolio, on http://localhost:3002"
-   :extra-paths ["env/serve"]
-   :requires [[dev-server]]
-   :task (exit (dev-server/run ["montecarlo" "portfolio"]))}
+  local {:doc "Try by hand, before delivering: the Monte-Carlo demonstrator and the portfolio"
+         :extra-paths ["env/serve"]
+         :requires [[dev-server]]
+         :task (exit (dev-server/run ["montecarlo" "portfolio"]))}
   montecarlo
   {:doc "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010 and opens it"
    :extra-paths ["env/serve"]
@@ -124,28 +116,24 @@
    :task (exit (dev-server/run ["montecarlo"]))}
   montecarlo-check
   {:depends [montecarlo-release]
-   :doc
-   "Release bundle of the Monte-Carlo demonstrator under the CSP of the landing (every scene and level) and axe audit; `bb montecarlo-check csp,story` for some of csp, story, display, a11y-wide and a11y-phone"
+   :doc "Demonstrator bundle under the CSP of the landing, and axe audit; `csp,story` for some"
    :task
    (apply
     shell
     "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json"
     (when-let [checks (first *command-line-args*)] [(str "--only=" checks)]))}
-  montecarlo-prod
-  {:doc
-   "Publish a version of the Monte-Carlo demonstrator, candidate 1.2.3-rc.1 then final 1.2.3, by the workflow « Publish demo-montecarlo », and follow it"
-   :extra-paths ["env/montecarlo/build"]
-   :requires [[montecarlo-release] [auto-build.echo :refer [level1-header]]]
-   :task (exit (montecarlo-release/run level1-header *command-line-args*))}
+  montecarlo-prod {:doc
+                   "Publish the demonstrator: candidate 1.2.3-rc.1, then final 1.2.3, and follow it"
+                   :extra-paths ["env/montecarlo/build"]
+                   :requires [[montecarlo-release] [auto-build.echo :refer [level1-header]]]
+                   :task (exit (montecarlo-release/run level1-header *command-line-args*))}
   montecarlo-publishable
-  {:doc
-   "Fail when a version of the Monte-Carlo demonstrator can't be published on this commit: candidate <v>-rc.<n> first, then <v> once the landing serves it"
+  {:doc "Fail when a version of the demonstrator can't be published on this commit"
    :extra-paths ["env/montecarlo/build"]
    :requires [[montecarlo-publishable]]
    :task (exit (montecarlo-publishable/run (first *command-line-args*)))}
   montecarlo-release
-  {:doc
-   "Release bundle of the Monte-Carlo demonstrator in target/demo-montecarlo/public/demos/montecarlo/js"
+  {:doc "Release bundle of the Monte-Carlo demonstrator, in target/demo-montecarlo"
    :requires [[auto-build.project.chantier :as chantier] [babashka.fs :as fs]]
    :task (do (fs/delete-tree "target/demo-montecarlo")
              (fs/delete-tree ".shadow-cljs/builds/montecarlo/release")
@@ -158,23 +146,19 @@
                       "montecarlo"
                       "--config-merge"
                       "{:output-dir \"target/demo-montecarlo/public/demos/montecarlo/js\"}"])))}
-  portfolio
-  {:doc
-   "Portfolio of the user interface components (#18): compiles it, serves it on http://localhost:3002 and opens it"
-   :extra-paths ["env/serve"]
-   :requires [[dev-server]]
-   :task (exit (dev-server/run ["portfolio"]))}
+  portfolio {:doc "Portfolio of the user interface components: compiles it, serves it and opens it"
+             :extra-paths ["env/serve"]
+             :requires [[dev-server]]
+             :task (exit (dev-server/run ["portfolio"]))}
   portfolio-check
   {:doc "Every scene of the portfolio in a real Chrome: axe audit, light and dark, and its errors"
    :requires [[auto-build.project.chantier :as chantier] [babashka.fs :as fs]]
    :task (do (fs/delete-tree "target/scenes")
              (apply shell (chantier/shadow-cmd "." ["npx" "shadow-cljs" "release" "scenes"]))
              (shell "node test/browser/portfolio.mjs target/scenes target/portfolio-audit.json"))}
-  prod
-  {:doc
-   "Release: `bb prod 1.2.3` tags the current commit of main, once every project using it runs it in production"
-   :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
-   :task (exit (ship/promote level1-header "." path))}
+  prod {:doc "Release: `bb prod 1.2.3` tags the current commit of main, once its users run it"
+        :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
+        :task (exit (ship/promote level1-header "." path))}
   prop-test
   {:doc
    "Property tests (test/prop), a part of gha run beside the other tests by the CI, and not by bp"
@@ -201,16 +185,15 @@
         :task (shell "bb clj-test all")}
   tidy
   {:doc
-   "Check the work is over: nothing uncommitted, unpushed, no stray branch, issue or PR, the chain green"
+   "Check the work is over: all committed and pushed, no stray branch, issue or PR, chain green"
    :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
    :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"] release-consumers)
              exit)}
-  voice
-  {:doc
-   "Records the voice of the demonstrators with Piper, for the paragraphs whose text changed; `bb voice <demonstrator>` for one"
-   :extra-paths ["env/voice"]
-   :requires [[voice]]
-   :task (apply voice/-main *command-line-args*)}
+  voice {:doc
+         "Record the changed paragraphs of the demonstrators; `bb voice <demonstrator>` for one"
+         :extra-paths ["env/voice"]
+         :requires [[voice]]
+         :task (apply voice/-main *command-line-args*)}
   vulns {:doc "Fail when a dependency has a published vulnerability of critical or high severity"
          :requires [[auto-build.tasks.vulns :as build-vulns]
                     [auto-build.echo :refer [level1-header]]]
@@ -220,9 +203,7 @@
                                       {:compiled {:clojure {:cljs-deps ["reagent/reagent"]}
                                                   :npm ["react" "react-dom"]}})
                    exit)}
-  webjar
-  {:depends [montecarlo-release]
-   :doc
-   "Webjar com.github.hephaistox/demo-montecarlo in target/ (release bundle under public/demos/montecarlo); `bb webjar <version>`"
-   :task (shell "clojure -T:webjar jar :version"
-                (pr-str (or (first *command-line-args*) "0.0.1-SNAPSHOT")))}}}
+  webjar {:depends [montecarlo-release]
+          :doc "Webjar com.github.hephaistox/demo-montecarlo in target/; `bb webjar <version>`"
+          :task (shell "clojure -T:webjar jar :version"
+                       (pr-str (or (first *command-line-args*) "0.0.1-SNAPSHOT")))}}}
