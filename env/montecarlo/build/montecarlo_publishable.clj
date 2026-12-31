@@ -22,9 +22,9 @@
   "What blocks a candidate in the repository."
   []
   (map #(str/join ": " %)
-       (repo-state/candidate-findings (version/without-publication (repo-state/remote-facts "."
-                                                                                            "main"))
-                                      ["main" "gh-pages"])))
+       (repo-state/version-findings (version/without-publication (repo-state/remote-facts "."
+                                                                                          "main"))
+                                    ["main" "gh-pages"])))
 
 (defn- landing
   "What the landing has in production, on its `main`."
