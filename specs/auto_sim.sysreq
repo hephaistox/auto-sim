@@ -359,14 +359,15 @@ requirements "Entités" scoped-to Entites {
      d'autre événement ; l'événement puits avec historique (evt-sink-with-history) doit les conserver."
     priority should
 
-  // NOTE : le générateur avance à chaque tirage ; rejouer depuis un instantané antérieur tire d'autres durées.
+  // NOTE : la durée est tirée avec le générateur de la simulation (REQ-ALE-003) ; sans lui, avec celui de la loi, et
+  // rejouer depuis un instantané antérieur tire alors d'autres durées.
   REQ-ENT-015 "Délai aléatoire" : event-driven
-    depends-on REQ-ALE-002
-    source "AC-025-02 ; #69 ; random_delay.cljc:replay, schedule, evt-replay ; test: random_delay_test.cljc"
+    depends-on REQ-ALE-002, REQ-ALE-003
+    source "AC-025-02 ; #69, #88 ; random_delay.cljc:replay, schedule, evt-replay ; test: random_delay_test.cljc"
     :: "Pannes, réparations, inter-arrivées, sans tirer d'aléa dans le moteur"
     "Quand un événement demande à être rejoué, ou à en planifier un autre pour son entité, après une durée constante ou
-     tirée d'une loi d'auto-opti, auto-sim doit le dater de la tranche courante plus cette durée, aux mêmes dates en clj
-     et en cljs à graine fixée ; une durée absente, négative ou non entière doit être une erreur rendue par l'événement,
+     tirée d'une loi d'auto-opti avec le générateur de la simulation, auto-sim doit le dater de la tranche courante plus
+     cette durée, aux mêmes dates en clj et en cljs à graine fixée, et quand on revient en arrière puis repart ; une durée absente, négative ou non entière doit être une erreur rendue par l'événement,
      sans rien planifier."
     priority should
 }
@@ -583,10 +584,10 @@ requirements "Gammes" scoped-to Gammes {
     priority must
 
   REQ-GAM-002 "Gamme tirée selon sa probabilité" : event-driven
-    depends-on REQ-GAM-001
-    source "AC-028-01 ; src/auto_sim/production/routings.cljc:pick-route-id, draw ; test: routings_test.cljc:draw-test"
+    depends-on REQ-GAM-001, REQ-ALE-003
+    source "AC-028-01 ; #88 ; src/auto_sim/production/routings.cljc:pick-route-id, draw ; test: routings_test.cljc:draw-test, draw-with-prng-test"
     "Quand un modèle demande la gamme d'un nouveau produit, auto-sim doit tirer un identifiant de gamme selon la loi
-     catégorielle des gammes."
+     catégorielle des gammes, avec le générateur donné par l'événement, sinon celui du démarrage."
     priority must
 
   // NOTE (#37) : les durées sont tirées avec la gamme (routings/draw), l'exécution (route, machine) ne voit que des
@@ -653,12 +654,12 @@ requirements "Réplications et aléa" scoped-to Replications {
 
   REQ-ALE-003 "Générateur de la simulation : créé par le modèle, donné par le moteur, copié par le pilote" : event-driven
     depends-on REQ-ALE-002, REQ-SIM-001, REQ-CTL-006
-    source "#88 ; engine/scheduler.cljc:initial-snapshot, run-snapshot ; engine/pilot.cljc:to-run ; alea.cljc:prng, copy ; test: scheduler_test.cljc:initial-snapshot-test, prng-test, pilot_test.cljc:replay-test, alea_test.cljc:prng-test, copy-test"
-    :: "Décision (2026-12-30, #88) : générateur à état seulement. Les plus rapides n'existent qu'ainsi ; dans une simulation, le sans état n'est pas plus rapide, et un événement qui oublie de rendre le générateur avancé tire toujours la même valeur. Le moteur simule avec ce qu'on lui donne, revenir à un état passé relève du pilotage : sans pilote, relancer le même instantané tire les valeurs suivantes. Limite : une loi tire avec le générateur reçu à sa construction, que le pilote ne copie pas (random-delay, gammes)"
+    source "#88 ; engine/scheduler.cljc:initial-snapshot, run-snapshot ; engine/pilot.cljc:to-run ; alea.cljc:prng, copy, draw, resolve ; test: scheduler_test.cljc:initial-snapshot-test, prng-test, pilot_test.cljc:replay-test, alea_test.cljc:prng-test, copy-test, draw-with-prng-test, random_delay_test.cljc:replay-from-a-former-snapshot-test"
+    :: "Décision (2026-12-30, #88) : générateur à état seulement. Les plus rapides n'existent qu'ainsi ; dans une simulation, le sans état n'est pas plus rapide, et un événement qui oublie de rendre le générateur avancé tire toujours la même valeur. Le moteur simule avec ce qu'on lui donne, revenir à un état passé relève du pilotage : sans pilote, relancer le même instantané tire les valeurs suivantes. Une loi garde le générateur reçu à sa construction, que le pilote ne copie pas : dans un événement, on lui donne celui de la simulation, ce que font les délais et les gammes"
     "Quand un modèle donne son générateur, créé d'une graine par la façade, auto-sim doit le garder dans l'instantané, à
      côté de l'état, et le donner tel quel à chaque événement ; le pilote, quand il exécute depuis un instantané de son
      historique, doit partir d'une copie de son générateur, de sorte que revenir en arrière puis repartir tire les mêmes
-     valeurs."
+     valeurs, celles des lois comprises quand l'événement leur donne ce générateur."
     priority should
 }
 

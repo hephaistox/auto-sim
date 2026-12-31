@@ -115,23 +115,25 @@
               :else
               (let [iteration-offset (inc iteration-offset)
                     rfuture-events (sim-queue/without-next queue)
-                    event-return (auto-error/try-all
-                                  (sim-queue/returned (event-execution
-                                                       (cond-> #::sim{:state state
-                                                                      :future-events rfuture-events}
-                                                         (some? prng) (assoc ::sim/prng prng))
-                                                       current-event
-                                                       event-bucket)
-                                                      rfuture-events)
-                                  (fn [e]
-                                    #::sim{:state state
-                                           :future-events rfuture-events
-                                           :stopping-criteria
-                                           [#::sim{:id ::sim/failed-event-execution
-                                                   :doc
-                                                   ["Internal error - failed execution of event"]
-                                                   :current-event current-event
-                                                   :exception e}]}))
+                    event-return
+                    (auto-error/try-all
+                     (sim-queue/returned (event-execution (if (some? prng)
+                                                            #::sim{:state state
+                                                                   :future-events rfuture-events
+                                                                   :prng prng}
+                                                            #::sim{:state state
+                                                                   :future-events rfuture-events})
+                                                          current-event
+                                                          event-bucket)
+                                         rfuture-events)
+                     (fn [e]
+                       #::sim{:state state
+                              :future-events rfuture-events
+                              :stopping-criteria
+                              [#::sim{:id ::sim/failed-event-execution
+                                      :doc ["Internal error - failed execution of event"]
+                                      :current-event current-event
+                                      :exception e}]}))
                     {new-future-events ::sim/future-events
                      new-state ::sim/state
                      new-stopping-criteria ::sim/stopping-criteria

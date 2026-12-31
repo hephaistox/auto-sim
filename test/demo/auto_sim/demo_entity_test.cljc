@@ -36,15 +36,17 @@
                          keys
                          count
                          (/ 1.))
+        prng (sim-alea/prng seed)
         route-prob-distribution (sim-alea/distribution
                                  #:auto-opti{:dstb-name :categorical
                                              :category-probabilities
                                              (update-vals routes (constantly route-proba))}
-                                 (sim-alea/prng seed))]
+                                 prng)]
     (->
       model-data
       (assoc ::sim/future-events [#::sim{:type :init
                                          :bucket 0}]
+             ::sim/prng prng
              ;;TODO Move sorter to have bucket first
              ::sim/sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket)
                                                (sim-ordering/types [:init :process-operation :end]))
@@ -57,7 +59,8 @@
                           :else (update-in [::sim/state ::nb] (fnil inc 0))
                           :else (update ::sim/future-events
                                         sim-queue/plan
-                                        (let [route-kw (sim-alea/draw route-prob-distribution)
+                                        (let [route-kw (sim-alea/draw route-prob-distribution
+                                                                      (::sim/prng event-return))
                                               route (get routes route-kw)]
                                           {::sim/bucket bucket
                                            ::route-kw route-kw

@@ -6,8 +6,11 @@
   gives the same dates on the JVM and in JavaScript; a number is a constant duration. The dates of a simulation being
   integers, the distribution should draw natural integers: `:uniform-int`, `:exponential-integer`, `:poisson`…
 
-  The engine draws nothing, hence this namespace out of `auto-sim.engine`. A generator advances at each draw: executing
-  an event again from a former snapshot draws another duration."
+  The duration is drawn with the generator of the simulation, `::sim/prng` of the `event-return`: `auto-sim.engine.pilot`
+  going back then forward again draws the same durations. A model without this generator draws with the one of the
+  distribution, and does not have them again.
+
+  The engine draws nothing, hence this namespace out of `auto-sim.engine`."
   (:require
    [auto-sim                    :as-alias sim]
    [auto-sim.alea               :as sim-alea]
@@ -15,11 +18,11 @@
    [auto-sim.engine.event-queue :as sim-queue]))
 
 (defn- after
-  "Draws `duration` and returns `(f event-return new-bucket)`, the date after this duration. A duration which is not a
+  "Draws `duration` with the generator of `event-return` and returns `(f event-return new-bucket)`, the date after this duration. A duration which is not a
   natural integer is an error of the event: nothing is scheduled."
   [event-return bucket duration f]
   (let [drawn (some-> duration
-                      sim-alea/resolve)]
+                      (sim-alea/resolve (::sim/prng event-return)))]
     (if (and (integer? drawn) (not (neg? drawn)))
       (f event-return (+ bucket drawn))
       (update event-return

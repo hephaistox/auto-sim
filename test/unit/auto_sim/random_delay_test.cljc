@@ -1,11 +1,13 @@
 (ns auto-sim.random-delay-test
   (:require
-   [auto-opti                      :as-alias opti]
-   [auto-sim                       :as-alias sim]
-   [auto-sim.alea                  :as sim-alea]
-   [auto-sim.engine.event-ordering :as sim-ordering]
-   [auto-sim.engine.scheduler      :as sim-engine]
-   [auto-sim.random-delay          :as sut]
+   [auto-opti                         :as-alias opti]
+   [auto-sim                          :as-alias sim]
+   [auto-sim.alea                     :as sim-alea]
+   [auto-sim.engine.event-ordering    :as sim-ordering]
+   [auto-sim.engine.pilot             :as sim-pilot]
+   [auto-sim.engine.scheduler         :as sim-engine]
+   [auto-sim.engine.stopping-criteria :as sim-sc]
+   [auto-sim.random-delay             :as sut]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
@@ -57,3 +59,29 @@
                               (comp (partial mapv ::sim/bucket) ::sim/past-events)))))]
     (is (= [8 [0 6 19 25 55 57 59 70]] (buckets)) "The same dates on every platform (REQ-NFR-001)")
     (is (= (buckets) (buckets)) "The same seed draws the same dates")))
+
+(deftest replay-from-a-former-snapshot-test
+  (let [prng (sim-alea/prng #uuid "e85427c1-ed25-4ed4-9b11-52238d268265")
+        time-between (sim-alea/distribution #::opti{:dstb-name :exponential-integer
+                                                    :rate 0.1}
+                                            prng)
+        end (-> #::sim{:prng prng
+                       :sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket))
+                       :event-registry {:breakdown (sut/evt-replay (fn [event-return _ _]
+                                                                     event-return)
+                                                                   time-between)}}
+                (sim-engine/initial-snapshot 0
+                                             {}
+                                             [#::sim{:type :breakdown
+                                                     :bucket 0}])
+                (sim-sc/stop-bucket 70)
+                (sim-pilot/start 3)
+                sim-pilot/fast-forward)
+        buckets #(mapv ::sim/bucket (::sim/past-events (sim-pilot/current %)))]
+    (is (= [0 6 19 25 55 57 59 70] (buckets end)) "The dates of the seed")
+    (is (= (buckets end)
+           (-> end
+               sim-pilot/rewind
+               sim-pilot/fast-forward
+               buckets))
+        "Going back then forward again, the same durations")))

@@ -73,6 +73,16 @@
          (let [routings (sut/start routes (prng))] [(sut/draw routings) (sut/draw routings)]))
       "The same draws on the JVM and in JavaScript (this expected value runs on both)"))
 
+(deftest draw-with-prng-test
+  (let [expected (let [routings (sut/start routes (prng))]
+                   (vec (repeatedly 20 #(sut/draw routings))))
+        routings (sut/start routes (sim-alea/prng #uuid "00000000-0000-0000-0000-000000000001"))]
+    (is (= expected (let [p (prng)] (vec (repeatedly 20 #(sut/draw routings p)))))
+        "The route and the processing times are drawn with the generator given")
+    (is (= (let [routings (sut/start routes (prng))]
+             (vec (repeatedly 20 #(sut/pick-route-id routings))))
+           (let [p (prng)] (vec (repeatedly 20 #(sut/pick-route-id routings p))))))))
+
 (deftest anomalies-test
   (let [ids (fn [routes] (mapv ::sim/id (sut/anomalies routes (prng))))]
     (is (= [] (ids routes)))

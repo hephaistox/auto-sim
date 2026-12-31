@@ -36,7 +36,7 @@
   (fn [event-return _ bucket]
     (let [{::sim/keys [state future-events]} event-return
           {:keys [n-jobs]} state
-          {::sim/keys [route]} (sim-routings/draw routings)]
+          {::sim/keys [route]} (sim-routings/draw routings (::sim/prng event-return))]
       #::sim{:state (-> state
                         (assoc :n-jobs (inc n-jobs)))
              :future-events (cond-> future-events
@@ -60,14 +60,16 @@
 
 (defn run
   []
-  (-> #::sim{:sorter order-stub
-             :event-registry {:new-job (new-job (sim-routings/start routes (sim-alea/prng seed)))
-                              :new-op new-op}}
-      (sim-engine/initial-snapshot 0
-                                   {:n-jobs 0}
-                                   [#::sim{:type :new-job
-                                           :bucket 0}])
-      sim-engine/continue))
+  (let [prng (sim-alea/prng seed)]
+    (-> #::sim{:prng prng
+               :sorter order-stub
+               :event-registry {:new-job (new-job (sim-routings/start routes prng))
+                                :new-op new-op}}
+        (sim-engine/initial-snapshot 0
+                                     {:n-jobs 0}
+                                     [#::sim{:type :new-job
+                                             :bucket 0}])
+        sim-engine/continue)))
 
 (deftest run-test
   (is (= [::sim/no-future-events] (mapv ::sim/id (::sim/stopping-criteria (run))))

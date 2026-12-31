@@ -36,8 +36,7 @@
 (defn distribution
   "A distribution of auto-opti, defined by `params` (`:auto-opti/dstb-name` and its parameters), drawing with `prng`.
 
-  It keeps this generator: `auto-sim.engine.pilot`, which copies the one of the snapshot only, does not draw the same
-  values again from it."
+  It keeps this generator. In an event, draw from it with the generator of the simulation, see [[draw]]."
   [params prng]
   (opt-dstb/distribution (assoc params ::opti/prng prng)))
 
@@ -46,12 +45,24 @@
   [params prng]
   (opt-dstb/valid-distribution (assoc params ::opti/prng prng)))
 
-(defn draw "A value drawn from `distribution`." [distribution] (opt-dstb/draw distribution))
+(defn draw
+  "A value drawn from `distribution` with `prng`, else, without it or when `nil`, with the generator the distribution keeps.
+
+  An event gives the generator of its `event-return`, `::sim/prng`: `auto-sim.engine.pilot` copies it, so going back then
+  forward again draws the same values, which the generator kept by the distribution does not."
+  ([distribution] (opt-dstb/draw distribution))
+  ([distribution prng]
+   ;; Every distribution of auto-opti is a record keeping its generator under `:prng`; most often it is this one. In
+   ;; JavaScript, `assoc` called on a record gets slower for every map of the simulation, hence `-assoc`
+   (opt-dstb/draw (if (or (nil? prng) (identical? prng (:prng distribution)))
+                    distribution
+                    #?(:clj (assoc distribution :prng prng)
+                       :cljs (-assoc distribution :prng prng))))))
 
 (defn resolve
-  "`value` as is when it is a number, else a value drawn from it, a distribution."
-  [value]
-  (opt-dstb/resolve value))
+  "`value` as is when it is a number, else a value drawn from it, a distribution, with `prng` as in [[draw]]."
+  ([value] (opt-dstb/resolve value))
+  ([value prng] (if (number? value) value (draw value prng))))
 
 (defn as-double
   "A double drawn with `prng` in `[min-double; max-double[`."

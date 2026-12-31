@@ -8,8 +8,17 @@
      * `:m` the machine,
      * `:pt` the processing time: a number, or the definition of a distribution (see `auto-sim.alea/distribution`).
 
-  Routings are generic, they are not tied to a family of problems (#37). Every draw uses the generator given to
-  `start`, so the same seed draws the same routes and the same processing times, on the JVM and in JavaScript."
+  Routings are generic, they are not tied to a family of problems (#37). The same seed draws the same routes and the same
+  processing times, on the JVM and in JavaScript. An event draws with the generator of the simulation, `::sim/prng` of its
+  `event-return`, so `auto-sim.engine.pilot` going back then forward again draws them again:
+
+  ```clojure
+  (let [prng (sim-alea/prng seed)
+        routings (sim-routings/start routes prng)]
+    {::sim/prng prng
+     ::sim/event-registry {:new-product (fn [event-return event bucket]
+                                          (let [product (sim-routings/draw routings (::sim/prng event-return))] …))}})
+  ```"
   (:require
    [auto-sim                  :as-alias sim]
    [auto-sim.alea             :as sim-alea]
@@ -103,17 +112,19 @@
                                              operations)))))}))
 
 (defn pick-route-id
-  "Draws a route id."
-  [routings]
-  (-> routings
-      ::sim/route-dstb
-      sim-alea/draw))
+  "Draws a route id with `prng`, else with the generator given to [[start]]."
+  ([routings] (pick-route-id routings nil))
+  ([routings prng]
+   (-> routings
+       ::sim/route-dstb
+       (sim-alea/draw prng))))
 
 (defn draw
-  "Draws a route and the processing times of its operations.
+  "Draws a route and the processing times of its operations with `prng`, else with the generator given to [[start]].
 
   Returns the data of an entity executing that route, see `auto-sim.production.route/entity-data`."
-  [routings]
-  (let [route-id (pick-route-id routings)
-        operations (get-in routings [::sim/routes route-id :operations])]
-    (sim-route/entity-data route-id (mapv #(update % :pt sim-alea/resolve) operations))))
+  ([routings] (draw routings nil))
+  ([routings prng]
+   (let [route-id (pick-route-id routings prng)
+         operations (get-in routings [::sim/routes route-id :operations])]
+     (sim-route/entity-data route-id (mapv #(update % :pt sim-alea/resolve prng) operations)))))

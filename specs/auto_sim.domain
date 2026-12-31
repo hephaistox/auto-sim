@@ -314,7 +314,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       spi interface AleaEtLois :: "Ce que la simulation attend d'auto-opti : des lois tirées sur un générateur reproductible, par la façade auto-sim.alea [prng, distribution, draw, resolve, replication-seeds]" {
         describes ProbaDistAutoOpti
         distribution(parametres: MapLibre) : LoiDeProbabilite :: "Construit une loi (:dstb-name, :prng ou :seed, paramètres) [auto-opti.proba-dist/distribution]"
-        tirer(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/draw]"
+        tirer(loi: LoiDeProbabilite) : decimal :: "Tire une valeur, avec le générateur de la simulation si l'événement le donne [auto-opti.proba-dist/draw]"
         resoudre(loi: LoiDeProbabilite) : decimal :: "Tire une valeur [auto-opti.proba-dist/resolve]"
       }
 
@@ -968,7 +968,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             } rejects "Tirage impossible : le modèle de gammes n'a pas été démarré"
             ProbaDistAutoOpti.resoudre(modele.loiDesGammes)
           }
-          tirer(modele: ModeleDeGammes) : list<OperationDeGamme> :: "Tire une gamme et les durées de ses opérations, toutes sur le générateur du modèle ; rend les données d'entité exécutées par Production [draw]" {
+          tirer(modele: ModeleDeGammes) : list<OperationDeGamme> :: "Tire une gamme et les durées de ses opérations, toutes avec le générateur de la simulation, sinon celui du démarrage ; rend les données d'entité exécutées par Production [draw]" {
             unsafe
             precondition modeleDemarre :: "La loi de choix existe" {
               modele.loiDesGammes is defined

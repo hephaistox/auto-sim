@@ -44,8 +44,10 @@
 (defn create-model
   [{::sim/keys [first-bucket waiting-time max-nb-entity routes seed]
     :as model-data}]
-  (let [routings (sim-routings/start routes (sim-alea/prng seed))]
+  (let [prng (sim-alea/prng seed)
+        routings (sim-routings/start routes prng)]
     (-> model-data
+        (assoc ::sim/prng prng)
         (sim-engine/initial-snapshot
          first-bucket
          {}
@@ -56,7 +58,7 @@
                                            (sim-ordering/fields ::product))
          ::sim/event-registry
          {:CE (fn [event-return event bucket]
-                (let [product-data (sim-routings/draw routings)]
+                (let [product-data (sim-routings/draw routings (::sim/prng event-return))]
                   (-> event-return
                       (sim-entity/schedule-entity-every event bucket ::product product-data)
                       (sim-entity/schedule-new-entity event bucket #::sim{:type :MT} bucket))))

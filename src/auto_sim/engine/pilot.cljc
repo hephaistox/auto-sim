@@ -10,7 +10,7 @@
   criteria added to reach a bucket or an iteration are temporary (#63): they are not left in the snapshots.
 
   Running again from a snapshot of the history draws the same values (REQ-ALE-003): the pilot runs with a copy of its
-  generator, `::sim/prng`. The distributions, which keep their own generator, are not concerned.
+  generator, `::sim/prng`. An event drawing from a distribution gives it this generator, see `auto-sim.alea/draw`.
 
   Specification: `specs/auto_sim.sysreq` REQ-CTL-006."
   (:require

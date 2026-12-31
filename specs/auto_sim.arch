@@ -286,8 +286,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     interface TirerLesGammes :: "auto-sim.production.routings : lister les machines, démarrer un modèle de gammes (durées en lois sur le générateur), tirer une gamme et ses durées" satisfies [REQ-GAM-001, REQ-GAM-002] realizes interface TirerLesGammes {
       safe machines(1: required ModeleDeGammes model) returns list<MotCle> :: "Machines triées [machines]"
       start(1: required ModeleDeGammes model, 2: required MapLibre prng) returns ModeleDeGammes :: "Transforme durées et probabilités en lois sur prng [start]"
-      pickRouteId(1: required ModeleDeGammes model) returns MotCle :: "Tire un identifiant de gamme (avance le générateur) [pick-route-id]"
-      draw(1: required ModeleDeGammes model) returns MapLibre :: "Tire une gamme et les durées de ses opérations ; rend les données d'entité de production.route [draw]"
+      pickRouteId(1: required ModeleDeGammes model, 2: optional MapLibre prng) returns MotCle :: "Tire un identifiant de gamme avec le générateur donné, sinon celui du démarrage (l'avance) [pick-route-id]"
+      draw(1: required ModeleDeGammes model, 2: optional MapLibre prng) returns MapLibre :: "Tire une gamme et les durées de ses opérations ; rend les données d'entité de production.route [draw]"
     }
 
     // SPI du domaine (module MoteurAEvenementsDiscrets) : aujourd'hui fourni directement par auto-opti.proba-dist,
@@ -300,8 +300,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
 
     interface LoisDeProbabilite :: "auto-opti.proba-dist : des lois tirées sur un générateur" satisfies [REQ-ALE-002] realizes interface AleaEtLois {
       distribution(1: required MapLibre parametres) returns LoiDeProbabilite :: "[auto-opti.proba-dist/distribution]"
-      draw(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/draw]"
-      resolve(1: required LoiDeProbabilite loi) returns double :: "[auto-opti.proba-dist/resolve]"
+      draw(1: required LoiDeProbabilite loi, 2: optional MapLibre generateur) returns double :: "Avec le générateur donné, sinon celui de la loi [auto-opti.proba-dist/draw]"
+      resolve(1: required LoiDeProbabilite loi, 2: optional MapLibre generateur) returns double :: "[auto-opti.proba-dist/resolve]"
     }
 
     // source: src/auto_sim/ui/time_picker.cljc (require auto-opti.maths ; REQ-NFR-008)

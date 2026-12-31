@@ -42,7 +42,7 @@
         prio (sim-rc-consumption/compare-by-order [:high])
         routings (sim-routings/start routes prng)]
     {:CE (fn [event-return event bucket]
-           (let [product-data (sim-routings/draw routings)]
+           (let [product-data (sim-routings/draw routings (::sim/prng event-return))]
              (-> event-return
                  (sim-entity/schedule-entity-every event bucket ::product product-data)
                  (sim-entity/schedule-new-entity event bucket #::sim{:type :PS} bucket))))
@@ -78,6 +78,7 @@
 (defn create-model
   [model-data]
   (let [{::sim/keys [starting-bucket waiting-time max-nb-entity]} model-data
+        prng (sim-alea/prng (::seed model-data))
         evt1 (sim-entity/create-entities-evt starting-bucket max-nb-entity waiting-time :CE)]
     (assoc (-> model-data
                (sim-engine/initial-snapshot starting-bucket {} [evt1])
@@ -88,7 +89,8 @@
            ::sim/sorter (sim-ordering/sorter (sim-ordering/fields ::sim/bucket)
                                              (sim-ordering/types [:CE :PS :IS :MP :OS :MT :PT])
                                              (sim-ordering/fields ::product))
-           ::sim/event-registry (event-types model-data (sim-alea/prng (::seed model-data))))))
+           ::sim/event-registry (event-types model-data prng)
+           ::sim/prng prng)))
 
 (deftest assembly-test
   (is

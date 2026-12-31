@@ -47,10 +47,12 @@ The route of a new product is drawn from a categorical distribution, each route 
 is created from a seed: the same seed gives the same draws, so the simulation is repeatable, on the JVM and in JavaScript.
 
 ```clojure
+(def prng (sim-alea/prng #uuid "e85427c1-ed25-4ed4-9b11-52238d26826e"))
+
 (def route-distribution
   (sim-alea/distribution #:auto-opti{:dstb-name :categorical
                                      :category-probabilities (update-vals routes (constantly 0.5))}
-                         (sim-alea/prng #uuid "e85427c1-ed25-4ed4-9b11-52238d26826e")))
+                         prng))
 
 (contains? routes (sim-alea/draw route-distribution))
 ;; => true
@@ -65,13 +67,16 @@ and its date, the `bucket`, and returns the `event-return` updated:
   one with `cancel` or move it to another date with `postpone`.
 - `::sim/state`: the state of the simulation, a map of yours.
 
+- `::sim/prng`: the generator of the model. Give it to each draw: going back in the simulation then forward again draws
+  the same values.
+
 Here, a product enters every 100 minutes, four in all, then goes through its operations:
 
 ```clojure
 (def event-registry
   {:init (fn [event-return _event bucket]
            (let [entered (get-in event-return [::sim/state :entered] 0)
-                 route (get routes (sim-alea/draw route-distribution))]
+                 route (get routes (sim-alea/draw route-distribution (::sim/prng event-return)))]
              (cond-> (-> event-return
                          (assoc-in [::sim/state :entered] (inc entered))
                          (update ::sim/future-events
@@ -115,7 +120,8 @@ its first state and its first events:
 
 ```clojure
 (def model
-  (sim-engine/initial-snapshot {::sim/sorter sorter
+  (sim-engine/initial-snapshot {::sim/prng prng
+                                ::sim/sorter sorter
                                 ::sim/event-registry event-registry}
                                0
                                {}
