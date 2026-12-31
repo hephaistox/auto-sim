@@ -29,7 +29,7 @@ conventions:
     Gammes: "auto-sim.production.routings (src/auto_sim/production/routings.cljc ; #37)"
     ComposantsHiccup: "auto-sim.ui.{speed, time-picker, links, event, control-bar, convergence-chart, story-views, palette} (cljc, hiccup ; conteneur ComposantsDInterface)"
     PilotageEtAnimation: "auto-sim.{pilot-player, animation, modal} (cljs, reagent ; conteneur RenduWeb)"
-    LecteurDeRecit: "auto-sim.{story, story-player} (cljc) et auto-sim.ui.story-screen et auto-sim.ui.story-screen.{reader, voice, dialog, browser} (cljs, reagent ; conteneur RenduWeb) ; voix enregistrée par bb voice (env/voice)"
+    LecteurDeRecit: "auto-sim.{story, story-player} (cljc) et auto-sim.ui.story-screen et auto-sim.ui.story-screen.{reader, voice, browser} (cljs, reagent ; conteneur RenduWeb) ; voix enregistrée par bb voice (env/voice)"
     Canevas: "auto-sim.ui.canvas-state (cljc, état pur) et auto-sim.ui.canvas (cljs, reagent ; conteneur RenduWeb)"
     Graphiques: "auto-sim.ui.charts (cljs, Chart.js ; conteneur RenduWeb)"
     StatistiquesEnLigne: "auto-sim.indicators (sur auto-opti.tb-var, #14)"

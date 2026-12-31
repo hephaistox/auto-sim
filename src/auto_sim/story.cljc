@@ -7,6 +7,7 @@
   * `:langs`, its languages, e.g. `[:fr :en]`;
   * `:levels`, its levels of reading, from the one needing nothing to know to the one of the expert;
   * `:default-level`, the level told when nothing else is chosen, one of `:levels`;
+  * `:intro`, optional, the `:title` and the `:text`, by language, of the page before the story, shown and never read aloud;
   * `:say-as`, optional, how to read aloud some words of its texts, e.g. `{\"π\" \"pi\"}`.
 
   A scene is a map:
@@ -98,13 +99,20 @@
 (defn anomalies
   "The anomalies of `story`, as data, empty when there is none: each one names its `:anomaly`, and `:scene`, the id of
   the scene, or its index when it has no id."
-  [{:keys [scenes langs levels default-level]}]
+  [{:keys [scenes langs levels default-level intro]}]
   (let [ids (map-indexed (fn [i {:keys [id]}] (or id i)) scenes)]
     (vec
      (concat (when-not (seq scenes) [{:anomaly :no-scene}])
              (when-not (some #{default-level} levels)
                [{:anomaly :default-level-unknown
                  :level default-level}])
+             (when intro
+               (for [k [:title :text]
+                     lang langs
+                     :when (str/blank? (get-in intro [k lang]))]
+                 {:anomaly :no-intro
+                  :missing k
+                  :lang lang}))
              (for [[id n] (frequencies ids)
                    :when (> n 1)]
                {:anomaly :duplicate-id

@@ -52,6 +52,12 @@
   (sim-voice/silence! (:audio @state))
   (swap! state assoc :playing? false :reading nil))
 
+(defn open-start!
+  "Opens the page before the story: the story is paused, its place kept."
+  [state]
+  (stop! state)
+  (swap! state assoc :start? true))
+
 (declare tick!)
 
 (defn- after!
@@ -79,7 +85,8 @@
         :rate (sim-player/pace state-value)
         :on-duration #(when (current?) (swap! state sim-player/voice-length started %))
         :on-end #(when (current?) (swap! state assoc :heard? true))
-        :on-refused #(when (current?) (swap! state assoc :voice-blocked? true))}))))
+        :on-refused
+        #(when (current?) (swap! state assoc :voice-refused? true) (open-start! state))}))))
 
 (defn- come-to-scene! [state] (when-let [on-scene (:on-scene @state)] (on-scene @state)))
 
@@ -90,9 +97,7 @@
       wait (after! state wait)
       read (do (speak! state) (tick! state))
       scene (do (come-to-scene! state) (tick! state))
-      end (stop! state)
-      ;; Waiting for the visitor
-      :else (clear-timer! state))))
+      end (stop! state))))
 
 (defn play!
   "Plays the story from where it is."
@@ -141,6 +146,7 @@
          :as state-value}
         @state]
     (stop! state)
+    (swap! state assoc :start? false)
     (show! state (to state-value))
     (when playing? (swap! state assoc :playing? true) (after! state resume-ms))))
 
@@ -156,38 +162,48 @@
   (swap! state assoc :playing? true)
   (go-to-scene! state i))
 
+(defn mode
+  "The state of the mode where the visitor listens, `listening?`: the voice reads the scenes one after the other; else, of
+  the one where the visitor reads, and goes from a scene to the next one."
+  [listening?]
+  {:voice? (boolean listening?)
+   :step-by-step? (not listening?)})
+
+(defn start!
+  "Leaves the page before the story, for the mode `listening?`: the scene the story is at is told. The click allows the
+  voice, if the browser refused it."
+  [state listening?]
+  (swap! state merge
+    (mode listening?)
+    {:start? false
+     :chosen? true
+     :voice-refused? false})
+  (if (sim-player/told? @state) (tell-scene! state (:scene @state)) (play! state)))
+
 (defn go-on!
   "Plays the story: the next scene when the one shown is told, else the one shown."
   [state]
-  (let [state-value @state
+  (let [{:keys [start?]
+         :as state-value}
+        @state
         next-scene (sim-player/next-scene state-value)]
-    (if (and (sim-player/told? state-value) next-scene)
-      (tell-scene! state next-scene)
-      (play! state))))
+    (cond
+      start? (start! state (:voice? state-value))
+      (and (sim-player/told? state-value) next-scene) (tell-scene! state next-scene)
+      :else (play! state))))
 
-(defn toggle-auto!
-  "The scenes follow one another by themselves, or wait for the visitor at the end of each one."
+(defn toggle-mode!
+  "From listening to reading: the voice stops, the scene goes on. From reading to listening: the scene is read aloud from
+  its start, even if the story was paused or waiting for the visitor."
   [state]
-  (swap! state update :step-by-step? not)
-  (when (and (not (:step-by-step? @state)) (sim-player/told? @state)) (go-on! state)))
+  (if (:voice? @state)
+    (do (swap! state merge (mode false)) (sim-voice/silence! (:audio @state)))
+    (do (swap! state merge (mode true)) (tell-scene! state (:scene @state)))))
 
 (defn set-pace!
   [state pace]
   (swap! state assoc :pace pace)
   (sim-voice/set-rate! (:audio @state) pace))
-
-(defn toggle-voice!
-  "Turns the voice off at once, or on: a story playing, or waiting at the end of a scene, reads it aloud from its
-  start."
-  [state]
-  (if (:voice? @state)
-    (do (swap! state assoc :voice? false) (sim-voice/silence! (:audio @state)))
-    (let [told? (sim-player/told? @state)]
-      (swap! state merge
-        {:voice? true
-         :voice-blocked? false}
-        (when told? {:phase :looked}))
-      (when (or told? (:playing? @state)) (play! state)))))
 
 (defn set-text!
   "Changes the text told, a map of `:level` or `:lang`: a story playing reads its scene again in this one."
@@ -196,19 +212,6 @@
     (stop! state)
     (swap! state merge text)
     (when playing? (play! state))))
-
-(defn answer-level!
-  "The level of reading chosen by the visitor: the story starts."
-  [state level]
-  (swap! state assoc :level level :ask-level? false)
-  (play! state))
-
-(defn answer-voice!
-  "The visitor allows the voice refused by the browser (`voice?`), or goes on without it: the scene is read from its
-  start."
-  [state voice?]
-  (swap! state assoc :voice? voice? :voice-blocked? false)
-  (play! state))
 
 (defn dispose!
   "Stops everything, the far jump being computed included: the screen goes away."

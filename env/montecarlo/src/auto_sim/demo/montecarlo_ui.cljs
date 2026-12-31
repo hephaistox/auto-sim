@@ -753,7 +753,10 @@
   [{:keys [state tr kind shown]}]
   (let [{:keys [pilot lang height scene]} @state
         {:keys [points greens]} (draws-of (sim-pilot/current pilot))
-        rows (if (not= :narrow kind) (max 3 (min 12 (js/Math.floor (/ (- height 820) 26)))) 10)]
+        ;; As many rows as leave the estimation under the table in sight
+        rows (case kind
+               :narrow 10
+               (max 3 (min 12 (js/Math.floor (/ (- height (if (= :wide kind) 730 820)) 35)))))]
     {:drawing {:label :drawing-title
                :title :drawing-title
                :title-hidden? true

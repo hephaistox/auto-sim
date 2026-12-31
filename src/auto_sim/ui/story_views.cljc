@@ -182,57 +182,6 @@
                           :fill stroke}]
                 [:path (merge line {:d "M13 24.5 Q16 26.5 19 24.5"})]]))))
 
-(defn level-picker
-  "The three levels of reading, each shown by a face and a word; the chosen one in the accent color."
-  [{:keys [levels chosen tr on-choose]}]
-  [:div {:role "group"
-         :aria-label (tr :level)
-         :title (tr :level)
-         :style {:display "flex"
-                 :gap "0.3rem"}}
-   (for [l levels
-         :let [on? (= l chosen)
-               c (color (if on? :accent :muted))]]
-     ^{:key l}
-     [:button {:on-click (fn [_] (on-choose l))
-               :aria-pressed on?
-               :style {:display "flex"
-                       :flex-direction "column"
-                       :align-items "center"
-                       :gap "0.1rem"
-                       :padding "0.25rem 0.45rem"
-                       :border-radius "8px"
-                       :border (str "1px solid " (if on? (color :accent) "transparent"))
-                       :background (if on? (color :accent-soft) "transparent")
-                       :color c
-                       :font-size "0.72rem"
-                       :font-weight (if on? 700 400)
-                       :cursor (if on? "default" "pointer")}}
-      [face l c]
-      (tr l)])])
-
-(defn level-toggle
-  "On a phone, the level of reading chosen, by its face alone: a touch shows the three levels to choose another one."
-  [{:keys [chosen tr on-open]}]
-  (let [l chosen
-        label (str (tr :level) " : " (tr l))]
-    [:button {:on-click (fn [_] (on-open))
-              :aria-label label
-              :aria-expanded false
-              :title label
-              :style {:display "flex"
-                      :align-items "center"
-                      :gap "0.15rem"
-                      :padding "0.2rem 0.35rem"
-                      :border-radius "8px"
-                      :border (str "1px solid " (color :accent))
-                      :background (color :accent-soft)
-                      :color (color :accent)
-                      :cursor "pointer"}}
-     [face l (color :accent)]
-     [:span {:style {:font-size "0.7rem"}}
-      "▾"]]))
-
 ;; ********************************************************************************
 ;; Layout
 ;; ********************************************************************************

@@ -12,9 +12,7 @@
   * `:step-by-step?`, the play stops at the end of each scene, until the visitor asks for the next one;
   * `:playing?`; `:pace`, 1 by default, the story told faster or slower;
   * `:level` and `:lang`, the text told; `:tutorial?`, whether the tutorial scenes are shown;
-  * `:voice?`, whether the scenes are read aloud; `:heard?`, the voice ended; `:voice-blocked?`, the browser refused to
-    play it;
-  * `:ask-level?`, the level of reading is still to be chosen;
+  * `:voice?`, whether the scenes are read aloud; `:heard?`, the voice ended;
   * `:read-end`, the date, in milliseconds, at which the scene is expected to be read;
   * `:after?`, for a scene `:draws-after`, its reading is over;
   * `:advancing?`, a far jump is being computed: the play waits for it;
@@ -193,14 +191,6 @@
 ;; Play
 ;; ********************************************************************************
 
-(defn question
-  "What the story waits for before going on, `nil` when nothing: `:level`, the level of reading is to be chosen, or
-  `:voice`, the browser refused to play the voice, the visitor allows it or goes on without it. One at a time."
-  [{:keys [ask-level? voice? voice-blocked? playing?]}]
-  (cond
-    ask-level? :level
-    (and playing? voice? voice-blocked?) :voice))
-
 (defn play
   "The story played from where it is; a scene whose reading was interrupted is read again from its start."
   [state]
@@ -268,44 +258,41 @@
   * `:wait`, the milliseconds before the next tick;
   * `:read`, read the scene aloud, then tick;
   * `:scene`, a new scene is shown: bring it into sight, then tick;
-  * `:end`, the story is told, or its scene when the visitor goes on `:step-by-step?`: stop;
-  * `:ask`, wait for the answer of the visitor to the [[question]], then play."
+  * `:end`, the story is told, or its scene when the visitor goes on `:step-by-step?`: stop."
   [{:keys [phase voice? heard? read-end after? advancing? step-by-step?]
     :as state}
    now]
   (let [{[_ to] :draws
          :keys [draw-first? look draws-after]}
         (scene state)
-        in-pace #(/ % (pace state))
-        asked (question state)]
-    (cond
-      asked [state {:ask asked}]
-      advancing? [state {:wait 50}]
-      :else (case phase
-              :start (if (and draw-first? (< (n-shown state) to))
-                       [(-> state
-                            (update :pilot sim-pilot/step)
-                            (assoc :phase :drawn))
-                        {:wait (in-pace 300)}]
-                       (recur (assoc state :phase :drawn) now))
-              :drawn [(assoc state :phase :looked) {:wait (in-pace (* 1000 (or look 0)))}]
-              :looked [(read-scene state now) {:read true}]
-              :read (let [read? (or heard?
-                                    (and (not voice?) (>= now read-end))
-                                    (> now (+ read-end voice-patience-ms)))]
-                      (cond
-                        (and draws-after (not after?) read?)
-                        (recur (assoc state
-                                      :after? true
-                                      :heard? true
-                                      :read-end (+ now (in-pace (* 1000 draws-after))))
-                               now)
-                        (and draws-after (not after?)) [state {:wait 200}]
-                        (< (n-shown state) to) (draw state to now)
-                        read? [(assoc state :phase :pause)
-                               (if step-by-step? {:end true} {:wait (in-pace pause-ms)})]
-                        :else [state {:wait 200}]))
-              :pause (let [j (when-not step-by-step? (next-scene state))]
-                       (if j
-                         [(assoc state :scene j :phase :start) {:scene true}]
-                         [state {:end true}]))))))
+        in-pace #(/ % (pace state))]
+    (if advancing?
+      [state {:wait 50}]
+      (case phase
+        :start (if (and draw-first? (< (n-shown state) to))
+                 [(-> state
+                      (update :pilot sim-pilot/step)
+                      (assoc :phase :drawn))
+                  {:wait (in-pace 300)}]
+                 (recur (assoc state :phase :drawn) now))
+        :drawn [(assoc state :phase :looked) {:wait (in-pace (* 1000 (or look 0)))}]
+        :looked [(read-scene state now) {:read true}]
+        :read (let [read? (or heard?
+                              (and (not voice?) (>= now read-end))
+                              (> now (+ read-end voice-patience-ms)))]
+                (cond
+                  (and draws-after (not after?) read?)
+                  (recur (assoc state
+                                :after? true
+                                :heard? true
+                                :read-end (+ now (in-pace (* 1000 draws-after))))
+                         now)
+                  (and draws-after (not after?)) [state {:wait 200}]
+                  (< (n-shown state) to) (draw state to now)
+                  read? [(assoc state :phase :pause)
+                         (if step-by-step? {:end true} {:wait (in-pace pause-ms)})]
+                  :else [state {:wait 200}]))
+        :pause (let [j (when-not step-by-step? (next-scene state))]
+                 (if j
+                   [(assoc state :scene j :phase :start) {:scene true}]
+                   [state {:end true}]))))))

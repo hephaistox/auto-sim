@@ -102,9 +102,10 @@ async function checkPage({ baseUrl, scenes, screens, answers = false }) {
   // (socle:REQ-ACC-019)
   for (const [name, width, height, css] of screens) {
     await screen(width, height);
-    for (let scene = 1; scene <= scenes; scene++) {
+    // 0, the page before the story
+    for (let scene = 0; scene <= scenes; scene++) {
       where = `${name}, scene ${scene}`;
-      await open(`fr.html?scene=${scene}&level=school&voice=off`, css);
+      await open(scene ? `fr.html?scene=${scene}&level=school&voice=off` : "fr.html", css);
       none("overflow", await evaluate(OVERFLOWS));
       if (!css) none("targets under 24 px", await evaluate(SMALL_TARGETS));
       if (!css) none("long lines", await evaluate(LONG_LINES));

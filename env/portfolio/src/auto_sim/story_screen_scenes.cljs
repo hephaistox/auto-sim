@@ -30,7 +30,11 @@
 
 (def ^:private story
   "A small story over that simulation: a counter, then a row of dots, one per event."
-  {:scenes [{:id :counter
+  {:intro {:title {:en "Counting events"
+                   :fr "Compter des événements"}
+           :text {:en "A **very** small simulation, to see how a story is told."
+                  :fr "Une **toute** petite simulation, pour voir comment se raconte un récit."}}
+   :scenes [{:id :counter
              :title {:en "A counter"
                      :fr "Un compteur"}
              :text {:en "A **counter** of the events, still at zero."
@@ -96,8 +100,7 @@
 (defn- screen
   [_lang]
   (let [run (r/atom 0)]
-    ;; The frame of a scene takes the height of its content, where the question of the level takes no room
-    (fn [lang] [:div {:style {:min-height "40rem"}}
+    (fn [lang] [:div
                 [:button {:on-click #(do (local-storage/keep-edn! storage-key {:voice? false})
                                          (swap! run inc))
                           :style {:margin-bottom "1rem"}}
@@ -119,6 +122,6 @@
 (defscene
  story-screen
  "### A story told over a simulation
-Four scenes: a counter, how to use the bar, ten events, forty more. At the first visit, the level is asked; with no
-recording, the voice is the browser's. The width of the frame gives the layout."
+Four scenes: a counter, how to use the bar, ten events, forty more. At the first visit, a page before
+the story asks for the level and the voice; with no recording, the voice is the browser's. The width of the frame gives the layout."
  [(fn [] [screen :en])])

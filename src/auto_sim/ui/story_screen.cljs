@@ -33,9 +33,9 @@
    [auto-sim.ui.palette              :refer [color forced-colors visually-hidden]]
    [auto-sim.ui.story-guide          :as sim-guide]
    [auto-sim.ui.story-screen.browser :as sim-browser]
-   [auto-sim.ui.story-screen.dialog  :as sim-dialog]
    [auto-sim.ui.story-screen.reader  :as sim-reader]
    [auto-sim.ui.story-screen.voice   :as sim-voice]
+   [auto-sim.ui.story-start          :as sim-start]
    [auto-sim.ui.story-views          :as sim-views]
    [clojure.string                   :as str]
    [reagent.core                     :as r]))
@@ -44,18 +44,14 @@
   "The texts of the screen, in French and English."
   (merge sim-bar/dic
          sim-views/dic
-         sim-dialog/dic
          sim-guide/dic
+         sim-start/dic
          {:close {:fr "Fermer"
                   :en "Close"}
           :draws {:fr "Tirages"
                   :en "Draws"}
           :pace {:fr "Rythme"
                  :en "Pace"}
-          :voice-on {:fr "Voix activée"
-                     :en "Voice on"}
-          :voice-off {:fr "Écouter"
-                      :en "Listen"}
           :tutorials {:fr "Mode d'emploi"
                       :en "How-to"}
           :scene {:fr "Scène"
@@ -211,10 +207,10 @@
           (tr (if (sim-views/phone? state-value) :settings-short :settings))
           (if shown? " ▾" " ▴"))]))
 
-(defn- guide
-  "The buttons going from a scene to the other."
-  [state tr compact?]
-  (let [{:keys [story lang playing? step-by-step?]
+(defn- moves
+  "What the buttons going from a scene to the other need."
+  [state tr]
+  (let [{:keys [story lang playing? voice?]
          :as state-value}
         @state
         next-scene (sim-player/next-scene state-value)
@@ -222,23 +218,21 @@
         tell! (fn [scene-of]
                 (some->> (scene-of @state)
                          (sim-reader/tell-scene! state)))]
-    [sim-guide/guide
-     {:tr tr
-      :next-title (when next-scene (get-in (sim-story/scene story next-scene) [:title lang]))
-      :first? (nil? (sim-player/previous-scene state-value))
-      :status (cond
-                playing? :playing
-                (sim-player/told? state-value) :done
-                :else :paused)
-      :auto? (not step-by-step?)
-      :compact? compact?
-      :on-next #(tell! sim-player/next-scene)
-      :on-previous #(tell! sim-player/previous-scene)
-      :on-restart #(sim-reader/tell-scene! state 0)
-      :on-pause #(sim-reader/stop! state)
-      :on-resume #(sim-reader/play! state)
-      :on-again #(sim-reader/tell-scene! state (:scene @state))
-      :on-auto #(sim-reader/toggle-auto! state)}]))
+    {:tr tr
+     :next-title (when next-scene (get-in (sim-story/scene story next-scene) [:title lang]))
+     :first? (nil? (sim-player/previous-scene state-value))
+     :status (cond
+               playing? :playing
+               (sim-player/told? state-value) :done
+               :else :paused)
+     :listening? voice?
+     :on-mode (when (sim-voice/available?) #(sim-reader/toggle-mode! state))
+     :on-next #(tell! sim-player/next-scene)
+     :on-previous #(tell! sim-player/previous-scene)
+     :on-restart #(sim-reader/tell-scene! state 0)
+     :on-pause #(sim-reader/stop! state)
+     :on-resume #(sim-reader/play! state)
+     :on-again #(sim-reader/tell-scene! state (:scene @state))}))
 
 (defn- bottom
   "What stays at the bottom of the screen: the bar of the fine controls and its tab, and on a narrow screen the buttons of
@@ -263,55 +257,28 @@
                       :border (str "1px solid " (color :line))
                       :box-shadow "0 -4px 16px rgba(44, 62, 80, 0.16)"
                       :pointer-events "auto"}}
-        [guide state tr true]])]))
+        [sim-guide/compact (moves state tr)]])]))
 
 (defn- on-key!
-  "The right arrow tells the next scene, the left one the previous one, unless the visitor is using a field, a question
-  or a shortcut of the browser. `on-choice` is called before, without argument: the visitor used a control."
+  "The right arrow tells the next scene, the left one the previous one, unless the visitor is using a field
+  or a shortcut of the browser; on the page before the story, the right one starts it. `on-choice` is called before, without argument: the visitor used a control."
   [state on-choice e]
-  (let [state-value @state
+  (let [{:keys [start? scene]
+         :as state-value}
+        @state
         scene (case (.-key e)
-                "ArrowRight" (sim-player/next-scene state-value)
-                "ArrowLeft" (sim-player/previous-scene state-value)
+                "ArrowRight" (if start? scene (sim-player/next-scene state-value))
+                "ArrowLeft" (when-not start? (sim-player/previous-scene state-value))
                 nil)]
     (when (and scene
                (not (or (.-altKey e) (.-ctrlKey e) (.-metaKey e) (.-shiftKey e)))
-               (not (sim-player/question state-value))
                (not (and (instance? js/Element (.-target e))
-                         (.closest (.-target e) "input, select, textarea, dialog"))))
+                         (.closest (.-target e) "input, select, textarea"))))
       (.preventDefault e)
       (on-choice)
-      (sim-reader/tell-scene! state scene))))
-
-(defn- voice-button
-  "Turns the voice on or off."
-  [state tr]
-  (let [{:keys [voice?]
-         :as state-value}
-        @state
-        label (tr (if voice? :voice-on :voice-off))]
-    (when (sim-voice/available?)
-      [:button {:on-click #(sim-reader/toggle-voice! state)
-                :aria-pressed (boolean voice?)
-                :aria-label label
-                :title label
-                :style {:flex "0 0 auto"
-                        :white-space "nowrap"
-                        :padding "0.35rem 0.7rem"
-                        :border-radius "8px"
-                        :border (str "1px solid " (color :accent))
-                        :background (if voice? (color :accent) (color :card))
-                        :color (if voice? (color :on-accent) (color :accent))
-                        :cursor "pointer"}}
-       (str (if voice? "🔊" "🔈") (when-not (sim-views/phone? state-value) (str " " label)))])))
-
-(defn- level-picker
-  [state tr]
-  [sim-views/level-picker {:levels (:levels (:story @state))
-                           :chosen (:level @state)
-                           :tr tr
-                           :on-choose #(do (swap! state assoc :levels? false)
-                                           (sim-reader/set-text! state {:level %}))}])
+      (if start?
+        (sim-reader/start! state (:voice? state-value))
+        (sim-reader/tell-scene! state scene)))))
 
 ;; ********************************************************************************
 ;; Story
@@ -330,21 +297,35 @@
     (* 1.55 (js/Math.ceil (/ longest line)))))
 
 (defn- story-box
-  "The scene shown: how far the story is, its title and text, and beside them the buttons to go on, unless the screen is
-  narrow, where they are at its bottom."
+  "The scene shown: how far the story is, with the buttons moving in it, its title and text, and beside them the button to
+  go on, unless the screen is narrow, where the buttons are at its bottom."
   [state tr {:keys [kind print?]}]
   (let [{i :scene
-         :keys [story level lang levels?]
+         :keys [story level lang]
          :as state-value}
         @state
         {:keys [title tutorial?]} (sim-player/scene state-value)
-        phone? (sim-views/phone? state-value)
         narrow? (= :narrow kind)
+        wide? (= :wide kind)
+        ;; Beside the text on a wide screen, to leave its height to the views; else above it. The tag beside the title when
+        ;; there is room, not above it: the views under the text do not move
+        heading [:div {:style (merge {:display "flex"
+                                      :flex-wrap "wrap"
+                                      :align-items "center"
+                                      :gap "0 0.8rem"}
+                                     (if wide? {:flex "1 1 12rem"} {:margin-bottom "0.4rem"}))}
+                 [:h2 {:style {:font-size (if narrow? "1.5rem" "1.7rem")
+                               :line-height 1.2
+                               :margin 0
+                               :color (color :text)}}
+                  (title lang)]
+                 (when tutorial? [sim-views/tutorial-tag tr])]
         seen (sim-player/seen-scenes state-value)
         steps [sim-guide/steps
                {:tr tr
                 :titles (mapv #(get-in (sim-story/scene story %) [:title lang]) seen)
                 :current (count (filter #(< % i) seen))
+                :on-home #(sim-reader/open-start! state)
                 :on-go (when-not narrow? #(sim-reader/tell-scene! state (seen %)))}]]
     [:section {:aria-label (tr :steps)
                :style {:background (color :card)
@@ -360,88 +341,82 @@
                       :gap "0.6rem 1rem"
                       :margin-bottom "0.8rem"}}
         (if narrow?
-          [:div {:style {:flex "1 0 100%"}}
-           steps]
+          [:div {:style {:display "flex"
+                         :flex "1 0 100%"
+                         :gap "0.6rem"}}
+           steps
+           [sim-guide/mode-button (moves state tr)]]
           steps)
-        [:div {:style {:display "flex"
-                       :align-items "center"
-                       :gap "0.5rem"
-                       :margin-left "auto"}}
-         (if (and phone? (not levels?))
-           [sim-views/level-toggle {:chosen level
-                                    :tr tr
-                                    :on-open #(swap! state assoc :levels? true)}]
-           [:div {:id "sim-levels"}
-            [level-picker state tr]])
-         [voice-button state tr]]])
+        (when-not narrow? [sim-guide/controls (moves state tr)])])
      [:div {:style {:display "flex"
-                    :align-items "center"
+                    :align-items "flex-start"
                     :gap "2rem"}}
-      [:div {:style {:flex "1 1 0"
+      (when wide? heading)
+      ;; 80 characters a line at most
+      [:div {:style {:flex (if wide? "0 1 33em" "1 1 0")
+                     :font-size (if narrow? "1.1rem" "1.2rem")
                      :min-width 0}}
-       ;; The tag beside the title, not above it: the views under the text do not move
-       [:div {:style {:display "flex"
-                      :flex-wrap "wrap"
-                      :align-items "center"
-                      :gap "0 0.8rem"
-                      :margin-bottom "0.4rem"}}
-        [:h2 {:style {:font-size (if narrow? "1.5rem" "1.7rem")
-                      :margin 0
-                      :color (color :text)}}
-         (title lang)]
-        (when tutorial? [sim-views/tutorial-tag tr])]
+       (when-not wide? heading)
        ;; Told to the assistive technologies when it changes, unless the voice already reads it
        [:p {:aria-live (if (:voice? state-value) "off" "polite")
-            :style (cond-> {:font-size (if narrow? "1.1rem" "1.2rem")
-                            :line-height 1.55
-                            ;; 80 characters a line at most
+            :style (cond-> {:line-height 1.55
                             :max-width "33em"
                             :color (color :text)
                             :margin 0}
-                     (not narrow?) (assoc :min-height (str (text-height 65 state-value) "em")))}
+                     (not narrow?) (assoc :min-height
+                                          (str (text-height (if wide? 66 55) state-value) "em")))}
         [sim-views/rich-text (sim-story/text story i level lang)]]]
       (when-not narrow?
-        [:div {:style {:flex "0 0 17rem"}}
-         [guide state tr false]])]]))
+        [:div {:style {:flex (if wide? "1 0 17rem" "0 0 17rem")}}
+         [:div {:style {:max-width "26rem"
+                        :margin "0 auto"}}
+          [sim-guide/main-button (moves state tr)]]])]]))
 
 ;; ********************************************************************************
 ;; Kept between visits
 ;; ********************************************************************************
 
 (defn- saved
-  "What `state-value` keeps between visits: the scene and the draws reached, the voice, the pace, the settings shown,
+  "What `state-value` keeps between visits: whether the page before the story is open, the scene and the draws reached, the voice, the pace, the settings shown,
   the level of reading once it is chosen, not under `:level`, where the default one was kept before it was asked (#79).
   The language is the page's."
-  [{:keys [scene voice? pace settings? level ask-level? tutorial? step-by-step? bar-known?]
+  [{:keys [scene voice? pace settings? level chosen? tutorial? bar-known? start?]
     :as state-value}]
   (cond-> {:scene scene
            :n (sim-player/n-shown state-value)
            :voice? voice?
            :pace pace
            :settings? settings?
-           :step-by-step? step-by-step?
            :bar-known? bar-known?
+           :start? (boolean start?)
            :tutorial? tutorial?}
-    (not ask-level?) (assoc :chosen-level level)))
+    chosen? (assoc :chosen-level level)))
 
 (defn- restore!
   "Brings back the state kept by the browser, if any; the scene, the level and the voice given in the address win over
-  it. Without any level, it is to be asked."
+  it. Without any level, the page before the story asks for it."
   [state storage-key]
   (let [kept (local-storage/kept-edn storage-key)
         kept (when (map? kept) kept)
         {:keys [story]
          :as state-value}
         @state
-        level (some (set (:levels story))
-                    [(keyword (sim-browser/address-param :level)) (:chosen-level kept)])
+        level-asked (sim-browser/address-param :level)
+        level (some (set (:levels story)) [(keyword level-asked) (:chosen-level kept)])
         asked (some-> (sim-browser/address-param :scene)
                       js/parseInt)]
     (swap! state merge
-      (select-keys kept [:voice? :settings? :tutorial? :step-by-step? :bar-known?])
+      (select-keys kept [:settings? :tutorial? :bar-known?])
       (when (some #{(:pace kept)} paces) {:pace (:pace kept)})
-      (if level {:level level} {:ask-level? true})
-      (when (= "off" (sim-browser/address-param :voice)) {:voice? false}))
+      (if level
+        {:level level
+         :chosen? true}
+        {:start? true})
+      ;; Left on the page before the story, the visitor finds it again
+      (when (and (:start? kept) (not level-asked) (not asked)) {:start? true})
+      (sim-reader/mode (and (sim-voice/available?)
+                            (not= "off" (sim-browser/address-param :voice))
+                            (:voice? kept true))))
     (cond
       (and asked (<= 1 asked (sim-player/nb-scenes state-value)))
       (sim-reader/show! state (sim-player/start-of @state (dec asked)))
@@ -484,21 +459,27 @@
   (max 1
        (js/Math.round (/ (sim-story/duration story level lang) 60 (sim-player/pace state-value)))))
 
-(defn- question
-  "The question the story waits for, if any."
+(defn- start-page
+  "The page before the story."
   [state tr]
-  (let [{:keys [story]
+  (let [{:keys [story lang level voice? voice-refused? scene chosen?]
          :as state-value}
-        @state]
-    (case (sim-player/question state-value)
-      :level [sim-dialog/level-question {:levels (:levels story)
-                                         :default-level (:default-level story)
-                                         :minutes #(minutes state-value %)
-                                         :tr tr
-                                         :on-answer #(sim-reader/answer-level! state %)}]
-      :voice [sim-dialog/voice-question {:tr tr
-                                         :on-answer #(sim-reader/answer-voice! state %)}]
-      nil)))
+        @state
+        {:keys [title text]} (:intro story)]
+    [sim-start/start {:tr tr
+                      :title (get title lang)
+                      :text (get text lang)
+                      :levels (:levels story)
+                      :level level
+                      :on-level #(swap! state assoc :level %)
+                      :minutes (minutes state-value level)
+                      :on-listen (when (sim-voice/available?) #(sim-reader/start! state true))
+                      :on-read #(sim-reader/start! state false)
+                      :voice-refused? voice-refused?
+                      :resume-title (when (pos? scene)
+                                      (get-in (sim-story/scene story scene) [:title lang]))
+                      :on-restart #(sim-reader/show! state (sim-player/start-of @state 0))
+                      :focus (when (and chosen? (not voice-refused?)) (if voice? :listen :read))}]))
 
 (defn- lang-buttons
   "The page chooses the language: these buttons only help to check both in the dev build."
@@ -578,36 +559,27 @@
               :style visually-hidden}
         (when-not (or advancing? (and playing? (not= :pause phase))) (status context))])]))
 
-(defn- close-on-click-outside!
-  "Closes the levels of reading opened on a phone, when the visitor touches something else."
-  [state e]
-  (when (and (:levels? @state) (not (.closest (.-target e) "#sim-levels")))
-    (swap! state assoc :levels? false)))
-
 (defn- screen
   "The [[story-screen]] of a valid story."
   [{:keys [story pilot lang voice-dir storage-key view-of]
     views-dic :dic}]
   (let [scrolled-at (atom 0)
         acted? (atom false)
-        state (r/atom
-               {:story story
-                :pilot pilot
-                :voice-dir voice-dir
-                :audio (atom nil)
-                :on-scene (partial scroll-to-focus! view-of scrolled-at)
-                :scene 0
-                :level (:default-level story)
-                :tutorial? true
-                :step-by-step? true
-                :phase :start
-                :lang lang
-                :pace 1
-                :voice? true
-                :width js/window.innerWidth
-                :height js/window.innerHeight
-                :forced-colors? (sim-browser/forced-colors?)
-                :playing? false})
+        state (r/atom {:story story
+                       :pilot pilot
+                       :voice-dir voice-dir
+                       :audio (atom nil)
+                       :on-scene (partial scroll-to-focus! view-of scrolled-at)
+                       :scene 0
+                       :level (:default-level story)
+                       :tutorial? true
+                       :phase :start
+                       :lang lang
+                       :pace 1
+                       :width js/window.innerWidth
+                       :height js/window.innerHeight
+                       :forced-colors? (sim-browser/forced-colors?)
+                       :playing? false})
         texts (merge dic views-dic)
         on-resize #(swap! state merge (sim-browser/screen-size))
         forced-colors-query (js/window.matchMedia (:forced-colors? sim-browser/media))
@@ -641,7 +613,7 @@
                                         (fn [_ _ _ new]
                                           (when (and (not (:bar-known? new)) (bar-told? new))
                                             (swap! state assoc :bar-known? true))))
-                             (sim-reader/play! state))
+                             (when-not (:start? @state) (sim-reader/play! state)))
       :component-will-unmount (fn []
                                 (doseq [[e f] listeners] (js/window.removeEventListener e f))
                                 (.removeEventListener forced-colors-query "change" on-forced-colors)
@@ -651,7 +623,7 @@
       :reagent-render
       (fn [{:keys [views columns credits status]}]
         (let [{i :scene
-               :keys [lang width height print? forced-colors?]}
+               :keys [lang width height print? forced-colors? start?]}
               @state
               tr #(get-in texts [% lang])
               context {:state state
@@ -661,13 +633,10 @@
                        :shown (sim-story/revealed story i)}
               narrow? (= :narrow (:kind context))
               views (views context)]
-          [:div {:on-click-capture (fn [e]
-                                     (when (.closest (.-target e) "button, input, label, dialog")
-                                       (on-choice))
-                                     (close-on-click-outside! state e))
-                 ;; The slider by the keyboard, and a question left by Escape
+          [:div {:on-click-capture
+                 (fn [e] (when (.closest (.-target e) "button, input, label") (on-choice)))
+                 ;; The slider by the keyboard
                  :on-change-capture on-choice
-                 :on-cancel-capture on-choice
                  :lang (name lang)
                  :style (merge {:font-family "ui-sans-serif, system-ui, sans-serif"
                                 :color (color :text)
@@ -678,15 +647,18 @@
                                (when forced-colors? forced-colors))}
            ;; No title: the host page gives the titles.
            (when ^boolean goog.DEBUG [lang-buttons state])
-           (when-not print? [:<> [announced state context status] [question state tr]])
-           [sim-views/layout
-            (:kind context)
-            columns
-            (fn [k] ^{:key k} [view-panel state context k (views k)])
-            [story-box state tr context]
-            ;; Low, the screen would show nothing but the story
-            (and (not narrow?) (>= height 700))]
-           (when-not print? [bottom state tr narrow?])
+           (if (and start? (not print?))
+             [start-page state tr]
+             [:<>
+              (when-not print? [announced state context status])
+              [sim-views/layout
+               (:kind context)
+               columns
+               (fn [k] ^{:key k} [view-panel state context k (views k)])
+               [story-box state tr context]
+               ;; Low, the screen would show nothing but the story
+               (and (not narrow?) (>= height 700))]
+              (when-not print? [bottom state tr narrow?])])
            (when credits
              [:footer {:style {:font-size "0.75rem"
                                :color (color :muted)
@@ -706,15 +678,17 @@
   * `:columns`, the places of its views, see `auto-sim.ui.story-views/layout`;
   * `:views`, a function returning its views by key, each one a map of its `:content`, its `:label`, shown when it is
     folded, its `:title`, both keys of the texts, `:title-hidden?` when it is for the screen readers only,
-    `:keeps-colors?` when it keeps them out of the focus, `:revealed?`,
-    and `:style`, of the box around it. It is called with
+    `:keeps-colors?` when it keeps them out of the focus, `:revealed?`, and `:style`, of the box around it. It is called with
     a map of the `:state` (an atom, where the views may keep their own data), `:tr`, `:kind` of the layout, and `:shown`,
     the parts of the screen revealed;
   * `:status`, optional, a function of the same map returning the sentence a screen reader tells once the draws of a
     scene are over, what they gave;
   * `:credits`, optional, the key of the text under the screen.
 
-  It starts as soon as it is mounted. A story with anomalies (`auto-sim.story/anomalies`) is not shown: a warning names
+  It starts by a page of its own, `auto-sim.ui.story-start`: the `:intro` of the story, the level of reading, and
+  one button per mode to start it: the voice reads the scenes one after the other, or the visitor goes at their own pace. A
+  loudspeaker goes from a mode to the other at any time. A visitor whose level is known, by the address or a previous visit, goes straight to the story,
+  unless the browser refuses the voice. A story with anomalies (`auto-sim.story/anomalies`) is not shown: a warning names
   them, once."
   [{:keys [story]}]
   (let [valid? (sim-anomalies/none? (sim-story/anomalies story) `story-screen)]

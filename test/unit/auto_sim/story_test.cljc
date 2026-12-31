@@ -70,6 +70,14 @@
 (deftest anomalies-test
   (is (= [] (sut/anomalies story)))
   (is (= [{:anomaly :no-scene}] (sut/anomalies (assoc story :scenes []))))
+  (is (= [{:anomaly :no-intro
+           :missing :text
+           :lang :fr}]
+         (sut/anomalies (assoc story
+                               :intro
+                               {:title {:en "Boxes"
+                                        :fr "Des boîtes"}
+                                :text {:en "What is a box?"}}))))
   (is (= [{:anomaly :default-level-unknown
            :level :hard}]
          (sut/anomalies (assoc story :default-level :hard))))

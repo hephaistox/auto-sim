@@ -562,7 +562,7 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
         provides CanevasDeRendu
       }
 
-      // source: src/auto_sim/ui/story_screen.cljs, src/auto_sim/ui/story_screen/{reader, voice, dialog, browser}.cljs, src/auto_sim/{story, story_player}.cljc
+      // source: src/auto_sim/ui/story_screen.cljs, src/auto_sim/ui/story_screen/{reader, voice, browser}.cljs, src/auto_sim/{story, story_player}.cljc
       component LecteurDeRecit :: "Lit un récit sur une simulation pilotée : logique pure en cljc (story, story-player), minuteur, voix, questions au visiteur, stockage du navigateur (en EDN)" satisfies [REQ-UI-016, REQ-UI-017, REQ-UI-018, REQ-UI-022] realizes module RenduWeb {
         provides RaconterUneSimulation
         requires ComposantsDeSaisie

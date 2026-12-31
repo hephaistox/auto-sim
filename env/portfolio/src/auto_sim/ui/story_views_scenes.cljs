@@ -1,6 +1,5 @@
 (ns auto-sim.ui.story-views-scenes
   (:require
-   [auto-sim.scene-utils    :refer [show-edn]]
    [auto-sim.ui.palette     :refer [color]]
    [auto-sim.ui.story-views :as sim-views]
    [portfolio.reagent-18    :refer-macros [configure-scenes defscene]]
@@ -105,35 +104,6 @@ A child, a pupil with a pencil, a graduate; in the muted color, then in the acce
   (for [stroke [(color :muted) (color :accent)]
         l levels]
     ^{:key (str l stroke)} [sim-views/face l stroke])])
-
-(defn- picking
-  [_toggle?]
-  (let [state (r/atom {:chosen :school
-                       :open? false})]
-    (fn [toggle?]
-      (let [{:keys [chosen open?]} @state
-            choose #(swap! state assoc :chosen % :open? false)]
-        [:div
-         (if (and toggle? (not open?))
-           [sim-views/level-toggle {:chosen chosen
-                                    :tr tr
-                                    :on-open #(swap! state assoc :open? true)}]
-           [sim-views/level-picker {:levels levels
-                                    :chosen chosen
-                                    :tr tr
-                                    :on-choose choose}])
-         [show-edn @state]]))))
-
-(defscene level-picker
-          "### The level of reading, chosen by a touch
-The chosen one is in the accent color."
-          [(fn [] [picking false])])
-
-(defscene
- level-toggle
- "### The level of reading, folded on a phone
-Its face alone; a touch shows the three levels, a choice folds them again."
- [(fn [] [picking true])])
 
 (def ^:private columns
   {:wide [[:drawing] [:table :counter] [:chart]]

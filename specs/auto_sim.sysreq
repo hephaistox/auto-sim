@@ -870,24 +870,27 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-018 "Démarrage et navigation du récit" : event-driven
     depends-on REQ-UI-017
-    source "#79 ; story_player.cljc:question, src/auto_sim/ui/story_screen/reader.cljs:go!, story_screen/dialog.cljs:level-question, story_screen.cljs:restore! ; story.cljc:duration ; test: story_player_test.cljc:question-test, story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
-    :: "Le visiteur choisit son niveau, puis écoute ; se déplacer n'arrête pas le récit"
-    "Quand un visiteur ouvre un démonstrateur, auto-sim doit lui demander son niveau de lecture si ni l'adresse ni le
-     navigateur ne le donnent, en disant la durée approchée du récit et en proposant le niveau par défaut ; le niveau
-     choisi est gardé si le visiteur ferme la question (Échap ou clic autour), un double clic sur un niveau y répond, et
-     toute question se comporte ainsi ; puis lire le récit à voix haute ; si le navigateur refuse la voix, attendre que le
-     visiteur l'active ou continue sans elle, sans jamais poser deux questions à la fois ; et quand le visiteur se déplace
-     par les commandes détaillées, continuer la lecture depuis cet endroit si elle était en cours, rester en pause sinon,
-     avec une voix et un minuteur au plus."
+    source "#79 ; src/auto_sim/ui/story_start.cljc, src/auto_sim/ui/story_screen/reader.cljs:start!, open-start!, go!, story_screen.cljs:start-page, restore! ; story.cljc:duration ; test: story_start_test.cljc, story_test.cljc:duration-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    :: "Une page d'accueil dit de quoi il s'agit et règle le récit une fois pour toutes ; se déplacer n'arrête pas le récit"
+    "Quand un visiteur ouvre un démonstrateur sans que ni l'adresse ni le navigateur ne donnent son niveau de lecture,
+     auto-sim doit montrer, avant le récit et hors de ses étapes, une page qui n'est ni lue à voix haute ni passée
+     seule : l'introduction du récit, le niveau de lecture, celui par défaut étant proposé, et deux boutons qui démarrent
+     à la première étape, l'un en audio, avec la durée approchée, l'autre en lecture ; un bouton à côté de la barre des
+     étapes doit y ramener sans perdre l'étape atteinte, et la page rechargée doit rester là ; si le navigateur refuse la voix, il
+     doit revenir à cette page en disant pourquoi ; et quand le visiteur se déplace par les commandes détaillées,
+     continuer la lecture depuis cet endroit si elle était en cours, rester en pause sinon, avec une voix et un minuteur
+     au plus."
     priority should
 
-  REQ-UI-023 "Récit au rythme du visiteur" : event-driven
+  REQ-UI-023 "Écouter ou lire le récit" : state-driven
     depends-on REQ-UI-018
-    source "src/auto_sim/ui/story_guide.cljc, story_player.cljc:next-scene, src/auto_sim/ui/story_screen.cljs:guide ; test: story_guide_test.cljc, story_player_test.cljc:step-by-step-test, test/browser/montecarlo_landing.mjs (partie Story)"
-    :: "Les visiteurs ne savaient pas comment avancer : un bouton principal, à côté du texte, dit la suite"
-    "Quand une scène est dite, auto-sim doit attendre le visiteur et mettre en avant le bouton de la scène suivante, sauf
-     s'il a choisi de les enchaîner ; ce bouton, celui de la scène précédente, les flèches du clavier et, si la largeur
-     le permet, la barre des étapes doivent dire la scène choisie depuis son début, même en pause."
+    source "src/auto_sim/ui/story_guide.cljc, story_player.cljc:next-scene, src/auto_sim/ui/story_screen.cljs:moves, src/auto_sim/ui/story_screen/reader.cljs:toggle-mode! ; test: story_guide_test.cljc, story_player_test.cljc:step-by-step-test, test/browser/montecarlo_landing.mjs (partie Story)"
+    :: "Deux modes, chacun avec ses seuls boutons : la voix mène, ou le visiteur"
+    "Tant que le visiteur écoute, auto-sim doit lire les scènes à voix haute et les enchaîner, avec la pause pour bouton
+     principal ; tant qu'il lit, auto-sim doit l'attendre à la fin de chaque scène, sans voix, avec la scène suivante pour
+     bouton principal, et la précédente et revoir à côté des étapes ; dans les deux modes, un haut-parleur doit faire
+     passer à l'autre sans changer de scène, recommencer doit rester possible, et les flèches du clavier et, si la
+     largeur le permet, la barre des étapes doivent dire la scène choisie depuis son début, même en pause."
     priority should
 
   REQ-UI-024 "Commandes détaillées repliables" : state-driven

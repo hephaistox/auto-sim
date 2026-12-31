@@ -944,8 +944,8 @@
    {:titre "Ordre de lecture et de parcours"
     :statut :tenue
     :preuve
-    "Relecture du 2026-12-23 : questions, commandes, puis vues et récit suivent l'ordre du document ; la question ouverte garde le clavier (dialog natif)"
-    :le "2026-12-23"
+    "Relecture du 2026-12-31 : page d'accueil seule avant le récit, puis étapes, commandes, récit et vues suivent l'ordre du document ; plus aucune question ne s'ouvre par-dessus la page"
+    :le "2026-12-31"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "dfeecdb1f2d9"}

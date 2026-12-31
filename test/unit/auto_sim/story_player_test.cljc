@@ -198,18 +198,6 @@
     (is (= :pause (:phase (first (sut/tick (assoc silent :voice? false) 12000))))
         "Turned off in the middle")))
 
-(deftest question-test
-  (is (nil? (sut/question start)))
-  (is (= :level (sut/question (assoc start :ask-level? true))))
-  (let [refused (assoc start :playing? true :voice? true :voice-blocked? true)]
-    (is (= :voice (sut/question refused)))
-    (is (nil? (sut/question (assoc refused :voice? false))) "A voice turned off asks nothing")
-    (is (nil? (sut/question (assoc refused :playing? false))))
-    (is (= :level (sut/question (assoc refused :ask-level? true))) "One question at a time")
-    (is (= [refused {:ask :voice}]
-           (sut/tick refused 0))
-        "The story waits")))
-
 (deftest interrupted-test
   (let [[read-state] (sut/tick (assoc start :phase :looked) 0)]
     (is (= :looked (:phase (sut/play read-state))) "Read again from its start")
