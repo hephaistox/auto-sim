@@ -5,27 +5,37 @@
    [auto-sim.ui.palette :refer [color]]))
 
 (def dic
-  "The texts of the guide, in French and English."
+  "The texts of the guide, in French, English and Polish."
   {:next {:fr "Suivant"
-          :en "Next"}
+          :en "Next"
+          :pl "Dalej"}
    :previous {:fr "Précédent"
-              :en "Previous"}
+              :en "Previous"
+              :pl "Wstecz"}
    :restart {:fr "Recommencer"
-             :en "Start again"}
+             :en "Start again"
+             :pl "Od początku"}
    :pause {:fr "Pause"
-           :en "Pause"}
+           :en "Pause"
+           :pl "Pauza"}
    :resume {:fr "Reprendre"
-            :en "Resume"}
+            :en "Resume"
+            :pl "Wznów"}
    :again {:fr "Revoir"
-           :en "Replay"}
+           :en "Replay"
+           :pl "Powtórz"}
    :to-listening {:fr "Passer en audio : la voix lit et enchaîne les étapes"
-                  :en "Switch to audio: the voice reads, one step after the other"}
+                  :en "Switch to audio: the voice reads, one step after the other"
+                  :pl "Włącz dźwięk: głos czyta i przechodzi przez kolejne etapy"}
    :to-reading {:fr "Passer en lecture : vous avancez à votre rythme"
-                :en "Switch to reading: you go on at your own pace"}
+                :en "Switch to reading: you go on at your own pace"
+                :pl "Przejdź do czytania: przechodzisz dalej we własnym tempie"}
    :steps {:fr "Étapes du récit"
-           :en "Steps of the story"}
+           :en "Steps of the story"
+           :pl "Etapy opowieści"}
    :home {:fr "Introduction et réglages"
-          :en "Introduction and settings"}})
+          :en "Introduction and settings"
+          :pl "Wprowadzenie i ustawienia"}})
 
 (defn steps
   "The steps of the story: one segment per step, filled up to the current one. `:titles` are the ones of the steps,

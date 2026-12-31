@@ -6,17 +6,22 @@
    [clojure.string      :as str]))
 
 (def dic
-  "The texts of the views, in French and English."
+  "The texts of the views, in French, English and Polish."
   {:discovery {:fr "Découverte"
-               :en "Discovery"}
+               :en "Discovery"
+               :pl "Odkrywanie"}
    :school {:fr "Lycée"
-            :en "High school"}
+            :en "High school"
+            :pl "Liceum"}
    :expert {:fr "Expert"
-            :en "Expert"}
+            :en "Expert"
+            :pl "Ekspert"}
    :level {:fr "Niveau de lecture"
-           :en "Reading level"}
+           :en "Reading level"
+           :pl "Poziom czytania"}
    :tutorial {:fr "Mode d'emploi"
-              :en "How to use"}})
+              :en "How to use"
+              :pl "Instrukcja"}})
 
 (defn view-id "The id of the element showing the view `k`." [k] (str "sim-view-" (name k)))
 

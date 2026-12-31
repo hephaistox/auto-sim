@@ -7,38 +7,53 @@
    [auto-sim.ui.story-views :as sim-views]))
 
 (def dic
-  "The texts of the page, in French and English."
+  "The texts of the page, in French, English and Polish."
   {:start-listening {:fr "Démarrer en audio"
-                     :en "Start with audio"}
+                     :en "Start with audio"
+                     :pl "Zacznij z dźwiękiem"}
    :listening-help {:fr "La voix lit et enchaîne les étapes"
-                    :en "The voice reads, one step after the other"}
+                    :en "The voice reads, one step after the other"
+                    :pl "Głos czyta i przechodzi przez kolejne etapy"}
    :start-reading {:fr "Démarrer en lecture"
-                   :en "Start reading"}
+                   :en "Start reading"
+                   :pl "Zacznij czytać"}
    :reading-help {:fr "Vous avancez à votre rythme"
-                  :en "You go on at your own pace"}
+                  :en "You go on at your own pace"
+                  :pl "Przechodzisz dalej we własnym tempie"}
    :resume-listening {:fr "Reprendre en audio"
-                      :en "Resume with audio"}
+                      :en "Resume with audio"
+                      :pl "Wznów z dźwiękiem"}
    :resume-reading {:fr "Reprendre en lecture"
-                    :en "Resume reading"}
+                    :en "Resume reading"
+                    :pl "Wznów czytanie"}
    :left-at {:fr "Vous en étiez à :"
-             :en "You were at:"}
+             :en "You were at:"
+             :pl "Ostatni etap:"}
    :start-again {:fr "Repartir du début"
-                 :en "Go back to the beginning"}
+                 :en "Go back to the beginning"
+                 :pl "Wróć do początku"}
    :discovery-help {:fr "Sans calcul, pour découvrir"
-                    :en "No maths, to discover"}
+                    :en "No maths, to discover"
+                    :pl "Bez obliczeń, na początek"}
    :school-help {:fr "Avec les calculs du lycée"
-                 :en "With high school maths"}
+                 :en "With high school maths"
+                 :pl "Z matematyką z liceum"}
    :expert-help {:fr "Avec la théorie"
-                 :en "With the theory"}
+                 :en "With the theory"
+                 :pl "Z teorią"}
    :minute {:fr "minute"
-            :en "minute"}
+            :en "minute"
+            :pl "minuty"}
    :minutes {:fr "minutes"
-             :en "minutes"}
+             :en "minutes"
+             :pl "minut"}
    :lasts {:fr "environ"
-           :en "about"}
+           :en "about"
+           :pl "około"}
    :voice-refused
    {:fr "Le navigateur attend votre accord pour la voix : démarrez en audio pour le donner."
-    :en "The browser waits for your consent to the voice: start with audio to give it."}})
+    :en "The browser waits for your consent to the voice: start with audio to give it."
+    :pl "Przeglądarka czeka na zgodę na głos: zacznij z dźwiękiem, aby jej udzielić."}})
 
 (defn- level-choice
   [{:keys [tr level on-level]} l]

@@ -201,4 +201,106 @@
  "fr/school/square.mp3"
  "Voici un carré de côté deux. Sa surface vaut deux fois deux, soit quatre.",
  "fr/school/table-help.mp3"
- "Le tableau garde les derniers tirages, le plus récent en haut. Pour chacun : son numéro, sa distance au centre, colorée en vert si dans le cercle et colorée en rouge si hors du cercle, puis le nombre de verts et de rouges jusque-là. La dernière colonne, pi environ, sera expliquée plus loin. Survolez une ligne pour la lire en clair, ou un point du dessin pour voir son tirage."}
+ "Le tableau garde les derniers tirages, le plus récent en haut. Pour chacun : son numéro, sa distance au centre, colorée en vert si dans le cercle et colorée en rouge si hors du cercle, puis le nombre de verts et de rouges jusque-là. La dernière colonne, pi environ, sera expliquée plus loin. Survolez une ligne pour la lire en clair, ou un point du dessin pour voir son tirage.",
+ "pl/discovery/all-digits.mp3"
+ "Dziś komputery znają trzysta czternaście bilionów cyfr pi, dzięki bardzo sprytnym wzorom. A z rzutkami? Liczba potrzebnych rzutów jest tak wielka, że samo jej zapisanie, po jednej cyfrze na sekundę, zajęłoby dwadzieścia milionów lat!",
+ "pl/discovery/by-hand.mp3"
+ "Ponad czterysta lat temu matematyk Ludolph van Ceulen znalazł trzydzieści pięć cyfr liczby pi, ręcznie, z ogromną cierpliwością. Naszych rzutek trzeba by więcej, niż jest atomów na Ziemi. Nawet najszybszy komputer świata nie skończyłby przed końcem wszechświata, i to z ogromnym zapasem!",
+ "pl/discovery/chart-help.mp3"
+ "Wykres śledzi oszacowanie losowanie po losowaniu: w poziomie liczba losowań, w pionie oszacowanie pi po każdym losowaniu. Pomarańczowa linia przerywana oznacza prawdziwą wartość pi, nasz cel.",
+ "pl/discovery/circle.mp3"
+ "W tarczy rysujemy wpisane koło: dotyka czterech brzegów. Jego pole wynosi pi, trochę więcej niż trzy: zajmuje prawie cały kwadrat, oprócz rogów.",
+ "pl/discovery/confidence.mp3"
+ "Pas wokół krzywej to nasz margines wątpliwości. Nie jest narysowany na oko: matematycy umieją obliczyć jego szerokość. Prawdziwa wartość leży w tym przedziale z szansą 95 na 100, a pas zwęża się, im więcej rzucamy.",
+ "pl/discovery/controls.mp3"
+ "Głośnik zmienia tryb: głos czyta i przechodzi przez kolejne etapy albo przechodzisz dalej we własnym tempie, przyciskami Dalej i Wstecz. Na dużym ekranie kliknięcie paska etapów prowadzi, dokąd chcesz. Aby pójść dalej, na dole ekranu pojawia się pasek: przejdź o jedno losowanie, przesuń suwak, zmień tempo. Potem zwija się do zakładki w tym samym miejscu.",
+ "pl/discovery/convergence.mp3"
+ "Nasza krzywa na początku skacze we wszystkie strony: przy małej liczbie rzutek każda bardzo zmienia wynik. Potem uspokaja się i zbliża do linii przerywanej, prawdziwej wartości pi.",
+ "pl/discovery/counter.mp3"
+ "Policzmy zielone rzutki i podzielmy przez liczbę wszystkich: to część, która trafiła w koło. Pomnożona przez cztery, pole tarczy, daje nasze oszacowanie pi. Po dziesięciu rzutkach osiem jest zielonych: osiem na dziesięć, razy cztery, to trzy przecinek dwa. Całkiem blisko trzy przecinek czternaście! Patrz, jak się zmienia z każdą nową rzutką.",
+ "pl/discovery/decimals.mp3"
+ "Po około czterech tysiącach rzutek mamy trzy przecinek jeden. Dla trzy przecinek czternaście trzeba by ich sto razy więcej. A dla następnej cyfry znowu sto razy więcej: każda cyfra kosztuje sto razy więcej niż poprzednia. Dla dziesięciu cyfr trzeba by tysięcy miliardów miliardów rzutek!",
+ "pl/discovery/few-draws.mp3"
+ "Rzucajmy dalej. Nikt nie zgadnie, gdzie trafi następna rzutka: to przypadek. Na początku panuje lekki bałagan.",
+ "pl/discovery/first-draw.mp3"
+ "Pierwsza rzutka! Trafia w koło: kolorujemy ją na zielono. Tabela zapisuje jej odległość od środka: mniej niż jeden oznacza, że jest w kole.",
+ "pl/discovery/idea.mp3"
+ "Koło zajmuje część tarczy: jego pole, pi, z czterech całej tarczy, czyli trochę ponad trzy czwarte. Rzucajmy rzutki bez celowania: trafiają w koło w tej samej proporcji. Jeśli trafi siedemdziesiąt dziewięć na sto, koło zajmuje siedemdziesiąt dziewięć procent tarczy. A siedemdziesiąt dziewięć procent z czterech to trzy przecinek szesnaście: prawie pi!",
+ "pl/discovery/industry.mp3"
+ "Dla pi mamy coś lepszego niż rzutki, więc z tego korzystamy. Ale wielką siłą Monte Carlo jest to, że działa zawsze, bez względu na problem. Ile ciężarówek trzeba, by dostarczyć na czas? Co się stanie, gdy zepsuje się maszyna? Na takie pytania z prawdziwego życia często nie mamy nic lepszego. Odgrywamy sytuację tysiące razy, z jej niespodziankami, i rozumiemy, co one zmieniają.",
+ "pl/discovery/question.mp3"
+ "Czy znasz liczbę pi? To długość sznurka potrzebnego do ułożenia idealnego okręgu o szerokości jeden: trochę więcej niż trzy. Odnajdziemy ją bez trudnych obliczeń, po prostu rzucając punkty na chybił trafił, jak rzutki bez celowania. Ta metoda nosi nazwę miasta słynącego z kasyn: Monte Carlo.",
+ "pl/discovery/red-point.mp3"
+ "Druga rzutka: trafia w róg, poza kołem. Kolorujemy ją na czerwono.",
+ "pl/discovery/square.mp3"
+ "Oto kwadratowa tarcza. Każdy bok ma długość dwa, więc jej pole wynosi cztery: zmieściłyby się w niej cztery małe płytki jeden na jeden.",
+ "pl/discovery/table-help.mp3"
+ "Tabela pokazuje ostatnie losowania, najnowsze na górze. Dla każdego: numer, odległość od środka, zielona, jeśli punkt jest w kole, i czerwona, jeśli jest poza nim, a potem liczba zielonych i czerwonych do tej pory. Ostatnią kolumnę, pi w przybliżeniu, wyjaśnimy później. Najedź na wiersz, aby przeczytać go słowami, lub na punkt rysunku, aby zobaczyć jego losowanie.",
+ "pl/expert/all-digits.mp3"
+ "Rekord z dwa tysiące dwudziestego piątego roku: trzy przecinek jeden cztery razy dziesięć do potęgi czternastej cyfr po przecinku, ze wzoru braci Chudnovsky, który daje około czternastu cyfr na wyraz. Monte Carlo wymagałoby liczby losowań, której sam wykładnik ma piętnaście cyfr. Zbieżność wykładnicza z jednej strony, jak jeden przez pierwiastek z n z drugiej.",
+ "pl/expert/by-hand.mp3"
+ "Van Ceulen, około tysiąc sześćset dziesiątego roku: trzydzieści pięć cyfr po przecinku metodą Archimedesa, z wielokątem o liczbie boków dwa do potęgi sześćdziesiątej drugiej. Monte Carlo wymagałoby około cztery razy dziesięć do potęgi siedemdziesiątej pierwszej losowań; przy dziesięć do potęgi osiemnastej losowań na sekundę to około cztery razy dziesięć do potęgi pięćdziesiątej trzeciej sekund, czyli dziesięć do potęgi trzydziestej szóstej razy wiek wszechświata.",
+ "pl/expert/chart-help.mp3"
+ "Wykres śledzi oszacowanie losowanie po losowaniu: w poziomie liczba losowań, w pionie oszacowanie pi po każdym losowaniu. Pomarańczowa linia przerywana oznacza prawdziwą wartość pi, nasz cel.",
+ "pl/expert/circle.mp3"
+ "Koło jednostkowe, iks kwadrat plus igrek kwadrat mniejsze od jednego, wpisane w kwadrat, o polu pi. Losowany punkt trafia w nie z prawdopodobieństwem p równym pi przez cztery, czyli stosunkowi pól.",
+ "pl/expert/confidence.mp3"
+ "Pas to dziewięćdziesięciopięcioprocentowy przedział ufności z centralnego twierdzenia granicznego: plus minus jeden przecinek dziewięć sześć sigma przez pierwiastek z n. Połowa jego szerokości, około trzy przecinek dwa przez pierwiastek z n, maleje jak jeden przez pierwiastek z n.",
+ "pl/expert/controls.mp3"
+ "Pod opowieścią działa symulacja zdarzeń dyskretnych: w każdej chwili zdarzenie rzuca rzutkę, a wskaźnik liczy zielone i czerwone. Pasek na dole ekranu, zwijany do zakładki, nią steruje: strzałka w prawo wykonuje następne zdarzenie, strzałka w lewo wraca do poprzedniego stanu, zachowanego w pamięci, a przesuwanie odtwarza symulację do wybranej chwili. Wszystkie rzutki pochodzą z jednego generatora, utworzonego z ziarna: wszystko jest powtarzalne.",
+ "pl/expert/convergence.mp3"
+ "Krzywa przedstawia skumulowany estymator w zależności od liczby losowań, pi linią przerywaną. Na mocy mocnego prawa wielkich liczb zbiega on prawie na pewno do pi.",
+ "pl/expert/counter.mp3"
+ "Estymator wynosi cztery k przez n, przy k sukcesach w n losowaniach. Jego odchylenie standardowe to cztery razy pierwiastek z p razy jeden minus p, przez n, czyli około jeden przecinek sześć cztery przez pierwiastek z n: około jednej drugiej przy dziesięciu losowaniach.",
+ "pl/expert/decimals.mp3"
+ "Połowa szerokości spada poniżej pięciu setnych przy około czterech tysiącach losowań: trzy przecinek jeden jest pewne. Zbieżność jak jeden przez pierwiastek z n wymaga około cztery razy dziesięć do potęgi dwa d plus jeden losowań dla d cyfr po przecinku: koszt wykładniczy względem dokładności, czyli cztery tysiące miliardów miliardów losowań dla dziesięciu cyfr.",
+ "pl/expert/few-draws.mp3"
+ "Losowania są niezależne. Dla małej liczby losowań n estymator przyjmuje tylko wartości postaci cztery k przez n: jego wariancja jest ogromna.",
+ "pl/expert/first-draw.mp3"
+ "Pierwsze losowanie. Tabela podaje odległość od środka, pierwiastek z iks kwadrat plus igrek kwadrat: mniejsza od jednego, to sukces, na zielono.",
+ "pl/expert/idea.mp3"
+ "Funkcja wskaźnikowa zdarzenia iks kwadrat plus igrek kwadrat mniejsze od jednego ma rozkład Bernoulliego z parametrem pi przez cztery. Zatem czterokrotność odsetka sukcesów jest nieobciążonym estymatorem pi.",
+ "pl/expert/industry.mp3"
+ "Dla pi istnieją metody o zbieżności wykładniczej: wolimy je. Siłą Monte Carlo jest ogólność: szacuje każdą wartość oczekiwaną, którą umiemy symulować, bez założeń o regularności, jak jeden przez pierwiastek z n, niezależnie od wymiaru. Dla rzeczywistych systemów, bez postaci zamkniętej, to często jedyna metoda, która mierzy wpływ zakłóceń na wskaźniki.",
+ "pl/expert/question.mp3"
+ "Szacowanie pi metodą Monte Carlo: losujemy punkty jednostajnie z kwadratu od minus jeden do jednego i szacujemy prawdopodobieństwo trafienia w koło jednostkowe. Śledzimy estymator, jego wariancję i szybkość zbieżności.",
+ "pl/expert/red-point.mp3"
+ "Drugie losowanie: odległość od środka większa od jednego, to porażka, na czerwono.",
+ "pl/expert/square.mp3"
+ "Dziedzina: kwadrat od minus jeden do jednego, o polu cztery. Każde losowanie to para iks, igrek dwóch niezależnych zmiennych o rozkładzie jednostajnym między minus jeden a jeden.",
+ "pl/expert/table-help.mp3"
+ "Tabela pokazuje ostatnie losowania, najnowsze na górze. Dla każdego: numer, odległość od środka, zielona, jeśli punkt jest w kole, i czerwona, jeśli jest poza nim, a potem liczba zielonych i czerwonych do tej pory. Ostatnią kolumnę, pi w przybliżeniu, wyjaśnimy później. Najedź na wiersz, aby przeczytać go słowami, lub na punkt rysunku, aby zobaczyć jego losowanie.",
+ "pl/school/all-digits.mp3"
+ "Dziś znamy trzysta czternaście bilionów cyfr pi po przecinku, obliczonych ze wzorów, rekord z dwa tysiące dwudziestego piątego roku. Sama liczba potrzebnych losowań ma około sześciuset dwudziestu ośmiu bilionów cyfr: zapisanie jej, po jednej cyfrze na sekundę, zajęłoby dwadzieścia milionów lat.",
+ "pl/school/by-hand.mp3"
+ "Około tysiąc sześćset dziesiątego roku Ludolph van Ceulen otrzymał trzydzieści pięć cyfr po przecinku liczby pi, ręcznie, po długich latach obliczeń. Losując, trzeba by około cztery razy dziesięć do potęgi siedemdziesiątej pierwszej prób, znacznie więcej niż jest atomów na Ziemi. Przy miliardzie miliardów losowań na sekundę największy komputer świata potrzebowałby dziesięć do potęgi trzydziestej szóstej razy tyle czasu, ile istnieje wszechświat.",
+ "pl/school/chart-help.mp3"
+ "Wykres śledzi oszacowanie losowanie po losowaniu: w poziomie liczba losowań, w pionie oszacowanie pi po każdym losowaniu. Pomarańczowa linia przerywana oznacza prawdziwą wartość pi, nasz cel.",
+ "pl/school/circle.mp3"
+ "Koło o promieniu jeden jest wpisane w kwadrat: ma ten sam środek i dotyka jego czterech boków. Jego pole wynosi pi razy jeden razy jeden, czyli pi.",
+ "pl/school/confidence.mp3"
+ "Kolorowy pas to dziewięćdziesięciopięcioprocentowy przedział ufności: pi leży w nim dziewiętnaście razy na dwadzieścia. Zwęża się powoli: aby zmniejszyć go o połowę, trzeba cztery razy więcej losowań.",
+ "pl/school/controls.mp3"
+ "Głośnik zmienia tryb: głos czyta i przechodzi przez kolejne etapy albo przechodzisz dalej we własnym tempie, przyciskami Dalej i Wstecz. Na dużym ekranie kliknięcie paska etapów prowadzi, dokąd chcesz. Aby pójść dalej, na dole ekranu pojawia się pasek: przejdź o jedno losowanie, przesuń suwak, zmień tempo. Potem zwija się do zakładki w tym samym miejscu.",
+ "pl/school/convergence.mp3"
+ "Krzywa na początku skacze zygzakiem: przy małej liczbie losowań każde dużo waży. Potem uspokaja się i zbliża do linii przerywanej: oszacowanie zbiega do pi.",
+ "pl/school/counter.mp3"
+ "Policzmy. Część zielonych punktów, pomnożona przez pole kwadratu, cztery, daje nasze oszacowanie pi. Przy tak małej liczbie punktów jest zgrubne, ale każde losowanie je poprawia.",
+ "pl/school/decimals.mp3"
+ "Około czterech tysięcy losowań pozwala stwierdzić, że pi zaczyna się od trzy przecinek jeden. Każda kolejna cyfra po przecinku kosztuje sto razy więcej losowań: trzy przecinek czternaście wymagałoby czterystu tysięcy, a dziesięć cyfr czterech tysięcy miliardów miliardów. Koszt nie rośnie, on eksploduje.",
+ "pl/school/few-draws.mp3"
+ "Każde losowanie dodaje punkt i wiersz w tabeli. Nikt nie może przewidzieć, gdzie spadnie następny: to przypadek.",
+ "pl/school/first-draw.mp3"
+ "Pierwsze losowanie: punkt spada losowo w kwadrat. Tabela podaje jego odległość od środka: mniej niż jeden, więc jest w kole. Jest zielony.",
+ "pl/school/idea.mp3"
+ "Rzucajmy punkty losowo w kwadrat. Część punktów, które trafiają w koło, mówi, jaką część kwadratu ono zajmuje. Pomnożona przez pole kwadratu, cztery, daje pole koła: pi.",
+ "pl/school/industry.mp3"
+ "Dla pi mamy coś lepszego niż Monte Carlo, więc z tego korzystamy. Siła tej metody leży gdzie indziej: działa zawsze, bez względu na problem. A dla problemów z prawdziwego życia, warsztatu z awariami, łańcucha dostaw z opóźnieniami, często nie mamy nic lepszego. Symulując je tysiące razy, Monte Carlo pokazuje wpływ tych zakłóceń na terminy i koszty.",
+ "pl/school/question.mp3"
+ "Pi wynosi trzy przecinek jeden, cztery, jeden, pięć, dziewięć i tak dalej. Tę liczbę umiemy obliczyć ze wzorów. Zobaczymy razem, jak odnaleźć ją dzięki przypadkowi, metodą zwaną Monte Carlo.",
+ "pl/school/red-point.mp3"
+ "Drugie losowanie: ten punkt spada w róg. Jego odległość od środka przekracza jeden: jest poza kołem, jest czerwony.",
+ "pl/school/square.mp3"
+ "Oto kwadrat o boku dwa. Jego pole wynosi dwa razy dwa, czyli cztery.",
+ "pl/school/table-help.mp3"
+ "Tabela pokazuje ostatnie losowania, najnowsze na górze. Dla każdego: numer, odległość od środka, zielona, jeśli punkt jest w kole, i czerwona, jeśli jest poza nim, a potem liczba zielonych i czerwonych do tej pory. Ostatnią kolumnę, pi w przybliżeniu, wyjaśnimy później. Najedź na wiersz, aby przeczytać go słowami, lub na punkt rysunku, aby zobaczyć jego losowanie."}

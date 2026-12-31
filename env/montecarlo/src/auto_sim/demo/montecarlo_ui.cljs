@@ -24,62 +24,102 @@
    [reagent.dom.client               :as rdc]))
 
 (def dic
-  "The texts of the views, in French and English."
-  {:drawing-title {:fr "Le dessin"
-                   :en "The drawing"}
+  "The texts of the views, in French, English and Polish."
+  {:to-center {:fr "distance au centre"
+               :en "distance to the center"
+               :pl "odległość od środka"}
+   :draw-one {:fr "Tirage"
+              :en "Draw"
+              :pl "Losowanie"}
+   :side {:fr "côté 2"
+          :en "side 2"
+          :pl "bok 2"}
+   :radius {:fr "rayon 1"
+            :en "radius 1"
+            :pl "promień 1"}
+   :area {:fr "surface"
+          :en "area"
+          :pl "pole"}
+   :drawing-title {:fr "Le dessin"
+                   :en "The drawing"
+                   :pl "Rysunek"}
    :counter-title {:fr "L'estimation de π"
-                   :en "The estimation of π"}
+                   :en "The estimation of π"
+                   :pl "Oszacowanie π"}
    :green {:fr "verts"
-           :en "green"}
+           :en "green"
+           :pl "zielone"}
    :red {:fr "rouges"
-         :en "red"}
+         :en "red"
+         :pl "czerwone"}
    :gap {:fr "écart à π"
-         :en "gap to π"}
+         :en "gap to π"
+         :pl "różnica od π"}
    :last-draws {:fr "Les derniers tirages"
-                :en "The last draws"}
+                :en "The last draws"
+                :pl "Ostatnie losowania"}
    :distance {:fr "distance"
-              :en "distance"}
+              :en "distance"
+              :pl "odległość"}
    :formula {:fr "π = surface du cercle ≈ surface du carré × part des verts"
-             :en "π = area of the circle ≈ area of the square × share of green"}
+             :en "π = area of the circle ≈ area of the square × share of green"
+             :pl "π = pole koła ≈ pole kwadratu × część zielonych"}
    :estimate {:fr "estimation de π"
-              :en "estimation of π"}
+              :en "estimation of π"
+              :pl "oszacowanie π"}
    :chart {:fr "Estimation de π après chaque tirage"
-           :en "Estimation of π after each draw"}
+           :en "Estimation of π after each draw"
+           :pl "Oszacowanie π po każdym losowaniu"}
    :drawing-label
    {:fr
     "Le carré de côté 2, le cercle de rayon 1 inscrit et les fléchettes tirées : vertes dans le cercle, rouges dehors"
     :en
-    "The square of side 2, the inscribed circle of radius 1 and the darts thrown: green inside the circle, red outside"}
+    "The square of side 2, the inscribed circle of radius 1 and the darts thrown: green inside the circle, red outside"
+    :pl
+    "Kwadrat o boku 2, wpisane koło o promieniu 1 i rzucone rzutki: zielone w kole, czerwone poza nim"}
    :chart-label
    {:fr
     "Courbe de l'estimation de π selon le nombre de tirages, avec son intervalle de confiance et la vraie valeur de π"
     :en
-    "Curve of the estimation of π by the number of draws, with its confidence interval and the true value of π"}
+    "Curve of the estimation of π by the number of draws, with its confidence interval and the true value of π"
+    :pl "Krzywa oszacowania π według liczby losowań, z przedziałem ufności i prawdziwą wartością π"}
    :total {:fr "total"
-           :en "total"}
+           :en "total"
+           :pl "razem"}
    :target {:fr "La cible"
-            :en "The target"}
+            :en "The target"
+            :pl "Cel"}
    :estimate-title {:fr "Notre estimation"
-                    :en "Our estimation"}
+                    :en "Our estimation"
+                    :pl "Nasze oszacowanie"}
    :voice-credit
    {:fr
-    "Voix de synthèse Piper : SIWIS (CC BY 4.0) en français, LJ Speech (domaine public) en anglais."
+    "Voix de synthèse Piper : SIWIS (CC BY 4.0) en français, LJ Speech (domaine public) en anglais, MC Speech (CC0) en polonais."
     :en
-    "Voice synthesized by Piper: SIWIS (CC BY 4.0) in French, LJ Speech (public domain) in English."}
+    "Voice synthesized by Piper: SIWIS (CC BY 4.0) in French, LJ Speech (public domain) in English, MC Speech (CC0) in Polish."
+    :pl
+    "Synteza głosu Piper: SIWIS (CC BY 4.0) po francusku, LJ Speech (domena publiczna) po angielsku, MC Speech (CC0) po polsku."}
    :ci {:fr "intervalle de confiance à 95 %"
-        :en "95% confidence interval"}
+        :en "95% confidence interval"
+        :pl "95-procentowy przedział ufności"}
    :true-value {:fr "vraie valeur de π"
-                :en "true value of π"}
+                :en "true value of π"
+                :pl "prawdziwa wartość π"}
    :draw-shown {:fr "Tirage détaillé"
-                :en "Draw detailed"}
+                :en "Draw detailed"
+                :pl "Wybrane losowanie"}
    :green-one {:fr "vert"
-               :en "green"}
+               :en "green"
+               :pl "zielony"}
    :red-one {:fr "rouge"
-             :en "red"}
+             :en "red"
+             :pl "czerwony"}
    :draw-details {:fr "Détails du tirage"
-                  :en "Details of the draw"}
+                  :en "Details of the draw"
+                  :pl "Szczegóły losowania"}
    :how {:fr "D'où vient cette estimation ?"
-         :en "Where does this estimation come from?"}})
+         :en "Where does this estimation come from?"
+         :pl "Skąd bierze się to oszacowanie?"}})
 
 (defn- draws-of
   "What the views read in the indicators of `snapshot`: the points drawn, their number `:n` and `:darts`, see [[point-at]],
@@ -112,9 +152,9 @@
   "Numbers in figures of equal width, so a number changing does not move what is around it."
   {:font-variant-numeric "tabular-nums"})
 
-(defn- tr-distance [lang] (if (= lang :en) "distance to the center" "distance au centre"))
+(defn- tr-distance [lang] (get-in dic [:to-center lang]))
 
-(defn- tr-tirage [lang] (if (= lang :en) "Draw" "Tirage"))
+(defn- tr-tirage [lang] (get-in dic [:draw-one lang]))
 
 ;; ********************************************************************************
 ;; Views
@@ -406,11 +446,11 @@
                                        text])]
         (case scene-id
           :square [:g
-                   (label 0 0.94 0.09 (if (= lang :en) "side 2" "côté 2"))
-                   (label 0 0.05 0.16 (if (= lang :en) "area 4" "surface 4"))]
+                   (label 0 0.94 0.09 (get-in dic [:side lang]))
+                   (label 0 0.05 0.16 (str (get-in dic [:area lang]) " 4"))]
           :circle [:g
-                   (label 0.5 -0.05 0.09 (if (= lang :en) "radius 1" "rayon 1"))
-                   (label 0 0.3 0.16 (if (= lang :en) "area π" "surface π"))]
+                   (label 0.5 -0.05 0.09 (get-in dic [:radius lang]))
+                   (label 0 0.3 0.16 (str (get-in dic [:area lang]) " π"))]
           nil))]
      (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
        [:div {:style (merge digits
@@ -554,12 +594,39 @@
   "The draw `k` told in words, under its row at `top`: where it fell, why it is green or red, and the estimation of
   π it gives with the draws before it; in darts and a round at the level of discovery."
   [lang level top {::mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
-  (let [en? (= lang :en)
-        darts? (= level :discovery)
+  (let [darts? (= level :discovery)
         c (color (if in? :green :red))
         strong (fn [text] [:strong {:style {:color c}}
                            text])
-        d (sim-browser/fmt lang distance 3)]
+        d (sim-browser/fmt lang distance 3)
+        {:keys [title at inside outside where so-far]}
+        (case lang
+          :fr {:title (if darts? "Fléchette n° " "Tirage n° ")
+               :at (str "À " d " du centre, ")
+               :inside "moins de 1"
+               :outside "1 ou plus"
+               :where (str (if in? "dans le " "hors du ")
+                           (if darts? "rond" "cercle")
+                           (if in? ", vert." ", rouge."))
+               :so-far (str green " vert" (when (> green 1) "s") " sur " k " jusque-là")}
+          :pl {:title (if darts? "Rzutka nr " "Losowanie nr ")
+               :at (str "W odległości " d " od środka, ")
+               :inside "mniej niż 1"
+               :outside "1 lub więcej"
+               :where (str (if in? "w kole, " "poza kołem, ")
+                           (cond
+                             darts? (if in? "zielona." "czerwona.")
+                             in? "zielony."
+                             :else "czerwony."))
+               :so-far (str "Zielone do tej pory: " green " z " k)}
+          {:title (if darts? "Dart " "Draw ")
+           :at (str "At " d " from the center, ")
+           :inside "less than 1"
+           :outside "1 or more"
+           :where (str (if in? "in the " "out of the ")
+                       (if darts? "round" "circle")
+                       (if in? ", green." ", red."))
+           :so-far (str green " green out of " k " so far")})]
     [:div {:style (merge digits
                          {:position "absolute"
                           :top top
@@ -577,35 +644,14 @@
                           :line-height 1.5
                           :color (color :text)})}
      [:div {:style {:font-weight 700}}
-      (str (cond
-             darts? (if en? "Dart " "Fléchette n° ")
-             en? "Draw "
-             :else "Tirage n° ")
-           k)]
-     [:div
-      (if en? (str "At " d " from the center, ") (str "À " d " du centre, "))
-      (strong (if in? (if en? "less than 1" "moins de 1") (if en? "1 or more" "1 ou plus")))
-      " : "
-      (if in?
-        (if en?
-          (str "in the " (if darts? "round" "circle") ", green.")
-          (str "dans le " (if darts? "rond" "cercle") ", vert."))
-        (if en?
-          (str "out of the " (if darts? "round" "circle") ", red.")
-          (str "hors du " (if darts? "rond" "cercle") ", rouge.")))]
+      (str title k)]
+     [:div at (strong (if in? inside outside)) (if (= :fr lang) " : " ": ") where]
      [:div {:style {:color (color :muted)}}
-      (if en?
-        (str green
-             " green out of " k
-             " so far: π ≈ 4 × " green
-             " / " k
-             " = " (sim-browser/fmt lang mean 4))
-        (str green
-             " vert" (when (> green 1) "s")
-             " sur " k
-             " jusque-là : π ≈ 4 × " green
-             " / " k
-             " = " (sim-browser/fmt lang mean 4)))]]))
+      (str so-far
+           (if (= :fr lang) " : " ": ")
+           "π ≈ 4 × " green
+           " / " k
+           " = " (sim-browser/fmt lang mean 4))]]))
 
 (def ^:private sticky-room
   "Room kept around a draw reached by the keyboard: the text of the story, which stays on top of the screen, and the bar
@@ -798,9 +844,10 @@
     (when (and (:counter shown) (pos? n))
       (let [mean (sim-browser/fmt lang (:mean (mc/estimate (at (dec n)) n)) 5)
             n (sim-browser/fmt lang n 0)]
-        (if (= :en lang)
-          (str "Our estimation after " n " draws: " mean)
-          (str "Notre estimation après " n " tirages : " mean))))))
+        (case lang
+          :fr (str "Notre estimation après " n " tirages : " mean)
+          :pl (str "Nasze oszacowanie, liczba losowań " n ": " mean)
+          (str "Our estimation after " n " draws: " mean))))))
 
 (defonce ^:private root (atom nil))
 
@@ -815,7 +862,7 @@
                 [sim-screen/story-screen
                  {:story mcs/story
                   :pilot (sim-pilot/start (mc/model mc/master-seed mc/n-max))
-                  :lang (if (= "en" (.. el -dataset -lang)) :en :fr)
+                  :lang (get (set (:langs mcs/story)) (keyword (.. el -dataset -lang)) :fr)
                   :voice-dir "/demos/montecarlo/voice/"
                   :storage-key "auto-sim.demo.montecarlo"
                   :dic dic

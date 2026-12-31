@@ -47,7 +47,7 @@ const CSP =
 // Where the recorded voice lives before the webjar puts it under public/demos/montecarlo/voice.
 const VOICE_ROOT = "env/montecarlo/resources";
 
-const LANGS = ["fr", "en"];
+const LANGS = ["fr", "en", "pl"];
 const LEVELS = ["discovery", "school", "expert"];
 const SCENES = 17;
 
@@ -120,7 +120,7 @@ const server = createServer((req, res) => {
   if (url.pathname === "/blank.html")
     return res.writeHead(200, { ...headers, "Content-Type": "text/html" }).end("<!DOCTYPE html><title>Blank</title>");
   if (url.pathname === "/host.css") return res.writeHead(200, { ...headers, "Content-Type": "text/css" }).end(HOST_CSS);
-  const page = url.pathname.match(/^\/(fr|en)\.html$/);
+  const page = url.pathname.match(/^\/(fr|en|pl)\.html$/);
   if (page) return res.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(host(page[1]));
   // The bundle, then the voice the webjar adds beside it (env/montecarlo/build/webjar.clj): the voice is on by default.
   const file = [publicDir, VOICE_ROOT]

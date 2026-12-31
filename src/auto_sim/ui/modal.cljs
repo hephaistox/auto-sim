@@ -11,16 +11,20 @@
    [reagent.core            :as r]))
 
 (def dic
-  "The texts of the panel, in French and English."
+  "The texts of the panel, in French, English and Polish."
   (merge sim-bar/dic
          {:panel {:fr "Détails de la simulation"
-                  :en "Details of the simulation"}
+                  :en "Details of the simulation"
+                  :pl "Szczegóły symulacji"}
           :id {:fr "Identifiant"
-               :en "Id"}
+               :en "Id"
+               :pl "Identyfikator"}
           :input {:fr "Entrées"
-                  :en "Input"}
+                  :en "Input"
+                  :pl "Wejścia"}
           :output {:fr "Sorties"
-                   :en "Output"}}))
+                   :en "Output"
+                   :pl "Wyjścia"}}))
 
 (defn iteration-field
   "The field of the number of the iteration shown; `on-iteration` is called with the one typed. A text which is no

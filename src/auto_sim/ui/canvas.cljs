@@ -15,21 +15,28 @@
    [reagent.core             :as r]))
 
 (def dic
-  "The texts of the canvas, in French and English."
+  "The texts of the canvas, in French, English and Polish."
   {:canvas {:fr "Éléments de la simulation"
-            :en "Elements of the simulation"}
+            :en "Elements of the simulation"
+            :pl "Elementy symulacji"}
    :fit {:fr "Ajuster à la fenêtre"
-         :en "Fit to the frame"}
+         :en "Fit to the frame"
+         :pl "Dopasuj do okna"}
    :move {:fr "Déplacer les éléments"
-          :en "Move the elements"}
+          :en "Move the elements"
+          :pl "Przesuń elementy"}
    :left {:fr "Vers la gauche"
-          :en "To the left"}
+          :en "To the left"
+          :pl "W lewo"}
    :right {:fr "Vers la droite"
-           :en "To the right"}
+           :en "To the right"
+           :pl "W prawo"}
    :up {:fr "Vers le haut"
-        :en "Up"}
+        :en "Up"
+        :pl "W górę"}
    :down {:fr "Vers le bas"
-          :en "Down"}})
+          :en "Down"
+          :pl "W dół"}})
 
 (def ^:private icons
   {:fit "M2 2h4v2H4v2H2zM10 2h4v4h-2V4h-2zM2 10h2v2h2v2H2zM12 10h2v4h-4v-2h2z"

@@ -130,7 +130,7 @@ product "auto-sim" {
       "Des explications abstraites, sans voir le calcul se faire"
       "Un résultat unique dont on ne sait pas s'il est robuste"
     }
-    context "Arrive sur une page web, sans connaissance préalable ; lit un récit court en français ou en anglais ;
+    context "Arrive sur une page web, sans connaissance préalable ; lit un récit court en français, en anglais ou en polonais ;
              l'histoire démarre seule, doucement (#47)"
     weight secondary
   }
@@ -331,7 +331,7 @@ product "auto-sim" {
     owner "Mainteneur d'auto-sim"
     metric {
       indicator "Temps du récit (un tirage, convergence, réplications, pont vers l'industrie) jouables en fr et en en"
-      target "4 sur 4, dans les deux langues"
+      target "4 sur 4, dans les trois langues"
       baseline "0 au 2026-12-16 (aucun code Monte-Carlo dans le dépôt)"
       measurement "Vérification visuelle par le mainteneur sur le serveur de dev local"
     }
@@ -950,7 +950,7 @@ product "auto-sim" {
           AC-016-02 "L'écran montre les tirages (dans ou hors du cercle, dégradé selon l'ancienneté), les dix dernières valeurs liées à leur point, et la courbe de convergence avec la vraie valeur et une bande d'intervalle de confiance qui se resserre"
           AC-016-03 "Une réplication est un tirage, une valeur ; la convergence se lit d'une réplication à l'autre"
           AC-016-04 "Pilotage par six boutons (lecture, pause, pas en arrière, pas en avant, début, fin), un curseur en itérations, un réglage de vitesse et trois modes (rapide sans visuel, automatique, pas à pas) ; l'histoire démarre seule, doucement"
-          AC-016-05 "Le récit, en français et en anglais, est découpé en tranches d'itérations, synchronisé dans les deux sens avec la simulation"
+          AC-016-05 "Le récit, en français, en anglais et en polonais, est découpé en tranches d'itérations, synchronisé dans les deux sens avec la simulation"
           AC-016-06 "À même graine, le démonstrateur rejoue la même suite de tirages (#47)"
           AC-016-07 "Le récit est une suite de scènes ; chacune met le focus sur les vues dont elle parle (entourées, les autres estompées, sauf le dessin, toujours en couleur : vert ou rouge est ce que dit un point) et joue ses tirages à sa propre vitesse, très lente au début, tant que l'utilisateur n'en choisit pas une"
           AC-016-08 "Le nombre de points verts et rouges est affiché avec le calcul 4 × verts / tirages qui donne l'estimation ; le tableau des dix derniers tirages donne pour chacun ses coordonnées, sa distance au centre, les verts et rouges cumulés et l'estimation"

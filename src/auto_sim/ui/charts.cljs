@@ -11,17 +11,22 @@
    [auto-sim.ui.story-screen.browser :as sim-browser]))
 
 (def dic
-  "The kinds of chart, in French and English."
+  "The kinds of chart, in French, English and Polish."
   {:bar {:fr "Graphique en barres"
-         :en "Bar chart"}
+         :en "Bar chart"
+         :pl "Wykres słupkowy"}
    :bubble {:fr "Graphique à bulles"
-            :en "Bubble chart"}
+            :en "Bubble chart"
+            :pl "Wykres bąbelkowy"}
    :doughnut {:fr "Graphique en anneau"
-              :en "Doughnut chart"}
+              :en "Doughnut chart"
+              :pl "Wykres pierścieniowy"}
    :line {:fr "Courbe"
-          :en "Line chart"}
+          :en "Line chart"
+          :pl "Wykres liniowy"}
    :polar {:fr "Graphique polaire"
-           :en "Polar chart"}})
+           :en "Polar chart"
+           :pl "Wykres biegunowy"}})
 
 (defn- chart
   [kind

@@ -67,7 +67,7 @@
 (def pause-seconds "The silence between the reading of a scene and the next one." 1.2)
 
 (def ^:private seconds-by-word
-  "Measured on the recorded voices: from 0.32 to 0.37, with the language and the level."
+  "Measured on the recorded voices: from 0.32 to 0.38, with the language and the level."
   0.35)
 
 (defn duration

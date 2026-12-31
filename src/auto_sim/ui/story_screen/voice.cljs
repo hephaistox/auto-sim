@@ -6,7 +6,8 @@
 
   `playing` is an atom of the caller, holding the recording being played, `nil` when there is none."
   (:require
-   [clojure.string :as str]))
+   [auto-sim.ui.story-screen.browser :as sim-browser]
+   [clojure.string                   :as str]))
 
 (defn available? "Whether the browser plays recordings." [] (exists? js/Audio))
 
@@ -45,10 +46,6 @@
        (sort-by rank)
        first))
 
-(def ^:private locales
-  {:en "en-US"
-   :fr "fr-FR"})
-
 (defn- synthesize!
   "Reads `text` with the best voice of the browser at `rate`, then calls `on-end`; when there is none, calls `on-end` at
   once."
@@ -56,7 +53,7 @@
   (if-not (synthesis?)
     (on-end)
     (let [u (js/SpeechSynthesisUtterance. text)]
-      (set! (.-lang u) (get locales lang (name lang)))
+      (set! (.-lang u) (sim-browser/locale lang))
       (set! (.-rate u) rate)
       (some->> (best-voice lang)
                (set! (.-voice u)))

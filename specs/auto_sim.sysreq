@@ -725,7 +725,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     :: "Une seule barre : celle d'une simulation pas à pas et celle du lecteur de récit"
     "Quand l'utilisateur actionne la barre de pilotage (retour au début, pas en arrière, lecture, pause, pas en avant,
      aller à la fin), auto-sim doit appeler la couche de pilotage du noyau, désactiver les boutons sans effet au début et
-     à la fin, et libeller les boutons en français ou en anglais ; la minuterie et la vitesse restent dans l'interface."
+     à la fin, et libeller les boutons en français, en anglais ou en polonais ; la minuterie et la vitesse restent dans l'interface."
     priority should
 
   REQ-UI-002 "Saisie directe de l'itération" : event-driven
@@ -793,8 +793,8 @@ requirements "Rendu web" scoped-to RenduWeb {
   REQ-UI-011 "Graphiques accessibles" : ubiquitous
     source "src/auto_sim/ui/charts.cljs:bar-chart, bubble-chart, doughnut-chart, line-chart, polar-chart ; portfolio: env/portfolio/src/auto_sim/chart_scenes.cljs ; test: test/browser/portfolio.mjs ; #18"
     "auto-sim doit dessiner des graphiques en barres, bulles, anneau, courbe et polaire à partir d'une map de données,
-     chacun dans un canevas porteur d'un rôle image et d'un libellé, celui du client, sinon le nom du graphique en français ou en
-     anglais."
+     chacun dans un canevas porteur d'un rôle image et d'un libellé, celui du client, sinon le nom du graphique en français, en
+     anglais ou en polonais."
     priority could
 
   REQ-UI-012 "Panneau de détail repliable" : event-driven
@@ -827,7 +827,7 @@ requirements "Rendu web" scoped-to RenduWeb {
     :: "Vérifié sur le bundle de release, servi avec la CSP exacte de la landing et son mode sombre, à chaque push"
     "Le bundle de release du démonstrateur Monte-Carlo doit s'afficher sous la politique de sécurité du contenu de la
      landing (scripts et styles servis par l'application, sans script inline ni style injecté) sans aucune violation,
-     à chaque scène et à chaque niveau de lecture, en français et en anglais, sur grand écran et sur téléphone ; et ne
+     à chaque scène et à chaque niveau de lecture, en français, en anglais et en polonais, sur grand écran et sur téléphone ; et ne
      présenter aucun défaut d'accessibilité WCAG 2.2 A et AA relevé par axe, en mode clair et sombre, à 1366 et 320 px.
      Il doit rester lisible et utilisable, sans défilement horizontal, texte coupé ni cible de moins de 24 px, de 320 px au
      grand écran, en portrait et en paysage, avec un texte agrandi à 200 % ou espacé (WCAG 1.4.12), dans les couleurs

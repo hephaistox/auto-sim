@@ -12,7 +12,7 @@
   Needs Piper and its voices, by default in `~/.local/share/piper`:
   python3.13 -m venv ~/.local/share/piper/venv && ~/.local/share/piper/venv/bin/pip install piper-tts
   ~/.local/share/piper/venv/bin/python -m piper.download_voices --download-dir ~/.local/share/piper/voices \\
-    fr_FR-siwis-medium en_US-ljspeech-high
+    fr_FR-siwis-medium en_US-ljspeech-high pl_PL-mc_speech-medium
   and lame (MP3 encoder). The environment variables `PIPER` and `PIPER_VOICES` change these paths."
   (:require
    [auto-build.project.chantier :as chantier]
@@ -26,9 +26,10 @@
 
 (def voices
   "Voice of each language; their licenses allow any use: SIWIS is CC BY 4.0 (credited on the screen), LJ Speech is
-  in the public domain."
+  in the public domain, MC Speech is CC0."
   {"fr" "fr_FR-siwis-medium"
-   "en" "en_US-ljspeech-high"})
+   "en" "en_US-ljspeech-high"
+   "pl" "pl_PL-mc_speech-medium"})
 
 (defn- home [path] (str (fs/home) "/.local/share/piper/" path))
 

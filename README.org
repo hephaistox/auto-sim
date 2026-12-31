@@ -25,7 +25,7 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - *Web rendering*: reagent components to show and step through a simulation, kept apart from the engine; each one reads and changes an atom of the client, no state is kept elsewhere.
 - *Pilot*: pure functions to step, go back, advance to a date or an iteration, over a bounded history of snapshots.
 - *Replications*: one replication per seed drawn from a master seed, a free stopping rule, mean and confidence interval, convergence series.
-- *Monte-Carlo demonstrator*: the estimation of π, told step by step, in French and English; delivered drawing with auto-opti, checked against a version written from scratch.
+- *Monte-Carlo demonstrator*: the estimation of π, told step by step, in French, English and Polish; delivered drawing with auto-opti, checked against a version written from scratch.
 - Planned: delegating replications to auto-opti, online indicators. See the product requirements in [[file:specs/auto_sim.prd][specs/auto_sim.prd]].
 
 * Commands
@@ -58,6 +58,7 @@ Every image and every sound of the repository, with its provenance and its licen
 | =docs/img/automaton_duck.png= | Imaginary interior of Vaucanson's digesting duck | /Scientific American/, 21 January 1899, engraving signed "A. Konby" (uncertain reading), see [[https://commons.wikimedia.org/wiki/File:Digesting_Duck.jpg][Wikimedia Commons]]; caption removed, resized | Public domain in the United States (copyright expired) |
 | =env/montecarlo/resources/demos/montecarlo/voice/fr/= | Voice of the demonstrator, in French | ~bb voice~, by [[https://github.com/OHF-Voice/piper1-gpl][Piper]], voice ~fr_FR-siwis-medium~, trained on [[https://datashare.ed.ac.uk/handle/10283/2353][SIWIS]] | CC BY 4.0, credited on the screen |
 | =env/montecarlo/resources/demos/montecarlo/voice/en/= | Voice of the demonstrator, in English | ~bb voice~, by Piper, voice ~en_US-ljspeech-high~, trained on [[https://keithito.com/LJ-Speech-Dataset/][LJ Speech]] | Public domain |
+| =env/montecarlo/resources/demos/montecarlo/voice/pl/= | Voice of the demonstrator, in Polish | ~bb voice~, by Piper, voice ~pl_PL-mc_speech-medium~, trained on [[https://www.kaggle.com/datasets/czyzi0/the-mc-speech-dataset][MC Speech]] | CC0 |
 
 * LICENCE
 Dual licensed: AGPL-3.0 (see [[LICENSE.md]]) or a commercial license from Hephaistox.

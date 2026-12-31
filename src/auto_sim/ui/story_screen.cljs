@@ -41,25 +41,32 @@
    [reagent.core                     :as r]))
 
 (def dic
-  "The texts of the screen, in French and English."
+  "The texts of the screen, in French, English and Polish."
   (merge sim-bar/dic
          sim-views/dic
          sim-guide/dic
          sim-start/dic
          {:close {:fr "Fermer"
-                  :en "Close"}
+                  :en "Close"
+                  :pl "Zamknij"}
           :draws {:fr "Tirages"
-                  :en "Draws"}
+                  :en "Draws"
+                  :pl "Losowania"}
           :pace {:fr "Rythme"
-                 :en "Pace"}
+                 :en "Pace"
+                 :pl "Tempo"}
           :tutorials {:fr "Mode d'emploi"
-                      :en "How-to"}
+                      :en "How-to"
+                      :pl "Instrukcja"}
           :scene {:fr "Scène"
-                  :en "Scene"}
+                  :en "Scene"
+                  :pl "Scena"}
           :settings {:fr "Commandes détaillées"
-                     :en "Detailed controls"}
+                     :en "Detailed controls"
+                     :pl "Sterowanie szczegółowe"}
           :settings-short {:fr "Commandes"
-                           :en "Controls"}}))
+                           :en "Controls"
+                           :pl "Sterowanie"}}))
 
 (def paces
   "The paces of the story the user can choose: the whole story, voice, pauses and draws, read slower or faster."
@@ -155,7 +162,7 @@
          [:option {:value p}
           (str "×"
                (cond-> (str p)
-                 (= :fr lang) (str/replace "." ",")))])]]
+                 (not= :en lang) (str/replace "." ",")))])]]
      [:label {:style {:display "inline-flex"
                       :align-items "center"
                       :min-height "24px"
@@ -487,7 +494,7 @@
   (let [lang (:lang @state)]
     [:div {:style {:display "flex"
                    :justify-content "flex-end"}}
-     (for [l [:fr :en]
+     (for [l (:langs (:story @state))
            :let [on? (= l lang)]]
        ^{:key l}
        [:button {:disabled on?
@@ -670,7 +677,7 @@
   "The screen telling a story, described by:
 
   * `:story`, and `:pilot`, the pilot of its simulation at its start;
-  * `:lang`, `:fr` or `:en`;
+  * `:lang`, one of the `:langs` of the story, among `:fr`, `:en` and `:pl`;
   * `:voice-dir`, where the recorded voice is served;
   * `:storage-key`, where the browser keeps its state;
   * `:dic`, the texts of its views;

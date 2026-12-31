@@ -11,31 +11,43 @@
    [clojure.string        :as str]))
 
 (def dic
-  "The texts of the bar, in French and English."
+  "The texts of the bar, in French, English and Polish."
   {:rewind {:fr "Retour au début"
-            :en "Back to start"}
+            :en "Back to start"
+            :pl "Powrót na początek"}
    :back {:fr "Un pas en arrière"
-          :en "One step back"}
+          :en "One step back"
+          :pl "Krok wstecz"}
    :play {:fr "Lecture"
-          :en "Play"}
+          :en "Play"
+          :pl "Odtwarzaj"}
    :pause {:fr "Pause"
-           :en "Pause"}
+           :en "Pause"
+           :pl "Pauza"}
    :step {:fr "Un pas en avant"
-          :en "One step forward"}
+          :en "One step forward"
+          :pl "Krok naprzód"}
    :fast-forward {:fr "Aller à la fin"
-                  :en "Go to the end"}
+                  :en "Go to the end"
+                  :pl "Przejdź na koniec"}
    :iteration {:fr "Itération"
-               :en "Iteration"}
+               :en "Iteration"
+               :pl "Iteracja"}
    :iteration-refused {:fr "n'est pas un numéro d'itération : écrivez un nombre entier, 0 ou plus."
-                       :en "is not an iteration number: write a whole number, 0 or more."}
+                       :en "is not an iteration number: write a whole number, 0 or more."
+                       :pl "nie jest numerem iteracji: wpisz liczbę całkowitą, 0 lub większą."}
    :iteration-missing {:fr "Écrivez un numéro d'itération : un nombre entier, 0 ou plus."
-                       :en "Write an iteration number: a whole number, 0 or more."}
+                       :en "Write an iteration number: a whole number, 0 or more."
+                       :pl "Wpisz numer iteracji: liczbę całkowitą, 0 lub większą."}
    :fast-back {:fr "Reculer vite"
-               :en "Fast backward"}
+               :en "Fast backward"
+               :pl "Szybko wstecz"}
    :fast-step {:fr "Avancer vite"
-               :en "Fast forward"}
+               :en "Fast forward"
+               :pl "Szybko naprzód"}
    :speed {:fr "Vitesse (événements par seconde)"
-           :en "Speed (events per second)"}})
+           :en "Speed (events per second)"
+           :pl "Prędkość (zdarzenia na sekundę)"}})
 
 (def icons
   "Small inline SVG paths, in a 16x16 box."

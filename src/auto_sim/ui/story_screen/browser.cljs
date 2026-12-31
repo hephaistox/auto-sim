@@ -5,11 +5,20 @@
    [auto-sim.ui.palette :refer [color]]
    [clojure.string      :as str]))
 
+(defn locale
+  "The locale of `lang`, for the browser: how it writes the numbers and reads aloud."
+  [lang]
+  (get {:en "en-US"
+        :fr "fr-FR"
+        :pl "pl-PL"}
+       lang
+       (name lang)))
+
 (defn fmt
   "`x` with `digits` decimals, in the number format of `lang`."
   [lang x digits]
   (.toLocaleString x
-                   (if (= lang :fr) "fr-FR" "en-US")
+                   (locale lang)
                    #js {:minimumFractionDigits digits
                         :maximumFractionDigits digits}))
 

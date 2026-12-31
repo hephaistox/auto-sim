@@ -16,10 +16,11 @@
    [auto-sim.ui.palette     :refer [color]]))
 
 (def dic
-  "The texts of the picker, in French and English: those of its buttons are the ones of the control bar."
+  "The texts of the picker, in French, English and Polish: those of its buttons are the ones of the control bar."
   (merge sim-bar/dic
          {:time {:fr "Date"
-                 :en "Time"}}))
+                 :en "Time"
+                 :pl "Data"}}))
 
 (def after-last "When the last element is not reached, this extends the range" 1.2)
 

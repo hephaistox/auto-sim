@@ -992,7 +992,7 @@
    {:titre "Langue déclarée"
     :statut :tenue
     :preuve
-    "Textes de charts.cljs, modal.cljs, canvas.cljs et ui/ en français et en anglais, choisis par :lang ; l'écran du récit déclare sa langue (story_screen.cljs, :lang) ; relecture du 2026-12-24"
+    "Textes de charts.cljs, modal.cljs, canvas.cljs et ui/ en français, en anglais et en polonais, choisis par :lang ; l'écran du récit déclare sa langue (story_screen.cljs, :lang) ; relecture du 2026-12-24"
     :le "2026-12-24"
     :avis {:verdict :accord
            :le "2026-12-26"

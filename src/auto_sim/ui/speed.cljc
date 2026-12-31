@@ -6,9 +6,10 @@
    [auto-sim.ui.palette :refer [color]]))
 
 (def dic
-  "The name of the cursor, in French and English."
+  "The name of the cursor, in French, English and Polish."
   {:speed {:fr "Vitesse"
-           :en "Speed"}})
+           :en "Speed"
+           :pl "Prędkość"}})
 
 (defn- index-of
   [v target*]
