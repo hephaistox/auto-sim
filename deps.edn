@@ -43,7 +43,7 @@
            :paths ["env/montecarlo/build"]}}
  :deps {com.github.hephaistox/auto-core {:git/sha "48b39ac550691eb66c61b57beef034e146e7873b"
                                          :hephaistox/dir "../auto_core"}
-        com.github.hephaistox/auto-opti {:git/sha "7b280ecec6e0ff2cad3cc84d4d8a15d6f7032a9d"
+        com.github.hephaistox/auto-opti {:git/sha "240916b4338e3e46bc31667d1b754fdc2c213fa4"
                                          :hephaistox/dir "../auto_opti"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
              "maven-central" {:url "https://repo1.maven.org/maven2/"}}
