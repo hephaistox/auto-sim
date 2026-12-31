@@ -37,6 +37,14 @@
                                    "content")))]
     (is (= [false "none"] ((juxt :inert (comp :filter :style)) (panel :shown #{:chart}))))
     (is (= "grayscale(1)" (get-in (panel :shown #{:table}) [:style :filter])) "Out of the focus")
+    (is (= "none"
+           (-> (sut/panel {:seen :shown
+                           :focus #{:table}
+                           :k :chart
+                           :keeps-colors? true}
+                          "content")
+               (get-in [1 :style :filter])))
+        "Out of the focus, with colors to keep")
     (is (= "none" (get-in (panel :shown #{}) [:style :filter])) "No focus: every view is in it")
     (is (= [true true] ((juxt :inert :aria-hidden) (panel :ghost #{})))
         "Not revealed: out of reach")

@@ -70,7 +70,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     provides LoisDeProbabilite
     provides FonctionsMathematiques
     provides EstimationDUneMoyenne
-    provides EstimationDePi
     provides VariablesTemporelles
     provides MoteurDExecution
     provides GrainesParAdresse
@@ -309,12 +308,6 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     interface FonctionsMathematiques :: "auto-opti.maths : fonctions numériques portables ; auto-sim n'écrit aucune différence de plateforme (REQ-NFR-008)" {
       safe ceil(1: required double x) returns long :: "[auto-opti.maths/ceil]"
       safe sqrt(1: required double x) returns double :: "[auto-opti.maths/sqrt]"
-    }
-
-    // source: env/montecarlo/src/auto_sim/demo/montecarlo.cljc (require auto-opti.problems.montecarlo ; auto-opti#101)
-    interface EstimationDePi :: "auto-opti.problems.montecarlo : la fléchette d'une graine et l'estimation de π à partir des comptes ; le démonstrateur n'en refait aucun calcul" {
-      safe dart(1: required uuid graine, 2: required double rayon) returns MapLibre :: "Point uniforme dans [-rayon, rayon[², sa distance au centre et son appartenance au disque [auto-opti.problems.montecarlo/dart]"
-      safe estimate(1: required long vertes, 2: required long tirages, 3: required double valeurCritique) returns MapLibre :: "4·k/n et intervalle de confiance, en temps constant [auto-opti.problems.montecarlo/estimate]"
     }
 
     // source: src/auto_sim/replications.cljc (require auto-opti.sample ; auto-opti#98, US-042)
@@ -584,12 +577,13 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
       // source: env/montecarlo/src/auto_sim/demo/montecarlo.cljc, montecarlo_scene.cljc, env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs
       // NOTE: sa voix passe par auto-sim.ui.story-screen.voice (src/auto_sim/ui/story_screen/voice.cljs : enregistrement, sinon synthèse du navigateur,
       // refus d'autoplay signalé) ; bb voice (env/voice/voice.clj) enregistre chaque récit de env/voice/stories.edn (#76).
-      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, le lecteur de récit la raconte, avec ses vues propres (dessin, estimation, tableau) ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur compte les vertes et les rouges (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
+      component DemonstrateurMonteCarlo :: "Démonstrateur Monte-Carlo (pi) : la simulation tourne sans visuel, le lecteur de récit la raconte, avec ses vues propres (dessin, estimation, tableau) ; commande bb montecarlo, webjar com.github.hephaistox/demo-montecarlo par bb webjar ; seule la version qui tire avec auto-opti est livrée, une version from scratch en test sert de référence (#47) ; une simulation à événements discrets lance une fléchette par date entière, un indicateur garde la fléchette de chaque date, un autre compte les vertes (AC-016-14)" satisfies [REQ-UI-013, REQ-UI-014] realizes module RenduWeb {
         provides LancerLeDemonstrateur
         requires FaireTournerLaSimulation
         requires RaconterUneSimulation
         requires ComposantsDeSaisie
-        requires EstimationDePi
+        requires EstimationDUneMoyenne
+        requires IndicateursEnLigne
       }
     }
 
@@ -666,7 +660,8 @@ architecture AutoSimArchitecture :: "Moteur de simulation à événements discre
     connect Replications.MoteurDExecution -> AutoOpti.MoteurDExecution over "Appel de fonction" sync :: "à construire (#39, auto-opti:REQ-EXE-002)"
     connect Replications.GrainesParAdresse -> AutoOpti.GrainesParAdresse over "Appel de fonction" sync :: "par la façade auto-sim.alea (replication-seed, #40)"
     connect Replications.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "convergence, aggregate (auto-opti#98)"
-    connect DemonstrateurMonteCarlo.EstimationDePi -> AutoOpti.EstimationDePi over "Appel de fonction" sync :: "dart, estimate (auto-opti#101)"
+    connect DemonstrateurMonteCarlo.EstimationDUneMoyenne -> AutoOpti.EstimationDUneMoyenne over "Appel de fonction" sync :: "proportion : l'estimation de π à partir des comptes"
+    connect DemonstrateurMonteCarlo.IndicateursEnLigne -> StatistiquesEnLigne.IndicateursEnLigne over "Appel de fonction" sync :: "la fléchette de chaque date et le nombre de vertes (#89, #90)"
     // source: src/auto_sim/indicators.cljc (#14)
     connect StatistiquesEnLigne.VariablesTemporelles -> AutoOpti.VariablesTemporelles over "Appel de fonction" sync
     connect StatistiquesEnLigne.EnroberLesExecutions -> Middlewares.EnroberLesExecutions over "Appel de fonction" sync

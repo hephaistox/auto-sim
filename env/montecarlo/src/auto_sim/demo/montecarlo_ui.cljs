@@ -10,10 +10,11 @@
   Numbers sit in boxes of fixed width: nothing moves when a number changes. Everything is drawn in SVG, and in a canvas
   for the half million of old points, styles are inline (CSP compatible)."
   (:require
-   [auto-opti.problems.montecarlo    :as opt-mc]
+   [auto-opti.tb-var                 :as opt-tb-var]
    [auto-sim.demo.montecarlo         :as mc]
    [auto-sim.demo.montecarlo-scene   :as mcs]
    [auto-sim.engine.pilot            :as sim-pilot]
+   [auto-sim.indicators              :as sim-indicators]
    [auto-sim.ui.convergence-chart    :refer [convergence-chart]]
    [auto-sim.ui.palette              :refer [color]]
    [auto-sim.ui.story-screen         :as sim-screen]
@@ -81,13 +82,19 @@
          :en "Where does this estimation come from?"}})
 
 (defn- draws-of
-  "The points drawn in `snapshot` and the indicator of the green ones: their number `:n`, and `:at`, the number of green
-  points among the `i`+1 first ones, read from the indicator of the simulation (a tb-var of auto-opti)."
+  "What the views read in the indicators of `snapshot`: the points drawn, their number `:n` and `:darts`, see [[point-at]],
+  and the green ones, `:n` and `:at`, the number of green points among the `i`+1 first ones."
   [snapshot]
-  (let [points (mc/points snapshot)]
-    {:points points
-     :greens {:n (count points)
-              :at #(mc/green-at snapshot %)}}))
+  (let [n (mc/nb-darts snapshot)]
+    {:points {:n n
+              :darts (sim-indicators/value snapshot ::mc/darts)}
+     :greens {:n n
+              :at (partial opt-tb-var/get-measure (sim-indicators/value snapshot ::mc/greens))}}))
+
+(defn- point-at
+  "The point number `i`, from 0."
+  [{:keys [darts]} i]
+  (opt-tb-var/get-measure darts i))
 
 (defn- count-at
   "The green and red points among the `i`+1 first ones."
@@ -156,7 +163,7 @@
                          (.fill ctx)))
                      (loop [i from]
                        (when (< i n-old)
-                         (let [{::opt-mc/keys [x y in?]} (points i)]
+                         (let [{::mc/keys [x y in?]} (point-at points i)]
                            (set! (.-fillStyle ctx) (if in? green red))
                            (.fillRect ctx (- (px x) r) (- (py y) r) (* 2 r) (* 2 r)))
                          (recur (inc i))))
@@ -181,12 +188,12 @@
   "The number of the point of `points` nearest to (`px`, `py`) within `radius`: looked for among all the points when
   they are few, among the 10 last ones else; nil when none."
   [points px py radius]
-  (let [n (count points)]
+  (let [n (:n points)]
     (loop [i (if (<= n 20000) 0 (max 0 (- n 10)))
            best nil
            best-d (* radius radius)]
       (if (< i n)
-        (let [{::opt-mc/keys [x y]} (points i)
+        (let [{::mc/keys [x y]} (point-at points i)
               d (+ (* (- x px) (- x px)) (* (- y py) (- y py)))]
           (if (<= d best-d) (recur (inc i) i d) (recur (inc i) best best-d)))
         best))))
@@ -260,7 +267,7 @@
 
 (defn- distance-told
   "Where a draw fell, from its center, and on which side of the circle."
-  [lang {::opt-mc/keys [distance in?]}]
+  [lang {::mc/keys [distance in?]}]
   (str (tr-distance lang) " : " (sim-browser/fmt lang distance 3) (if in? " < 1" " ≥ 1")))
 
 (defn- draw-cursor
@@ -269,12 +276,12 @@
   [_state _lang _points]
   (let [focus? (r/atom false)]
     (fn [state lang points]
-      (let [n (count points)
+      (let [n (:n points)
             tr #(get-in dic [% lang])
             shown (min n (inc (or (:hover @state) (dec n))))
-            {::opt-mc/keys [in?]
+            {::mc/keys [in?]
              :as point}
-            (get points (dec shown))]
+            (point-at points (dec shown))]
         (when (pos? n)
           [:label {:style {:position "absolute"
                            :left "4%"
@@ -311,8 +318,9 @@
   "The square, the circle and the points: the 10 last ones vivid, the last one circled, the older ones faded. The scene
   presenting the square, then the circle, draws it in the accent color with its measures."
   [state lang points revealed scene-id]
-  (let [points (if (:points revealed) points [])
-        n (count points)
+  (let [points (cond-> points
+                 (not (:points revealed)) (assoc :n 0))
+        n (:n points)
         hover (:hover @state)
         n-old (max 0 (- n 10))
         ;; Its color alone changes for who asks for less motion: a line getting thicker moves
@@ -371,7 +379,7 @@
                  :stroke (color :accent)
                  :stroke-width 0.02}])
        (for [i (range n-old n)
-             :let [{::opt-mc/keys [x y in?]} (points i)
+             :let [{::mc/keys [x y in?]} (point-at points i)
                    last? (= i (dec n))]]
          ^{:key i}
          [:circle {:cx x
@@ -381,7 +389,7 @@
                    :stroke (when last? (color :text))
                    :stroke-width 0.014
                    :style {:cursor "pointer"}}])
-       (when-let [{::opt-mc/keys [x y in?]} (and hover (< hover n) (points hover))]
+       (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
          [:circle {:cx x
                    :cy y
                    :r 0.06
@@ -404,7 +412,7 @@
                    (label 0.5 -0.05 0.09 (if (= lang :en) "radius 1" "rayon 1"))
                    (label 0 0.3 0.16 (if (= lang :en) "area π" "surface π"))]
           nil))]
-     (when-let [{::opt-mc/keys [x y in?]} (and hover (< hover n) (points hover))]
+     (when-let [{::mc/keys [x y in?]} (and hover (< hover n) (point-at points hover))]
        [:div {:style (merge digits
                             {:position "absolute"
                              :left (str (* 100 (/ (+ x 1.06) 2.12)) "%")
@@ -429,7 +437,7 @@
          (str (tr-tirage lang) " " (inc hover))]
         [:div (str "x = " (sim-browser/fmt lang x 3) "   y = " (sim-browser/fmt lang y 3))]
         [:div {:style {:color (color (if in? :green :red))}}
-         (distance-told lang (points hover))]])
+         (distance-told lang (point-at points hover))]])
      [draw-cursor state lang points]
      [on-escape #(swap! state assoc :hover nil :row-top nil)]]))
 
@@ -545,7 +553,7 @@
 (defn- draw-told
   "The draw `k` told in words, under its row at `top`: where it fell, why it is green or red, and the estimation of
   π it gives with the draws before it; in darts and a round at the level of discovery."
-  [lang level top {::opt-mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
+  [lang level top {::mc/keys [distance in?]} {:keys [green]} {:keys [mean]} k]
   (let [en? (= lang :en)
         darts? (= level :discovery)
         c (color (if in? :green :red))
@@ -610,7 +618,7 @@
 
   On a 320 px phone, the gaps between columns and the totals shrink, so that numbers of 6 digits stay in the frame."
   [state lang tr points greens rows]
-  (let [n (count points)
+  (let [n (:n points)
         {:keys [hover row-top level]} @state
         tell! (fn [i row]
                 (swap! state assoc :hover i :row-top (+ (.-offsetTop row) (.-offsetHeight row))))
@@ -651,7 +659,7 @@
          "π ≈"]]]
       [:tbody
        (for [i (range (dec n) (max -1 (- n (inc rows))) -1)
-             :let [{::opt-mc/keys [distance in?]} (points i)
+             :let [{::mc/keys [distance in?]} (point-at points i)
                    {:keys [green red]} (count-at greens i)
                    newest? (= i (dec n))]]
          ^{:key i}
@@ -729,7 +737,7 @@
          lang
          level
          row-top
-         (points hover)
+         (point-at points hover)
          (count-at greens hover)
          (estimate-at greens hover)
          (inc hover)])]]))
@@ -749,6 +757,8 @@
     {:drawing {:label :drawing-title
                :title :drawing-title
                :title-hidden? true
+               ;; Green or red is what a point tells
+               :keeps-colors? true
                :content [:div {:style {:max-width "520px"
                                        :margin "0 auto"}}
                          [drawing state lang points shown (:id (nth mcs/scenes scene))]]}
@@ -801,7 +811,7 @@
     (rdc/render @root
                 [sim-screen/story-screen
                  {:story mcs/story
-                  :pilot (sim-pilot/start (mc/model))
+                  :pilot (sim-pilot/start (mc/model mc/master-seed mc/n-max))
                   :lang (if (= "en" (.. el -dataset -lang)) :en :fr)
                   :voice-dir "/demos/montecarlo/voice/"
                   :storage-key "auto-sim.demo.montecarlo"

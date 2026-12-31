@@ -1,54 +1,66 @@
 (ns auto-sim.demo.montecarlo-test
   (:require
-   [auto-opti.maths               :as opt-maths]
-   [auto-opti.problems.montecarlo :as opt-mc]
-   [auto-sim                      :as-alias sim]
-   [auto-sim.alea                 :as sim-alea]
-   [auto-sim.demo.montecarlo      :as sut]
-   [auto-sim.engine.pilot         :as sim-pilot]
-   [auto-sim.engine.scheduler     :as sim-engine]
+   [auto-opti.maths           :as opt-maths]
+   [auto-opti.tb-var          :as opt-tb-var]
+   [auto-sim                  :as-alias sim]
+   [auto-sim.demo.montecarlo  :as sut]
+   [auto-sim.engine.pilot     :as sim-pilot]
+   [auto-sim.engine.scheduler :as sim-engine]
+   [auto-sim.indicators       :as sim-indicators]
    #?(:clj [clojure.test :refer [deftest is]]
       :cljs [cljs.test :refer [deftest is] :include-macros true])))
 
-(deftest dart-test
-  (let [snapshot (sim-engine/continue (sut/model sut/master-seed 3))]
-    (is (= (map #(opt-mc/dart (sim-alea/child-seed sut/master-seed %) 1.0) (range 3))
-           (sut/points snapshot))
-        "The dart of date d is the dart of auto-opti for the child d of the seed")))
+(defn- run [n] (sim-engine/continue (sut/model sut/master-seed n)))
+
+(defn- read-all
+  "The values of the indicator `k` at each date of `snapshot`."
+  [snapshot k]
+  (opt-tb-var/get-measures (sim-indicators/value snapshot k) (range (sut/nb-darts snapshot))))
+
+(deftest simulation-test
+  (let [snapshot (run 50)
+        darts (read-all snapshot ::sut/darts)]
+    (is (= [50 49] [(sut/nb-darts snapshot) (::sim/bucket snapshot)]) "One dart per date, from 0")
+    (is (= 50 (count (distinct darts))) "Each one is new")
+    (is (every? (fn [{::sut/keys [x y distance in?]}]
+                  (and (<= -1 x)
+                       (< x 1)
+                       (<= -1 y)
+                       (< y 1)
+                       (< (abs (- (* distance distance) (+ (* x x) (* y y)))) 1e-9)
+                       (= in? (< distance 1))))
+                darts))
+    (is (= (rest (reductions #(if (::sut/in? %2) (inc %1) %1) 0 darts))
+           (read-all snapshot ::sut/greens))
+        "The indicator gives the green darts up to each date"))
+  (is (= 0 (sut/nb-darts (run 0))) "No dart asked, none thrown"))
 
 (deftest estimation-test
-  (let [snapshot (sim-engine/continue (sut/model sut/master-seed 1000))
-        {:keys [green red]} (sut/indicator snapshot)
-        {:keys [mean ci]} (sut/estimate green (+ green red))]
-    (is (= 1000 (count (sut/points snapshot))) "One dart per date")
+  (let [green (peek (read-all (run 1000) ::sut/greens))
+        {:keys [mean ci]} (sut/estimate green 1000)]
     (is (= (* 4.0 (/ green 1000)) mean) "The estimation is 4 × green / darts")
     (is (< 2.9 mean 3.4) "The estimation is close to π")
     (is (<= (first ci) opt-maths/PI (second ci)) "π is in the confidence interval")))
 
 (deftest pilot-test
-  (let [p (-> (sim-pilot/start (sut/model sut/master-seed 20))
-              (sim-pilot/advance-to-iteration 11))]
-    (is (= 10 (count (sut/points (sim-pilot/current p))))
-        "The iteration k+1 shows k replications")))
-
-(deftest simulation-test
-  (let [snapshot (sim-engine/continue (sut/model sut/master-seed 50))
-        points (sut/points snapshot)]
-    (is (= 49 (::sim/bucket snapshot)) "One dart per date, from 0")
-    (is (= {:green (count (filter ::opt-mc/in? points))
-            :red (count (remove ::opt-mc/in? points))}
-           (sut/indicator snapshot))
-        "The indicator counts the green and red darts")
-    (is
-     (= 8 (sut/green-at snapshot 9))
-     "8 green darts out of the 10 first ones, as the story tells, read from the indicator at date 9")
-    (is (= (map #(count (filter ::opt-mc/in? (take (inc %) points))) (range 50))
-           (map #(sut/green-at snapshot %) (range 50)))
-        "The indicator gives the green darts up to each date")
-    (is (= (opt-mc/dart (sim-alea/child-seed sut/master-seed 7) 1.0) (points 7))
-        "The dart of a date is drawn with the child of the master seed numbered by the date")))
+  (let [at #(sim-pilot/current (sim-pilot/advance-to-iteration %1 %2))
+        p (sim-pilot/start (sut/model sut/master-seed 20))]
+    (is (= 0 (sut/nb-darts (sim-pilot/current p))))
+    (is (= 10 (sut/nb-darts (at p 11))) "The iteration k+1 shows k darts")
+    (is (= (read-all (run 10) ::sut/darts) (read-all (at p 11) ::sut/darts))
+        "the ones of the simulation run at once")))
 
 (deftest master-seed-test
-  (let [[first-point second-point] (sut/points (sim-engine/continue (sut/model sut/master-seed 2)))]
-    (is (::opt-mc/in? first-point) "The story shows a green point first")
-    (is (not (::opt-mc/in? second-point)) "then a red one")))
+  (let [snapshot (run 10)]
+    (is (= [true false] (map ::sut/in? (take 2 (read-all snapshot ::sut/darts))))
+        "The story shows a green point first, then a red one")
+    (is (= 8 (peek (read-all snapshot ::sut/greens)))
+        "8 green darts out of the 10 first ones, as the story tells")
+    (let [darts (read-all snapshot ::sut/darts)
+          gap (fn [a b]
+                (opt-maths/sqrt (+ (* (- (::sut/x a) (::sut/x b)) (- (::sut/x a) (::sut/x b)))
+                                   (* (- (::sut/y a) (::sut/y b)) (- (::sut/y a) (::sut/y b))))))]
+      (is (every? #(< 0.08 (abs (- (::sut/distance %) 1))) darts)
+          "None is on the edge of the circle: its color is seen at once")
+      (is (every? #(< 0.2 %) (for [i (range 10) j (range i)] (gap (darts i) (darts j))))
+          "None hides another"))))

@@ -46,8 +46,9 @@
   `seen` is `:shown`, `:ghost`, `:gone` or, on a narrow screen, `{:folded label :on-unfold f}`: a view the story does
   not look at shrinks to its label, so the one it looks at comes up under the text; a touch unfolds it.
   `title`, its heading, is for the screen readers only when it is `title-hidden?`.
+  `keeps-colors?`, for a view whose colors tell something, keeps them out of the focus too.
   `focus` is the set of the views in focus, `still?` removes the transitions: a printed page, or one shown at once."
-  [{:keys [focus seen k title title-hidden? still?]} & children]
+  [{:keys [focus seen k title title-hidden? keeps-colors? still?]} & children]
   (if (map? seen)
     [:button {:on-click (:on-unfold seen)
               :aria-expanded false
@@ -67,7 +68,7 @@
       "▾"]]
     (let [visible? (= :shown seen)
           focused? (contains? focus k)
-          faded? (and (seq focus) (not focused?))]
+          faded? (and (seq focus) (not focused?) (not keeps-colors?))]
       (into [:section {:id (view-id k)
                        :aria-labelledby (when title (str (view-id k) "-title"))
                        :inert (not visible?)

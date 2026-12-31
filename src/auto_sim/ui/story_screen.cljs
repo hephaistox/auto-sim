@@ -525,7 +525,7 @@
   [state
    {:keys [kind print? tr]}
    k
-   {:keys [label title title-hidden? revealed? content style]
+   {:keys [label title title-hidden? keeps-colors? revealed? content style]
     :or {revealed? true}}]
   (let [{i :scene
          :as state-value}
@@ -537,6 +537,7 @@
                                 :title (some-> title
                                                tr)
                                 :title-hidden? title-hidden?
+                                :keeps-colors? keeps-colors?
                                 :still? (or print? (:jumping? state-value))
                                 :seen (cond
                                         (not revealed?) (if narrow? :gone :ghost)
@@ -704,7 +705,8 @@
   * `:view-of`, the view showing each part of the screen the scenes reveal;
   * `:columns`, the places of its views, see `auto-sim.ui.story-views/layout`;
   * `:views`, a function returning its views by key, each one a map of its `:content`, its `:label`, shown when it is
-    folded, its `:title`, both keys of the texts, `:title-hidden?` when it is for the screen readers only, `:revealed?`,
+    folded, its `:title`, both keys of the texts, `:title-hidden?` when it is for the screen readers only,
+    `:keeps-colors?` when it keeps them out of the focus, `:revealed?`,
     and `:style`, of the box around it. It is called with
     a map of the `:state` (an atom, where the views may keep their own data), `:tr`, `:kind` of the layout, and `:shown`,
     the parts of the screen revealed;

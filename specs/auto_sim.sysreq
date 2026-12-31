@@ -814,9 +814,9 @@ requirements "Rendu web" scoped-to RenduWeb {
     source "US-016, AC-016-01, AC-016-02, AC-016-03, AC-016-14 ; #47 ; env/montecarlo/src/auto_sim/demo/montecarlo.cljc, env/montecarlo/src/auto_sim/demo/montecarlo_ui.cljs ; bb montecarlo, bb webjar (webjar com.github.hephaistox/demo-montecarlo) ; test: montecarlo_test.cljc, montecarlo_scratch_test.cljc (référence from scratch, sans auto-sim ni auto-opti)"
 "Quand un utilisateur lance le démonstrateur Monte-Carlo (estimation de pi) par sa commande
      dédiée, auto-sim doit ouvrir son écran dans le navigateur sur un serveur de dev local, exécuter la simulation
-     à événements discrets des fléchettes (une par date entière, tirée avec la graine enfant de sa date), et afficher
-     les tirages, l'estimation courante et la courbe de convergence, lues sur un indicateur en ligne du nombre de vertes
-     par date. L'intégration dans une page de la
+     à événements discrets des fléchettes (une par date entière, tirée avec le générateur de la simulation), et afficher
+     les tirages, l'estimation courante et la courbe de convergence, lues sur deux indicateurs en ligne : la fléchette
+     de chaque date et le nombre de vertes par date. L'intégration dans une page de la
      landing (jar de ressources publié sur GitHub Packages, servi depuis le classpath de la landing) vient
      plus tard, hors phase 1."
     priority should

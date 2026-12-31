@@ -1,8 +1,8 @@
 (ns auto-sim.demo.montecarlo-scratch-test
   "The Monte-Carlo estimation of π written from scratch: no auto-sim, no auto-opti, only arithmetic.
 
-  It is not delivered; it is the reference of the delivered demonstrator (`auto-sim.demo.montecarlo`, which draws
-  with auto-opti through `auto-sim.alea` and runs on the replications and the pilot of auto-sim), its test and its
+  It is not delivered; it is the reference of the delivered demonstrator (`auto-sim.demo.montecarlo`, a simulation
+  of auto-sim drawing through `auto-sim.alea`), its test and its
   documentation: the whole method fits in the few functions below.
 
   It holds no platform interop either, not even `Math`: the square root is Newton's method.
@@ -15,9 +15,10 @@
      values is `16 p (1 - p) n / (n - 1)`, and the half width of the 95% confidence interval is
      `1.96 × sqrt(variance / n)`."
   (:require
-   [auto-opti.problems.montecarlo :as opt-mc]
-   [auto-sim.demo.montecarlo      :as mc]
-   [auto-sim.engine.scheduler     :as sim-engine]
+   [auto-opti.tb-var          :as opt-tb-var]
+   [auto-sim.demo.montecarlo  :as mc]
+   [auto-sim.engine.scheduler :as sim-engine]
+   [auto-sim.indicators       :as sim-indicators]
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])))
 
@@ -85,11 +86,12 @@
     (is (<= (- mean ci-half-width) pi (+ mean ci-half-width)) "π is in the confidence interval")))
 
 (deftest delivered-demonstrator-test
-  (let [delivered-points (mc/points (sim-engine/continue (mc/model mc/master-seed 1000)))
-        delivered (into []
-                        (map-indexed (fn [i green] (mc/estimate green (inc i))))
-                        (rest (reductions #(if (::opt-mc/in? %2) (inc %1) %1) 0 delivered-points)))
-        reference (estimates (map ::opt-mc/in? delivered-points))]
+  (let [snapshot (sim-engine/continue (mc/model mc/master-seed 1000))
+        read-all #(opt-tb-var/get-measures (sim-indicators/value snapshot %) (range 1000))
+        delivered-points (read-all ::mc/darts)
+        delivered
+        (into [] (map-indexed (fn [i green] (mc/estimate green (inc i)))) (read-all ::mc/greens))
+        reference (estimates (map ::mc/in? delivered-points))]
     (testing
       "On the points of the delivered demonstrator, the estimation from scratch gives the same results"
       (is (= (count reference) (count delivered)))
@@ -103,7 +105,7 @@
                        reference
                        delivered))
           "Same confidence intervals"))
-    (is (every? (fn [{::opt-mc/keys [x y in?]}] (= in? (< (+ (* x x) (* y y)) 1))) delivered-points)
+    (is (every? (fn [{::mc/keys [x y in?]}] (= in? (< (+ (* x x) (* y y)) 1))) delivered-points)
         "The delivered points are classified as from scratch")
     (testing "Both generators estimate π with the same precision"
       (let [d (peek delivered)

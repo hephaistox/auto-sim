@@ -38,7 +38,8 @@ The words between `**` are in the accent color. In French, `?`, `:`, `;` and `!`
  panels
  "### Panels, as the story sees them
 The story puts the focus on the first one: it is lifted, the second one loses its colors. With no focus, every view is
-as the third one. The fourth one is not revealed yet: a ghost, out of reach, which keeps its place."
+as the third one. The fourth one is not revealed yet: a ghost, out of reach, which keeps its place. The fifth one is
+out of focus as the second one, but its colors tell something: it keeps them."
  [:div {:style {:display "grid"
                 :grid-template-columns "repeat(2, minmax(0, 1fr))"
                 :gap "1rem"}}
@@ -61,7 +62,13 @@ as the third one. The fourth one is not revealed yet: a ghost, out of reach, whi
                     :title "Not revealed"
                     :seen :ghost
                     :focus #{}}
-   [swatch "Barely seen"]]])
+   [swatch "Barely seen"]]
+  [sim-views/panel {:k :f
+                    :title "Out of focus, colors kept"
+                    :seen :shown
+                    :keeps-colors? true
+                    :focus #{:a}}
+   [swatch "In color"]]])
 
 (defn- folding
   []
