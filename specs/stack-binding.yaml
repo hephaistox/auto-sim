@@ -126,7 +126,7 @@ buildsCljs:
   ltest:       { cible: node-test, nsRegexp: "(?<!-prop)-test$", sortie: target/ltest.js, autorun: true, tache: "bb cljs-node-test" }
   propTest:    { cible: node-test, nsRegexp: "-prop-test$", sortie: target/prop-test.js, autorun: true, tache: "bb cljs-node-test prop-test" }
   scenes:      { cible: browser, module: "auto-sim.scenes-page/init", sortie: target/scenes/js, tache: "bb portfolio-check" }
-  portfolio:   { cible: browser, module: "auto-sim.portfolio/init", sortie: target/portfolio/js, devHttp: 3002, tache: "bb portfolio" }
+  portfolio:   { cible: browser, module: "auto-sim.portfolio/init", sortie: target/portfolio/js, devHttp: 3002, tache: "bb portfolio, ou bb local avec le démonstrateur" }
   ports:       { nrepl: 7002 }
 
 # Versions en CI : .github/tool-versions.env ; dépôts Maven : miroir de Maven Central, puis Maven Central (deps.edn)

@@ -31,7 +31,7 @@
          :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]}
   :test-clj {:extra-paths ["test/unit"]
              :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test/unit"]}
-  :test-demo {:extra-paths ["test/demo" "env/montecarlo/build" "env/montecarlo/src"]
+  :test-demo {:extra-paths ["test/demo" "env/montecarlo/build" "env/montecarlo/src" "env/serve"]
               :main-opts ["-m" "cognitect.test-runner" "-r" ".*" "-d" "test/demo"]}
   :test-prop {:extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}}
               :extra-paths ["test/prop"]

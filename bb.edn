@@ -111,25 +111,17 @@
   lint {:doc "Lint source code: Clojure, JavaScript, style sheets, pages and shell scripts"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (exit (task-lint/lint level1-header ["src" "test" "env"] "." (current-task) web))}
-  local {:doc
-         "Try by hand, before delivering: the Monte-Carlo demonstrator, on http://localhost:3010"
-         :task (shell "bb montecarlo")}
+  local
+  {:doc
+   "Try by hand, before delivering: the Monte-Carlo demonstrator, on http://localhost:3010, and the portfolio, on http://localhost:3002"
+   :extra-paths ["env/serve"]
+   :requires [[dev-server]]
+   :task (exit (dev-server/run ["montecarlo" "portfolio"]))}
   montecarlo
   {:doc "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010 and opens it"
-   :requires [[auto-build.project.chantier :as chantier]
-              [babashka.process :as p]
-              [babashka.wait :as wait]
-              [babashka.fs :as fs]]
-   :task (let [url "http://localhost:3010/index.html"
-               js "target/webjar/public/demos/montecarlo/js/montecarlo.js"
-               _ (fs/delete-if-exists js)
-               watch (apply p/process
-                            {:inherit true}
-                            (chantier/shadow-cmd "." ["npx" "shadow-cljs" "watch" "montecarlo"]))]
-           (wait/wait-for-path js {:timeout 600000})
-           (wait/wait-for-port "localhost" 3010 {:timeout 60000})
-           (p/shell (if (fs/which "open") "open" "xdg-open") url)
-           (deref watch))}
+   :extra-paths ["env/serve"]
+   :requires [[dev-server]]
+   :task (exit (dev-server/run ["montecarlo"]))}
   montecarlo-check
   {:depends [montecarlo-release]
    :doc
@@ -169,19 +161,9 @@
   portfolio
   {:doc
    "Portfolio of the user interface components (#18): compiles it, serves it on http://localhost:3002 and opens it"
-   :requires [[auto-build.project.chantier :as chantier]
-              [babashka.process :as p]
-              [babashka.wait :as wait]
-              [babashka.fs :as fs]]
-   :task (let [js "target/portfolio/js/portfolio.js"
-               _ (fs/delete-if-exists js)
-               watch (apply p/process
-                            {:inherit true}
-                            (chantier/shadow-cmd "." ["npx" "shadow-cljs" "watch" "portfolio"]))]
-           (wait/wait-for-path js {:timeout 600000})
-           (wait/wait-for-port "localhost" 3002 {:timeout 60000})
-           (p/shell (if (fs/which "open") "open" "xdg-open") "http://localhost:3002/")
-           (deref watch))}
+   :extra-paths ["env/serve"]
+   :requires [[dev-server]]
+   :task (exit (dev-server/run ["portfolio"]))}
   portfolio-check
   {:doc "Every scene of the portfolio in a real Chrome: axe audit, light and dark, and its errors"
    :requires [[auto-build.project.chantier :as chantier] [babashka.fs :as fs]]
