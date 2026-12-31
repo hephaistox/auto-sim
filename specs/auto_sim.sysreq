@@ -1061,7 +1061,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoSim {
   REQ-NFR-012 "Publication du démonstrateur par une commande" : event-driven
     depends-on REQ-NFR-011
     source "env/montecarlo/build/montecarlo_release.clj, montecarlo_version.clj:inputs ; bb montecarlo-prod ; test: test/demo/montecarlo_version_test.clj:inputs-test, test/demo/montecarlo_release_test.clj"
-    :: "Une seule voie pour publier, comme pour le reste. Vérifiée hors test pour le lancement et le suivi"
+    :: "Une seule voie pour publier, comme pour le reste. Vérifiée hors test pour le lancement et le suivi. Une candidate
+        attend les workflows en cours sur main, une heure au plus (auto-build:REQ-SHP-023)"
     "Quand bb montecarlo-prod est lancée avec une version, auto-sim doit dire ce qui empêche de la publier sans
      rien lancer, ou sinon lancer « Publish demo-montecarlo » sur GitHub, pour une version finale sur le commit de sa
      dernière candidate, le suivre jusqu'à sa fin et rendre un code d'échec s'il échoue."

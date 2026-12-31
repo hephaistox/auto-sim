@@ -4,6 +4,7 @@
   (:require
    [auto-build.tasks.deploy     :as task-deploy]
    [auto-build.tasks.repo-state :as repo-state]
+   [auto-build.tasks.ship       :as ship]
    [babashka.process            :as p]
    [clojure.string              :as str]
    [montecarlo-version          :as version]))
@@ -18,13 +19,20 @@
                                   args)]
     (when (zero? exit) out)))
 
+(def kept "The branches of the project beside main." ["gh-pages"])
+
+(defn- facts [] (version/without-publication (repo-state/remote-facts "." "main")))
+
 (defn- blocked
   "What blocks a candidate in the repository."
   []
-  (map #(str/join ": " %)
-       (repo-state/version-findings (version/without-publication (repo-state/remote-facts "."
-                                                                                          "main"))
-                                    ["main" "gh-pages"])))
+  (map #(str/join ": " %) (repo-state/version-findings (facts) (cons "main" kept))))
+
+(defn wait!
+  "Waits until nothing runs on main, the documentation included, so that a candidate is not refused for it. Throws at once
+  when something else blocks it."
+  [printers]
+  (ship/wait-version! printers "." "main" kept facts))
 
 (defn- landing
   "What the landing has in production, on its `main`."

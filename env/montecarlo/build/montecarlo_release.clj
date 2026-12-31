@@ -1,6 +1,7 @@
 (ns montecarlo-release
   "Starts on GitHub the workflow publishing a version of the Monte-Carlo demonstrator, and follows it until its end: run
-  by `bb montecarlo-prod <version>`. What the workflow would refuse is told before, nothing being started."
+  by `bb montecarlo-prod <version>`. What runs on main is waited for, and what the
+  workflow would refuse is told before, nothing being started."
   (:require
    [auto-build.tasks.ship  :as ship]
    [montecarlo-publishable :as publishable]
@@ -20,6 +21,8 @@
   (let [{:keys [commit]
          :as inputs}
         (version/inputs v (git-lines "tag"))
+        ;; for a candidate only, as what blocks the repository
+        _ (when (version/candidate? v) (publishable/wait! printers))
         refusals (publishable/refusals v (when commit (git-lines "tag" "--points-at" commit)))]
     (when (seq refusals)
       (throw (ex-info
