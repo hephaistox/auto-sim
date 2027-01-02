@@ -599,13 +599,15 @@
    "REQ-DPT-021"
    {:titre "Serveurs d'un poste propres à chaque clone"
     :statut :tenue
-    :le "2027-01-02"
-    :lu "391ceae17506"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "519ac1ce3e2f"}
     :preuve
     "REQ-UI-028 : env/serve, par auto-build.tasks.programs (auto-build:REQ-DEV-019) ; test/demo/dev_ports_test.clj ; essai du 2027-01-02 : 3002 et 3010 pris, pages servies sur 3003 et 3011 ; bb repl prend un port libre"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "519ac1ce3e2f"}
     :raison
-    "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"}
+    "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"
+    :lu "391ceae17506"}
    "REQ-DPT-022"
    {:titre "Rien ne tourne après la commande"
     :statut :tenue
