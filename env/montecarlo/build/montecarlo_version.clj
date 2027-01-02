@@ -71,6 +71,13 @@
                    " in production, not " candidate))
         (not (:validated? landing)) (conj "the production of the landing is not validated")))))
 
+(defn out-of-chain
+  "Why the demonstrator can't be published from here, `nil` in the chain, where GitHub sets GITHUB_ACTIONS to
+  `github-actions` (socle:REQ-CHD-021)."
+  [github-actions]
+  (when-not (= "true" github-actions)
+    "The demonstrator is published by the chain only: run `bb montecarlo-prod <version>`"))
+
 (defn lines
   "The tags in the output of `git tag`."
   [out]

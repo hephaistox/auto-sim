@@ -25,6 +25,11 @@
   (is (nil? (sut/candidate-of "0.2.1" tags)))
   (is (nil? (sut/candidate-of "0a2.0" ["demo-montecarlo-v0.2.0-rc.1"]))))
 
+(deftest out-of-chain-test
+  (is (nil? (sut/out-of-chain "true")))
+  (is (some? (sut/out-of-chain nil)) "On a computer")
+  (is (some? (sut/out-of-chain "false"))))
+
 (deftest inputs-test
   (is (= {:version "0.2.0-rc.11"} (sut/inputs "0.2.0-rc.11" tags)) "From the last commit of main")
   (is (= {:version "0.2.0"

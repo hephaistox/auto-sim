@@ -8,7 +8,8 @@
   workflow `publish_montecarlo.yml`."
   (:require
    [clojure.tools.build.api :as b]
-   [deps-deploy.deps-deploy :as deps-deploy]))
+   [deps-deploy.deps-deploy :as deps-deploy]
+   [montecarlo-version      :as version]))
 
 (def lib 'com.github.hephaistox/demo-montecarlo)
 (def bundle-dir
@@ -56,8 +57,10 @@
 
 (defn deploy
   "Publishes the jar of `version` in the Maven repository `url`, with the credentials GITHUB_ACTOR and GITHUB_TOKEN of the
-  environment. The repository refuses a version published already."
+  environment. The repository refuses a version published already. Refused out of the chain, nothing being sent."
   [{:keys [version url]}]
+  (when-let [refusal (version/out-of-chain (System/getenv "GITHUB_ACTIONS"))]
+    (throw (ex-info refusal {})))
   (deps-deploy/deploy {:installer :remote
                        :artifact (jar-file (str version))
                        :pom-file (b/pom-path {:class-dir class-dir
