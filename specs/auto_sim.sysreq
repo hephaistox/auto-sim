@@ -844,6 +844,7 @@ requirements "Rendu web" scoped-to RenduWeb {
      relevé par axe, en mode clair et sombre, à 1366 et 320 px."
     priority must
 
+  // avis : accord 2027-01-02 efde50fe17c0
   REQ-UI-028 "Serveurs locaux côte à côte" : event-driven
     source "socle:REQ-DPT-021 ; bb.edn:local, montecarlo, portfolio ; env/serve ; test: test/demo/dev_ports_test.clj"
     :: "On travaille sur auto-sim dans plusieurs copies du projet à la fois (une par chantier). Avec des ports fixes, une seule
