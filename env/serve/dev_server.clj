@@ -7,38 +7,28 @@
    [auto-build.tasks.programs   :as programs]
    [babashka.fs                 :as fs]
    [babashka.process            :as p]
+   [clojure.string              :as str]
    [dev-ports]))
 
-(def pages
-  "The pages served, by build of `shadow-cljs.edn`."
-  {"montecarlo" {:js "target/webjar/public/demos/montecarlo/js/montecarlo.js"
-                 :url "http://localhost:3010/index.html"}
-   "portfolio" {:js "target/portfolio/js/portfolio.js"
-                :url "http://localhost:3002/"}})
-
 (defn- open-once-compiled
-  "Opens the pages `served` in the browser once all are compiled, without waiting for it."
-  [served]
-  (future (while (not-every? (comp fs/exists? :js) served) (Thread/sleep 200))
-          (doseq [{:keys [url]} served]
+  "Opens `urls` in the browser once all the `scripts` are compiled, without waiting for it."
+  [scripts urls]
+  (future (while (not-every? fs/exists? scripts) (Thread/sleep 200))
+          (doseq [url urls]
             (p/shell {:continue true} (if (fs/which "open") "open" "xdg-open") url))))
 
 (defn run
-  "Serves the `builds`, until it is stopped: the exit code. A server that a command killed left in this clone is stopped first.
-  Nothing is started, nor deleted, when a port is used."
+  "Serves the `builds`, until it is stopped: the exit code. Each page has its usual port, or a free one when it is taken."
   [builds]
-  (programs/stop-left! level1-header ".")
-  (if-let [refusal (dev-ports/refusal (dev-ports/ports (dev-ports/config "shadow-cljs.edn"))
-                                      dev-ports/used?
-                                      dev-ports/holder)]
-    (do (binding [*out* *err*] (println refusal)) 1)
-    (let [served (map pages builds)]
-      ;; There again once compiled
-      (run! (comp fs/delete-if-exists :js) served)
-      (programs/run! level1-header
-                     "."
-                     {:name "shadow-cljs"
-                      :cmd (fn [_]
-                             (open-once-compiled served)
-                             (chantier/shadow-cmd "."
-                                                  (into ["npx" "shadow-cljs" "watch"] builds)))}))))
+  (let [scripts (map (comp :js dev-ports/pages) builds)]
+    (programs/run! level1-header
+                   "."
+                   {:name "shadow-cljs"
+                    :ports (dev-ports/usual-ports builds)
+                    :address #(str/join " and " (dev-ports/urls builds %))
+                    :cmd (fn [ports]
+                           ;; There again once compiled
+                           (run! fs/delete-if-exists scripts)
+                           (open-once-compiled scripts (dev-ports/urls builds ports))
+                           (chantier/shadow-cmd "."
+                                                (into ["npx" "shadow-cljs" "watch"] builds)))})))

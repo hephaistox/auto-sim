@@ -42,7 +42,9 @@
     :preuve
     "Recherche du 2026-12-24 dans src/ : aucun defonce ni atome d'espace de noms ; l'état est l'atome du client (canvas.cljs, pilot_player.cljs) ou celui du composant monté, voix comprise (story_screen.cljs, :audio) ; test voice_test.cljs"
     :le "2026-12-24"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "5b019a52e778"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "5b019a52e778"}
     :raison "La bibliothèque ne garde aucun état : le projet le fournit et le conserve"
     :lu "a3fe9197038d"}
    "REQ-BIB-005"
@@ -158,7 +160,9 @@
     :preuve
     "Tout tirage passe par alea.cljc, avec le générateur créé de la graine du client ; recherche du 2026-12-24 : aucun rand ni random-uuid dans src/ ; tests alea_prop_test.cljc (même graine, mêmes tirages, gammes et réplications comprises) et event_ordering_prop_test.cljc/same-trajectories-on-the-jvm-and-in-javascript-test"
     :le "2026-12-24"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "94139b47febe"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "94139b47febe"}
     :raison
     "Tout tirage au hasard part d'une graine donnée par l'appelant : même graine, même résultat, sur chaque plateforme"
     :lu "a8c08baae95e"}
@@ -313,7 +317,9 @@
     :preuve
     "`bb prod` lance le workflow Release et le suit ; `bb deploy` et `bb docs` refusent de publier hors de la chaîne (auto-build:REQ-PUB-010, auto-build:REQ-DOC-012) ; `bb montecarlo-prod` lance publish_montecarlo.yml, et env/montecarlo/build/webjar.clj refuse de publier le webjar hors de la chaîne (test montecarlo-version-test/out-of-chain-test)"
     :le "2027-01-02"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "55fbcb94bf61"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "55fbcb94bf61"}
     :raison
     "Déployer, publier une version et publier la documentation se font dans la chaîne ; une commande du poste ne fait que le demander et en suivre le résultat"
     :lu "878a3d637123"}
@@ -358,10 +364,13 @@
     :statut :tenue
     :preuve
     "Relecture du 2027-01-02 des :require de src/ : le moteur, la production et les réplications (src/auto_sim/engine, src/auto_sim/production, src/auto_sim/*.cljc) ne dépendent que de Clojure, d'auto-opti et, d'auto-core, du journal, des erreurs et de la file de priorité ; React et le navigateur ne sont que dans src/auto_sim/ui, que le moteur n'appelle jamais"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "ef064ef3c5c5"}
     :raison
     "Le code du domaine ne dépend ni d'une base de données, ni du réseau, ni de l'affichage ; le reste du projet reprend ses noms, ses règles et ses refus"
-    :le "2027-01-02"
-    :lu "f4f412529a93" :avis {:verdict :accord, :le "2027-01-02", :lu "ef064ef3c5c5"}}
+    :lu "f4f412529a93"}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -589,34 +598,40 @@
     :lu "39741d4340b6"}
    "REQ-DPT-021"
    {:titre "Serveurs d'un poste propres à chaque clone"
-    :statut :ecart
-    :issue 122
-    :le "2027-01-01"
+    :statut :tenue
+    :le "2027-01-02"
     :lu "391ceae17506"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "f6fb9ef8a9b3"}
-    :detail
-    "Ports fixes : 3002, 3010 et 7002 (shadow-cljs : `bb local`, `bb portfolio`, `bb montecarlo`), 7008 (`bb repl`). Un port pris est signalé avec son processus, mais un second clone ne démarre pas"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "f6fb9ef8a9b3"}
+    :preuve
+    "REQ-UI-028 : env/serve, par auto-build.tasks.programs (auto-build:REQ-DEV-019) ; test/demo/dev_ports_test.clj ; essai du 2027-01-02 : 3002 et 3010 pris, pages servies sur 3003 et 3011 ; bb repl prend un port libre"
     :raison
     "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"}
    "REQ-DPT-022"
    {:titre "Rien ne tourne après la commande"
     :statut :tenue
-    :le "2027-01-02"
-    :lu "f3875362f693"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "16d8f4864a76"}
     :preuve
     "auto-build.tasks.programs (auto-build:REQ-DEV-019) arrête les programmes lancés, commande interrompue comprise, et au lancement suivant ceux qu'un arrêt brutal a laissés : bb.edn, env/serve/dev_server.clj, test/browser/chrome.mjs et montecarlo_landing.mjs ; tools/audit.mjs arrête son Chrome à l'interruption (auto-core, test/javascript/audit-tests.mjs)"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "16d8f4864a76"}
     :raison
-    "Une commande finie, interrompue ou en échec ne laisse tourner aucun programme qu'elle a lancé ; après un arrêt brutal, le lancement suivant arrête ce qui reste"}
+    "Une commande finie, interrompue ou en échec ne laisse tourner aucun programme qu'elle a lancé ; après un arrêt brutal, le lancement suivant arrête ce qui reste"
+    :lu "f3875362f693"}
    "REQ-DPT-023"
    {:titre "Raison compréhensible seule"
     :statut :tenue
     :preuve
     "Relecture du 2027-01-02 : les raisons écrites ou modifiées dans specs/socle.edn depuis l'arrivée de la règle ; les autres, déjà acceptées, ne sont pas à réécrire"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "cba1de59efae"}
     :raison
     "Chaque raison écrite ou modifiée dans le registre est une phrase complète, avec des exemples concrets, qui dit ce que fait le projet et le relie à l'exigence : le mainteneur peut en juger sans ouvrir le code"
-    :le "2027-01-02"
-    :lu "766ac6f01586" :avis {:verdict :accord, :le "2027-01-02", :lu "cba1de59efae"}}
+    :lu "766ac6f01586"}
    "REQ-EXP-002"
    {:titre "Licence des ressources livrées"
     :statut :tenue
@@ -765,7 +780,9 @@
     :preuve
     "bb deps, lancé par dependencies.yml (dépendances internes au dernier commit, externes par antq) ; Dependabot pour npm et les actions"
     :le "2026-12-26"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "139a950915d7"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "139a950915d7"}
     :raison
     "La chaîne lance bb deps, qui passe chaque dépendance et chaque outil à sa dernière version admise, et les dépendances internes au dernier commit de leur main ; Dependabot fait de même pour npm et les étapes tierces"
     :lu "5a3e419f741d"}
@@ -916,7 +933,9 @@
    "REQ-SEC-025"
    {:titre "Réglages d'un poste gardés hors du clone"
     :statut :sans-objet
-    :avis {:verdict :accord, :le "2027-01-02", :lu "f3f79ea04902"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "f3f79ea04902"}
     :raison
     "Le projet ne lit sur un poste aucun secret, ni aucun réglage gardé dans un fichier ignoré par git"
     :le "2027-01-01"
@@ -997,7 +1016,9 @@
     :preuve
     "story_screen.cljs/announced : zones role status pour la scène et pour l'estimation une fois les tirages finis ; saisie refusée annoncée (test control_bar_test.cljc/iteration-refused-test) ; relu le 2026-12-24, aucun liseur d'écran essayé"
     :le "2026-12-24"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "87494b425351"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "87494b425351"}
     :raison
     "Un message qui apparaît sans changement de page est annoncé, sans déplacer l'utilisateur"
     :lu "2c90336feb73"}

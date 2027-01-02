@@ -1,29 +1,28 @@
 (ns dev-ports-test
   (:require
-   [clojure.string :as str]
-   [clojure.test   :refer [deftest is]]
-   [dev-ports      :as sut])
-  (:import (java.net InetAddress ServerSocket)))
+   [clojure.edn  :as edn]
+   [clojure.test :refer [deftest is]]
+   [dev-ports    :as sut]))
 
-(deftest ports-test
-  (is (= [3002 3010 7002]
-         (sut/ports {:dev-http {3010 []
-                                3002 []}
-                     :nrepl {:port 7002}})))
-  (is (= [3002] (sut/ports {:dev-http {3002 []}})) "Without nREPL")
-  (is (seq (sut/ports (sut/config "shadow-cljs.edn"))) "Those of the project"))
+(deftest usual-ports-test
+  (is (= [["AUTO_SIM_MONTECARLO_PORT" 3010] ["AUTO_SIM_PORTFOLIO_PORT" 3002]]
+         (seq (sut/usual-ports ["montecarlo"]))
+         (seq (sut/usual-ports ["montecarlo" "portfolio"])))
+      "Every port shadow-cljs opens, whatever the builds")
+  (is (= "AUTO_SIM_PORTFOLIO_PORT" (ffirst (sut/usual-ports ["portfolio"])))
+      "The page asked for comes first"))
 
-(deftest used-test
-  (let [socket (ServerSocket. 0 1 (InetAddress/getByName "localhost"))
-        port (.getLocalPort socket)]
-    (is (true? (sut/used? port)))
-    (.close socket)
-    (is (false? (sut/used? port)) "Free once closed")))
+(deftest urls-test
+  (is (= ["http://localhost:3011/index.html" "http://localhost:3002/"]
+         (sut/urls ["montecarlo" "portfolio"]
+                   {"AUTO_SIM_MONTECARLO_PORT" 3011
+                    "AUTO_SIM_PORTFOLIO_PORT" 3002}))
+      "On the ports given, not the usual ones"))
 
-(deftest refusal-test
-  (is (nil? (sut/refusal [3002 3010] (constantly false) (constantly "12"))) "All free")
-  (let [told (sut/refusal [3002 3010 7002] #{3002 7002} {3002 "12"})]
-    (is (str/includes? told "3002, by the process 12"))
-    (is (str/includes? told "  7002\n") "Process unknown")
-    (is (not (str/includes? told "3010")) "Only the ports used")
-    (is (str/includes? told "bb local"))))
+(deftest shadow-cljs-test
+  (let [{:keys [dev-http nrepl]} (edn/read-string {:default (fn [_ [variable & options]]
+                                                              [variable (last options)])}
+                                                  (slurp "shadow-cljs.edn"))]
+    (is (= (set (map (juxt :variable :port) (vals sut/pages))) (set (keys dev-http)))
+        "shadow-cljs reads its ports in the same variables, with the same usual ones")
+    (is (nil? (:port nrepl)) "nREPL takes a free port")))

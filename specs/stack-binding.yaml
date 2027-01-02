@@ -118,7 +118,7 @@ outillage:
   lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner, :test-clj, :test-demo" }
   documentation:    { lib: codox/codox, version: "0.10.8", portee: "alias :codox, et :codox-cljs pour les .cljs (docs/codox absent)" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
-  repl:             { lib: "auto-build.repl.entry-point (via bb.edn)", portee: "alias :repl, port 7007" }
+  repl:             { lib: "auto-build.repl.entry-point (via bb.edn)", portee: "alias :repl, port libre" }
   outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn, contrôlé par bb deps-check" }
   fichiersPartages: { source: "ext_src.edn", contenu: ".zprintrc, docs/img/automaton_duck.png, workflows dependencies.yml, dependabot_merge.yml, deps_check.yml, vulnerabilities.yml, release.yml et docs.yml d'auto-build ; tools/audit.mjs et ci-tools.sh d'auto-core (bb copy)" }
 
@@ -127,7 +127,7 @@ buildsCljs:
   propTest:    { cible: node-test, nsRegexp: "-prop-test$", sortie: target/prop-test.js, autorun: true, tache: "bb cljs-node-test prop-test" }
   scenes:      { cible: browser, module: "auto-sim.scenes-page/init", sortie: target/scenes/js, tache: "bb portfolio-check" }
   portfolio:   { cible: browser, module: "auto-sim.portfolio/init", sortie: target/portfolio/js, devHttp: 3002, tache: "bb portfolio, ou bb local avec le démonstrateur" }
-  ports:       { nrepl: 7002 }
+  ports:       { portfolio: "AUTO_SIM_PORTFOLIO_PORT, 3002 ou le suivant libre", montecarlo: "AUTO_SIM_MONTECARLO_PORT, 3010 ou le suivant libre", nrepl: "libre" }
 
 # Versions en CI : .github/tool-versions.env ; dépôts Maven : miroir de Maven Central, puis Maven Central (deps.edn)
 outils:

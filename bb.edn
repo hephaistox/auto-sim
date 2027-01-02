@@ -110,7 +110,8 @@
          :requires [[dev-server]]
          :task (exit (dev-server/run ["montecarlo" "portfolio"]))}
   montecarlo
-  {:doc "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010 and opens it"
+  {:doc
+   "Monte-Carlo demonstrator: compiles it, serves it on http://localhost:3010, or the next free port, and opens it"
    :extra-paths ["env/serve"]
    :requires [[dev-server]]
    :task (exit (dev-server/run ["montecarlo"]))}

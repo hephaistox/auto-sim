@@ -19,7 +19,7 @@
                    :output-dir "target/scenes/js"
                    :target :browser}}
  :deps {:aliases [:cljs-deps]}
- :dev-http {3002
-            ["env/portfolio/resources" "target/portfolio" "resources/public" "classpath:public"]
-            3010 ["env/montecarlo/resources" "target/webjar/public"]}
- :nrepl {:port 7002}}
+ :dev-http {#shadow/env ["AUTO_SIM_MONTECARLO_PORT" :as :int :default 3010]
+            ["env/montecarlo/resources" "target/webjar/public"]
+            #shadow/env ["AUTO_SIM_PORTFOLIO_PORT" :as :int :default 3002]
+            ["env/portfolio/resources" "target/portfolio" "resources/public" "classpath:public"]}}

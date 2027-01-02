@@ -25,8 +25,7 @@
                :extra-deps {org.clojure/clojurescript {:mvn/version "1.12.145"}
                             reagent/reagent {:mvn/version "2.0.1"}}}
   :demonstrators {:extra-paths ["env/montecarlo/src"]}
-  :repl {:exec-args {:port 7007}
-         :exec-fn auto-build.repl.entry-point/start
+  :repl {:exec-fn auto-build.repl.entry-point/start
          :extra-paths ["test/unit" "test/demo" "env/montecarlo/src"]
          :jvm-opts ["-Djdk.attach.allowAttachSelf=true"]}
   :test-clj {:extra-paths ["test/unit"]
