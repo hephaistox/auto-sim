@@ -601,9 +601,7 @@
     :statut :tenue
     :le "2027-01-02"
     :lu "391ceae17506"
-    :avis {:verdict :accord
-           :le "2027-01-02"
-           :lu "f6fb9ef8a9b3"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "519ac1ce3e2f"}
     :preuve
     "REQ-UI-028 : env/serve, par auto-build.tasks.programs (auto-build:REQ-DEV-019) ; test/demo/dev_ports_test.clj ; essai du 2027-01-02 : 3002 et 3010 pris, pages servies sur 3003 et 3011 ; bb repl prend un port libre"
     :raison
