@@ -784,6 +784,7 @@ requirements "Rendu web" scoped-to RenduWeb {
      éléments sélectionnés, tous quand aucun ne l'est."
     priority could
 
+  // avis : accord 2027-01-02 19db41c8b385
   REQ-UI-010 "Disposition sauvegardée localement" : event-driven
     source "#18 ; PRD, question « Canevas à garder et interface dans le jar »"
     :: "Le canevas ne garde pas sa disposition d'une visite à l'autre ; à construire si un besoin se présente"

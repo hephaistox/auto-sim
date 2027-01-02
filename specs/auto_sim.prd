@@ -1328,7 +1328,7 @@ product "auto-sim" {
     resolution "Un jar de ressources publié sur GitHub Packages, que la landing déclare en dépendance et sert depuis le classpath (#47)"
   }
 
-  // avis : accord 2026-12-27 b9f3e9a281ee
+  // avis : accord 2027-01-02 fa4468e52307
   open-question "Canevas à garder et interface dans le jar" {
     question "Quel canevas garder, et l'interface sans DOM reste-t-elle dans le jar du noyau ou en sort-elle ?"
     context "Le second canevas n'est requis nulle part et son interpolation est fausse ; l'interface livrée dans le jar dépendait d'auto-web, non déclaré"

@@ -42,9 +42,7 @@
     :preuve
     "Recherche du 2026-12-24 dans src/ : aucun defonce ni atome d'espace de noms ; l'état est l'atome du client (canvas.cljs, pilot_player.cljs) ou celui du composant monté, voix comprise (story_screen.cljs, :audio) ; test voice_test.cljs"
     :le "2026-12-24"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "5b019a52e778"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "5b019a52e778"}
     :raison "La bibliothèque ne garde aucun état : le projet le fournit et le conserve"
     :lu "a3fe9197038d"}
    "REQ-BIB-005"
@@ -160,9 +158,7 @@
     :preuve
     "Tout tirage passe par alea.cljc, avec le générateur créé de la graine du client ; recherche du 2026-12-24 : aucun rand ni random-uuid dans src/ ; tests alea_prop_test.cljc (même graine, mêmes tirages, gammes et réplications comprises) et event_ordering_prop_test.cljc/same-trajectories-on-the-jvm-and-in-javascript-test"
     :le "2026-12-24"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "94139b47febe"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "94139b47febe"}
     :raison
     "Tout tirage au hasard part d'une graine donnée par l'appelant : même graine, même résultat, sur chaque plateforme"
     :lu "a8c08baae95e"}
@@ -367,7 +363,7 @@
     :raison
     "Le code du domaine ne dépend ni d'une base de données, ni du réseau, ni de l'affichage ; le reste du projet reprend ses noms, ses règles et ses refus"
     :le "2027-01-02"
-    :lu "f4f412529a93"}
+    :lu "f4f412529a93" :avis {:verdict :accord, :le "2027-01-02", :lu "ef064ef3c5c5"}}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -599,9 +595,7 @@
     :issue 122
     :le "2027-01-01"
     :lu "391ceae17506"
-    :avis {:verdict :accord
-           :le "2027-01-01"
-           :lu "f6fb9ef8a9b3"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "f6fb9ef8a9b3"}
     :detail
     "Ports fixes : 3002, 3010 et 7002 (shadow-cljs : `bb local`, `bb portfolio`, `bb montecarlo`), 7008 (`bb repl`). Un port pris est signalé avec son processus, mais un second clone ne démarre pas"
     :raison
@@ -612,9 +606,7 @@
     :issue 122
     :le "2027-01-01"
     :lu "f3875362f693"
-    :avis {:verdict :accord
-           :le "2027-01-01"
-           :lu "1026fea9d17a"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "1026fea9d17a"}
     :detail
     "tools/audit.mjs n'arrête ses Chrome qu'à l'événement « exit », absent quand node reçoit SIGINT ou SIGTERM, comme test/browser/chrome.mjs et montecarlo_landing.mjs, qui n'arrêtent le leur qu'en fin de contrôle ; après un arrêt brutal, `bb local` dit quel processus tient le port mais ne l'arrête pas"
     :raison
@@ -627,7 +619,7 @@
     :raison
     "Chaque raison écrite ou modifiée dans le registre est une phrase complète, avec des exemples concrets, qui dit ce que fait le projet et le relie à l'exigence : le mainteneur peut en juger sans ouvrir le code"
     :le "2027-01-02"
-    :lu "766ac6f01586"}
+    :lu "766ac6f01586" :avis {:verdict :accord, :le "2027-01-02", :lu "cba1de59efae"}}
    "REQ-EXP-002"
    {:titre "Licence des ressources livrées"
     :statut :tenue
@@ -776,9 +768,7 @@
     :preuve
     "bb deps, lancé par dependencies.yml (dépendances internes au dernier commit, externes par antq) ; Dependabot pour npm et les actions"
     :le "2026-12-26"
-    :avis {:verdict :accord
-           :le "2026-12-29"
-           :lu "139a950915d7"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "139a950915d7"}
     :raison
     "La chaîne lance bb deps, qui passe chaque dépendance et chaque outil à sa dernière version admise, et les dépendances internes au dernier commit de leur main ; Dependabot fait de même pour npm et les étapes tierces"
     :lu "5a3e419f741d"}
@@ -929,9 +919,7 @@
    "REQ-SEC-025"
    {:titre "Réglages d'un poste gardés hors du clone"
     :statut :sans-objet
-    :avis {:verdict :accord
-           :le "2027-01-01"
-           :lu "f3f79ea04902"}
+    :avis {:verdict :accord, :le "2027-01-02", :lu "f3f79ea04902"}
     :raison
     "Le projet ne lit sur un poste aucun secret, ni aucun réglage gardé dans un fichier ignoré par git"
     :le "2027-01-01"
