@@ -117,11 +117,16 @@
   montecarlo-check
   {:depends [montecarlo-release]
    :doc "Demonstrator bundle under the CSP of the landing, and axe audit; `csp,story` for some"
-   :task
-   (apply
-    shell
-    "node test/browser/montecarlo_landing.mjs target/demo-montecarlo/public target/montecarlo-audit.json"
-    (when-let [checks (first *command-line-args*)] [(str "--only=" checks)]))}
+   :requires [[auto-build.tasks.programs :as programs] [auto-build.echo :refer [level1-header]]]
+   :task (exit (programs/run! level1-header
+                              "."
+                              {:name "montecarlo-check"
+                               :cmd (cond-> ["node"
+                                             "test/browser/montecarlo_landing.mjs"
+                                             "target/demo-montecarlo/public"
+                                             "target/montecarlo-audit.json"]
+                                      (first *command-line-args*)
+                                      (conj (str "--only=" (first *command-line-args*))))}))}
   montecarlo-prod {:doc
                    "Publish the demonstrator: candidate 1.2.3-rc.1, then final 1.2.3, and follow it"
                    :extra-paths ["env/montecarlo/build"]
@@ -152,10 +157,19 @@
              :task (exit (dev-server/run ["portfolio"]))}
   portfolio-check
   {:doc "Every scene of the portfolio in a real Chrome: axe audit, light and dark, and its errors"
-   :requires [[auto-build.project.chantier :as chantier] [babashka.fs :as fs]]
+   :requires [[auto-build.project.chantier :as chantier]
+              [auto-build.echo :refer [level1-header]]
+              [auto-build.tasks.programs :as programs]
+              [babashka.fs :as fs]]
    :task (do (fs/delete-tree "target/scenes")
              (apply shell (chantier/shadow-cmd "." ["npx" "shadow-cljs" "release" "scenes"]))
-             (shell "node test/browser/portfolio.mjs target/scenes target/portfolio-audit.json"))}
+             (exit (programs/run! level1-header
+                                  "."
+                                  {:name "portfolio-check"
+                                   :cmd ["node"
+                                         "test/browser/portfolio.mjs"
+                                         "target/scenes"
+                                         "target/portfolio-audit.json"]})))}
   prod {:doc "Release: `bb prod 1.2.3` tags the current commit of main, once its users run it"
         :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
         :task (exit (ship/promote level1-header "." path))}
@@ -167,7 +181,7 @@
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-repl/repl level1-header "." (current-task) [:repl] 7008)
+        :task (-> (build-repl/repl level1-header "." (current-task) [:repl])
                   exit)}
   resources {:doc "Fail when an image is not listed with its licence in README.org"
              :requires [[auto-build.tasks.resources :as build-resources]

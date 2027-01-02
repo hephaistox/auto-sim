@@ -5,6 +5,10 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// Interrupted, a program of node is over without an "exit" event, and leaves what it started: it is told to exit instead
+for (const [signal, number] of Object.entries({ SIGHUP: 1, SIGINT: 2, SIGTERM: 15 }))
+  process.on(signal, () => process.exit(128 + number));
+
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Waits until the expression is true in the page, at most 15 s: a busy machine takes long to run the script of a page just
@@ -43,6 +47,7 @@ export async function openPage({ onError, source = "", autoplay = "no-user-gestu
     ],
     { stdio: "ignore" },
   );
+  process.on("exit", () => chrome.kill());
   let targets;
   for (let i = 0; i < 100 && !targets; i++) {
     try {
@@ -123,9 +128,9 @@ export async function onPages(n, jobs, openWorker, work) {
 export async function auditDefects(config, reportFile) {
   const file = join(mkdtempSync(join(tmpdir(), "sim-audit-")), "audit.json");
   writeFileSync(file, JSON.stringify(config));
-  const exit = await new Promise(r =>
-    spawn("node", ["tools/audit.mjs", file, reportFile], { stdio: "inherit" }).on("exit", r),
-  );
+  const audit = spawn("node", ["tools/audit.mjs", file, reportFile], { stdio: "inherit" });
+  process.on("exit", () => audit.kill());
+  const exit = await new Promise(r => audit.on("exit", r));
   if (exit || !existsSync(reportFile)) return ["the audit failed"];
   const report = JSON.parse(readFileSync(reportFile, "utf8"));
   return [...report.results, ...report.accessibility.results]
