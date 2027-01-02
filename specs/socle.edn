@@ -602,13 +602,12 @@
     "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"}
    "REQ-DPT-022"
    {:titre "Rien ne tourne après la commande"
-    :statut :ecart
-    :issue 122
-    :le "2027-01-01"
+    :statut :tenue
+    :le "2027-01-02"
     :lu "f3875362f693"
     :avis {:verdict :accord, :le "2027-01-02", :lu "1026fea9d17a"}
-    :detail
-    "tools/audit.mjs n'arrête ses Chrome qu'à l'événement « exit », absent quand node reçoit SIGINT ou SIGTERM, comme test/browser/chrome.mjs et montecarlo_landing.mjs, qui n'arrêtent le leur qu'en fin de contrôle ; après un arrêt brutal, `bb local` dit quel processus tient le port mais ne l'arrête pas"
+    :preuve
+    "auto-build.tasks.programs (auto-build:REQ-DEV-019) arrête les programmes lancés, commande interrompue comprise, et au lancement suivant ceux qu'un arrêt brutal a laissés : bb.edn, env/serve/dev_server.clj, test/browser/chrome.mjs et montecarlo_landing.mjs ; tools/audit.mjs arrête son Chrome à l'interruption (auto-core, test/javascript/audit-tests.mjs)"
     :raison
     "Une commande finie, interrompue ou en échec ne laisse tourner aucun programme qu'elle a lancé ; après un arrêt brutal, le lancement suivant arrête ce qui reste"}
    "REQ-DPT-023"
