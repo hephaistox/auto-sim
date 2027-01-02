@@ -844,12 +844,13 @@ requirements "Rendu web" scoped-to RenduWeb {
      relevé par axe, en mode clair et sombre, à 1366 et 320 px."
     priority must
 
-  REQ-UI-028 "Un seul serveur local à la fois" : unwanted
-    source "bb.edn:local, montecarlo, portfolio ; env/serve/dev_ports.clj, dev_server.clj ; test: test/demo/dev_ports_test.clj"
-    :: "shadow-cljs ouvre tous les ports du projet, quel que soit l'écran demandé : un second serveur ne peut pas démarrer.
-        bb local sert le démonstrateur et le portfolio ensemble. Le démarrage lui-même est vérifié hors test"
-    "Si un port de shadow-cljs.edn est déjà pris quand on lance bb local, bb montecarlo ou bb portfolio, alors auto-sim
-     doit dire lequel et par quel processus, sans rien lancer ni effacer, et rendre un code d'échec."
+  REQ-UI-028 "Serveurs locaux côte à côte" : event-driven
+    source "socle:REQ-DPT-021 ; bb.edn:local, montecarlo, portfolio ; env/serve ; test: test/demo/dev_ports_test.clj"
+    :: "On travaille sur auto-sim dans plusieurs copies du projet à la fois (une par chantier). Avec des ports fixes, une seule
+        pouvait montrer ses écrans, et il fallait arrêter le serveur de l'autre. bb local sert le démonstrateur et le
+        portfolio ensemble. Le démarrage lui-même est vérifié hors test"
+    "Quand un port habituel est déjà pris au lancement de bb local, bb montecarlo ou bb portfolio, auto-sim doit en prendre un
+     libre et afficher l'adresse à ouvrir, sans arrêter l'autre programme."
     priority should
 
   REQ-UI-021 "État laissé au client" : ubiquitous
