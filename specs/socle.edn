@@ -233,8 +233,8 @@
    {:titre "Contenu livré contrôlé"
     :statut :tenue
     :preuve
-    "release.yml et publish_montecarlo.yml exigent le job vulnerabilities, lancé au moment de publier, et bb deps-used ; bb vulns juge comme livrés reagent, react et react-dom, compilés dans le démonstrateur (:compiled de bb.edn)"
-    :le "2026-12-26"
+    "Avant d'arriver sur main, chaque commit passe « Commit validation », dont bb deps-used, et « Vulnerabilities », dont bb vulns : bb la et .github/scripts/integrate.sh attendent les deux ; bb vulns juge comme livrés reagent, react et react-dom, compilés dans le démonstrateur (:compiled de bb.edn) ; publish_montecarlo.yml refait les deux au moment de publier le démonstrateur"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "8d095db45102"}
@@ -315,8 +315,8 @@
    {:titre "Livraison demandée par une commande, faite par la chaîne"
     :statut :tenue
     :preuve
-    "`bb prod` lance le workflow Release et le suit ; `bb deploy` et `bb docs` refusent de publier hors de la chaîne (auto-build:REQ-PUB-010, auto-build:REQ-DOC-012) ; `bb montecarlo-prod` lance publish_montecarlo.yml"
-    :le "2027-01-01"
+    "`bb prod` lance le workflow Release et le suit ; `bb deploy` et `bb docs` refusent de publier hors de la chaîne (auto-build:REQ-PUB-010, auto-build:REQ-DOC-012) ; `bb montecarlo-prod` lance publish_montecarlo.yml, et env/montecarlo/build/webjar.clj refuse de publier le webjar hors de la chaîne (test montecarlo-version-test/out-of-chain-test)"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2027-01-01"
            :lu "55fbcb94bf61"}
@@ -327,8 +327,8 @@
    {:titre "Code sans historique des modifications"
     :statut :tenue
     :preuve
-    "Relecture du 2026-12-24 des commentaires de src/, env/ et specs/ : ni journal, ni « remplace », ni ancien code ; il reste des dates de validation et de mesure, qui sont des preuves"
-    :le "2026-12-24"
+    "Relecture du 2026-12-24 des commentaires de src/ et d'env/, et du 2027-01-02 de specs/, par recherche des tournures d'historique : ni journal, ni « remplace », ni ancien code ; il reste des dates de validation et de mesure, qui sont des preuves"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "11788b90b753"}
@@ -359,6 +359,15 @@
     :raison
     "Chaque fonction écrite sur place alors qu'elle relève d'une bibliothèque est suivie par une issue, qui dit pourquoi et vers quelle bibliothèque la porter"
     :lu "638070d39d9a"}
+   "REQ-COD-004"
+   {:titre "Domaine métier indépendant de la technique"
+    :statut :tenue
+    :preuve
+    "Relecture du 2027-01-02 des :require de src/ : le moteur, la production et les réplications (src/auto_sim/engine, src/auto_sim/production, src/auto_sim/*.cljc) ne dépendent que de Clojure, d'auto-opti et, d'auto-core, du journal, des erreurs et de la file de priorité ; React et le navigateur ne sont que dans src/auto_sim/ui, que le moteur n'appelle jamais"
+    :raison
+    "Le code du domaine ne dépend ni d'une base de données, ni du réseau, ni de l'affichage ; le reste du projet reprend ses noms, ses règles et ses refus"
+    :le "2027-01-02"
+    :lu "f4f412529a93"}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -658,8 +667,8 @@
    {:titre "Pas de dépendance inutile livrée"
     :statut :tenue
     :preuve
-    "deps.edn ne livre qu'auto-core et auto-opti, tous deux utilisés : bb deps-used, dans bb gha et release.yml ; le pom du démonstrateur n'a aucune dépendance"
-    :le "2026-12-26"
+    "deps.edn ne livre qu'auto-core et auto-opti, tous deux utilisés : bb deps-used, dans bb gha et publish_montecarlo.yml ; le pom du démonstrateur n'a aucune dépendance"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "0389c1854c76"}

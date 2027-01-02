@@ -1336,7 +1336,7 @@ product "auto-sim" {
     deadline 2027-01-15
     status resolved
     blocks "FEAT-010"
-    resolution "On garde canvas, canvas2 est supprimé (#18) ; l'interface sans DOM ne requiert plus auto-web depuis 0a31163 et reste dans le jar"
+    resolution "Un seul canevas, canvas (#18) ; l'interface sans DOM ne requiert pas auto-web et reste dans le jar"
   }
 
   // avis : accord 2026-12-27 969e155cb7e5

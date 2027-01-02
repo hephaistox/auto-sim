@@ -786,7 +786,7 @@ requirements "Rendu web" scoped-to RenduWeb {
 
   REQ-UI-010 "Disposition sauvegardée localement" : event-driven
     source "#18 ; PRD, question « Canevas à garder et interface dans le jar »"
-    :: "Seul canvas2 le faisait, retiré avec lui ; à refaire sur canvas si un besoin se présente"
+    :: "Le canevas ne garde pas sa disposition d'une visite à l'autre ; à construire si un besoin se présente"
     "À construire — Quand l'utilisateur sauvegarde ou recharge la disposition du canevas, auto-sim doit l'écrire dans le stockage local
      du navigateur ou l'en relire."
     priority could
